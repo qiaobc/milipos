@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>米粒零售管理系统 · 管理后台</title>
+  <!-- 移动端浏览器标签栏色：meta 不认 CSS 变量，这里写默认字面量，切主题色时由 app.js 的 applyUiAccent 同步 -->
+  <meta name="theme-color" content="#0e9f8a">
+  <script>
+    /* 主题初始化：在样式生效前套用已保存的外观设置，避免首屏闪白 */
+    (function () {
+      try {
+        var d = document.documentElement;
+        var t = localStorage.getItem('retail_ui_theme');
+        if (t !== 'light' && t !== 'dark') {
+          t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+        }
+        var a = localStorage.getItem('retail_ui_accent') || 'mint';
+        var ok = ['mint', 'sakura', 'lavender', 'sky', 'matcha', 'peach', 'butter', 'grape'];
+        if (ok.indexOf(a) < 0) a = 'mint';
+        d.setAttribute('data-theme', t);
+        d.setAttribute('data-accent', a);
+        d.style.colorScheme = t;
+      } catch (e) { /* 忽略：隐私模式下 localStorage 可能不可用 */ }
+    })();
+  </script>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/vendor/style.css?v=1.54.17.20270102.3">
+  <style>
+    /* 启动占位：Vue 编译完模板前遮住 {{ }} 原始模板，避免刷新时满屏花括号 */
+    [v-cloak] { display: none !important; }
+    #boot {
+      position: fixed; inset: 0; z-index: 99999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 12px; background: var(--sb-bg); color: var(--sb-text);
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      transition: opacity .28s ease;
+    }
+    #boot.boot-out { opacity: 0; pointer-events: none; }
+    #boot .boot-logo {
+      width: auto; height: 40px; border-radius: 0; display: grid; place-items: center;
+      background: transparent; color: #fff;
+      font-size: 24px; font-weight: 700; letter-spacing: 0;
+      box-shadow: none;
+    }
+    #boot .boot-logo img { height: 40px; width: auto; display: block; }
+    #boot .boot-title { font-size: 16px; font-weight: 600; letter-spacing: .5px; }
+    #boot .boot-sub { font-size: 12px; color: var(--sb-muted); }
+    #boot .boot-bar {
+      width: 148px; height: 3px; border-radius: 2px; overflow: hidden;
+      background: color-mix(in srgb, var(--overlay-ink) 10%, transparent); /* 启动画面固定深底上的提亮层 */ margin-top: 4px;
+    }
+    #boot .boot-bar i {
+      display: block; width: 42%; height: 100%; border-radius: 2px;
+      background: linear-gradient(90deg, var(--primary), var(--sb-icon));
+      animation: bootSlide 1.05s ease-in-out infinite;
+    }
+    @keyframes bootSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
+    #boot .boot-err { margin-top: 6px; font-size: 12.5px; color: var(--red); }
+    #boot .boot-err a { color: var(--sb-accent); text-decoration: underline; margin-left: 4px; }
+
+    /* @@POSV2_START@@ */
+    /* 收银台 v2 调色板：中性项全部接主令牌，跟随主题色与夜间模式；--p2-blue / --p2-orange 是收银台自己的动作色（收款/下单按钮），故意不跟主题色走，保证收银员观感稳定 */
+    .pos-page.v2 { --p2-blue:#0B5BD1; --p2-orange:#FE4D00; /* @color-fixed 收银台动作色：故意不跟主题色，保证收银员肌肉记忆 */ --p2-line:var(--border);
+      --p2-txt:var(--text); --p2-txt2:var(--muted); --p2-soft:var(--surface-2); --p2-nopic:var(--warn-bg); }
+    .pos-page.v2 .pos-layout { display:grid; grid-template-columns:520px 92px minmax(0,1fr);
+      gap:8px; height:calc(100vh - 122px); min-height:520px; align-items:stretch; }
+    .pos-page.v2 .pos-right { grid-column:1; grid-row:1; }
+    .pos-page.v2 .p2-acts { grid-column:2; grid-row:1; }
+    .pos-page.v2 .pos-left { grid-column:3; grid-row:1; }
+    .pos-page.v2 .pos-left, .pos-page.v2 .pos-right {
+      background:var(--card); border:1px solid var(--p2-line); border-radius:6px; box-shadow:none;
+      padding:0; overflow:hidden; display:flex; flex-direction:column; min-height:0; }
+    /* 顶部汇总条 */
+    .p2-sum { display:flex; height:64px; flex:0 0 64px; border-bottom:1px solid var(--p2-line); }
+    .p2-sum-cell { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center;
+      justify-content:center; gap:1px; position:relative; }
+    .p2-sum-cell + .p2-sum-cell::before { content:""; position:absolute; left:0; top:12px;
+      bottom:12px; width:1px; background:var(--line); }
+    .p2-sum-cell b { font-size:20px; font-weight:800; color:var(--p2-txt);
+      font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .p2-sum-cell span { font-size:11px; color:var(--p2-txt2); white-space:nowrap; }
+    /* 购物车 */
+    .pos-page.v2 .cart-head { padding:0 12px; height:40px; flex:0 0 40px; display:flex;
+      align-items:center; justify-content:space-between; border-bottom:1px solid var(--p2-line); }
+    .pos-page.v2 .cart-head strong { font-size:14.5px; color:var(--p2-txt); }
+    .pos-page.v2 .cart-head-right { display:flex; align-items:center; gap:8px; }
+    .pos-page.v2 .cart-empty { padding:40px 0; text-align:center; color:var(--muted-2); font-size:13px; }
+    .pos-page.v2 .cart-list { flex:1; overflow-y:auto; min-height:0; padding:0; }
+    .pos-page.v2 .cart-item { padding:9px 12px 8px; border-bottom:1px solid var(--line);
+      display:flex; flex-direction:column; gap:3px; }
+    .pos-page.v2 .cart-item:hover { background:var(--p2-soft); }
+    .pos-page.v2 .ci-name { font-size:14px; font-weight:700; color:var(--p2-txt);
+      display:flex; align-items:baseline; gap:6px; min-width:0; }
+    .pos-page.v2 .ci-nm { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .pos-page.v2 .ci-code { flex:0 0 auto; font-size:11px; font-weight:400; color:var(--muted-2);
+      font-variant-numeric:tabular-nums; }
+    .pos-page.v2 .ci-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+      gap:8px; align-items:center; margin:0; }
+    .pos-page.v2 .ci-price-wrap { display:flex; align-items:baseline; gap:5px; flex-wrap:wrap; }
+    .pos-page.v2 .ci-price { font-size:15.5px; font-weight:700; color:var(--p2-txt);
+      font-variant-numeric:tabular-nums; }
+    .pos-page.v2 .ci-flag { font-size:11px; }
+    .pos-page.v2 .ci-acts { display:flex; gap:4px; }
+    .pos-page.v2 .qty-ctrl { display:flex; align-items:center; gap:2px; }
+    .pos-page.v2 .qty-ctrl button { width:23px; height:23px; border-radius:4px; }
+    .pos-page.v2 .qty-ctrl span { min-width:26px; text-align:center; font-size:13px; }
+    .pos-page.v2 .ci-edit { height:23px; padding:0 7px; font-size:12px; border-radius:4px; }
+    .pos-page.v2 .ci-del { width:23px; height:23px; border-radius:4px; }
+    /* 结算区 */
+    .pos-page.v2 .cart-foot { border-top:1px solid var(--p2-line); background:var(--card);
+      padding:9px 12px 10px; flex:0 0 auto; max-height:62%; overflow-y:auto; }
+    .pos-page.v2 .cart-foot .member-line { display:flex; align-items:center; gap:6px;
+      font-size:12px; margin-bottom:5px; flex-wrap:wrap; }
+    .pos-page.v2 .cart-foot .member-input { height:27px; font-size:12.5px; }
+    .pos-page.v2 .cart-foot .member-info { font-size:12px; margin-bottom:5px; }
+    .pos-page.v2 .cart-foot .pos-note { font-size:11px; margin-bottom:3px; color:var(--muted); }
+    .pos-page.v2 .total-line { display:flex; align-items:center; justify-content:space-between;
+      font-size:12.5px; color:var(--text-2); padding:1px 0; }
+    .pos-page.v2 .total-line.big { margin-top:4px; padding-top:7px;
+      border-top:1px dashed var(--p2-line); }
+    .pos-page.v2 .total-line.big span { font-size:13.5px; font-weight:700; color:var(--p2-txt); }
+    .pos-page.v2 .total-line.big .amount { font-size:25px; font-weight:900; color:var(--red);
+      font-variant-numeric:tabular-nums; }
+    .pos-page.v2 .promo-tips { font-size:11px; color:var(--muted); margin-top:3px; }
+    .pos-page.v2 .pos-acts { display:flex; align-items:center; gap:6px; margin:6px 0 0; }
+    .pos-page.v2 .pos-acts .btn-sm { height:27px; padding:0 9px; font-size:12px; }
+    .pos-page.v2 .pos-acts .perm-hint { font-size:11px; color:var(--muted-2); margin-left:auto; }
+    .pos-page.v2 .btn-checkout { width:100%; height:50px; margin-top:7px; border:0;
+      border-radius:6px; background:var(--p2-orange); color:#fff; font-size:17px; font-weight:700;
+      cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; }
+    .pos-page.v2 .btn-checkout:disabled { background:color-mix(in srgb, var(--p2-orange) 46%, var(--card)); cursor:not-allowed; }
+    .pos-page.v2 .checkout-amount { font-size:19px; font-weight:900; }
+    .pos-page.v2 .pos-scan-hint { font-size:11px; color:var(--muted-2); margin-top:5px;
+      text-align:center; }
+    /* 中列 */
+    .p2-acts { display:flex; flex-direction:column; gap:6px; }
+    .p2-abtn { height:62px; flex:0 0 62px; background:var(--card); border:1px solid var(--p2-line);
+      border-radius:6px; display:flex; flex-direction:column; align-items:center;
+      justify-content:center; gap:3px; font-size:12px; color:var(--p2-txt); cursor:pointer;
+      padding:0 2px; }
+    .p2-abtn:hover { border-color:color-mix(in srgb, var(--p2-blue) 40%, var(--card)); background:var(--info-bg); }
+    .p2-abtn span { white-space:nowrap; }
+    .p2-abtn svg { width:19px; height:19px; }
+    /* 商品区 */
+    .pos-page.v2 .pos-toolbar { padding:0 12px; height:44px; flex:0 0 44px; display:flex;
+      align-items:center; gap:8px; border-bottom:1px solid var(--p2-line);
+      flex-wrap:nowrap; overflow:hidden; }
+    .pos-page.v2 .pos-toolbar .p2-count { white-space:nowrap; flex:0 1 auto; overflow:hidden;
+      text-overflow:ellipsis; }
+    .pos-page.v2 .pos-toolbar .pos-win-close { flex:0 0 auto; height:28px; padding:0 12px;
+      font-size:12.5px; border:1px solid var(--border); background:var(--card); color:var(--text-2); border-radius:5px; }
+    .pos-page.v2 .pos-toolbar .pos-win-close:hover { border-color:var(--p2-blue); color:var(--p2-blue); }
+    .p2-cats { display:flex; align-items:center; gap:0; padding:0 6px; height:40px;
+      flex:0 0 40px; border-bottom:1px solid var(--p2-line); overflow-x:auto;
+      overflow-y:hidden; }
+    .p2-cat { height:40px; padding:0 11px; display:flex; align-items:center; font-size:13.5px;
+      color:var(--text-2); cursor:pointer; position:relative; white-space:nowrap; flex:0 0 auto; }
+    .p2-cat.on { color:var(--p2-blue); font-weight:700; }
+    .p2-cat.on::after { content:""; position:absolute; left:9px; right:9px; bottom:0;
+      height:3px; background:var(--p2-blue); border-radius:2px 2px 0 0; }
+    .pos-page.v2 .product-grid { flex:1; overflow-y:auto; padding:8px; display:grid;
+      grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; grid-auto-rows:min-content;
+      align-content:start; }
+    .pos-page.v2 .product-tile { position:relative; background:var(--card); border:1px solid var(--p2-line);
+      border-radius:3px; padding:0; overflow:hidden; display:flex; flex-direction:column;
+      cursor:pointer; transform:none; min-width:0; }
+    .pos-page.v2 .product-tile:hover { border-color:color-mix(in srgb, var(--p2-blue) 40%, var(--card));
+      box-shadow:0 2px 8px color-mix(in srgb, var(--card) 12%, transparent); transform:none; }
+    .pos-page.v2 .pt-pic { width:100%; aspect-ratio:1/0.92; background:var(--surface-2);
+      overflow:hidden; flex:0 0 auto; }
+    .pos-page.v2 .pt-pic img { width:100%; height:100%; object-fit:cover; display:block; }
+    .pos-page.v2 .pt-body { padding:5px 7px 7px; display:flex; flex-direction:column; gap:1px;
+      min-width:0; }
+    .pos-page.v2 .pt-name { font-size:14px; color:var(--p2-txt); white-space:nowrap;
+      overflow:hidden; text-overflow:ellipsis; }
+    .pos-page.v2 .pt-code { font-size:11px; color:var(--text-2); letter-spacing:.2px;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      font-variant-numeric:tabular-nums; }
+    .pos-page.v2 .pt-price { font-size:14px; font-weight:700; color:var(--p2-txt);
+      white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .pos-page.v2 .pt-price i { font-style:normal; font-weight:400; font-size:11.5px; }
+    .pos-page.v2 .pt-sub { font-size:11px; color:var(--muted-2); white-space:nowrap;
+      overflow:hidden; text-overflow:ellipsis; }
+    .pos-page.v2 .pt-badge { position:absolute; top:4px; right:0; background:var(--warn); color:#fff;
+      font-size:11px; padding:1px 5px; border-radius:3px 0 0 3px; z-index:2; }
+    /* 无图：米黄纯文字卡 */
+    .pos-page.v2 .product-tile.no-img { background:var(--p2-nopic); border-color:color-mix(in srgb, var(--warn) 34%, var(--card));
+      min-height:132px; }
+    .pos-page.v2 .product-tile.no-img .pt-body { flex:1; justify-content:space-between;
+      padding:12px 8px 9px; gap:4px; }
+    .pos-page.v2 .product-tile.no-img .pt-name { font-size:15px; font-weight:700;
+      line-height:1.35; white-space:normal; overflow:hidden; display:-webkit-box;
+      -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+    .pos-page.v2 .product-tile.no-img .pt-code { color:var(--warn-ink); }
+    /* 底部搜索 */
+    .p2-search { display:flex; align-items:center; gap:6px; padding:0 8px; height:46px;
+      flex:0 0 46px; border-top:1px solid var(--p2-line); }
+    .p2-search input { flex:1; min-width:0; height:31px; border:1px solid var(--p2-line);
+      border-radius:4px; padding:0 10px; font-size:13px; outline:none; }
+    .p2-search input:focus { border-color:var(--p2-blue); }
+    .p2-sbtn { height:31px; padding:0 16px; border:0; border-radius:4px;
+      background:var(--p2-blue); color:#fff; font-size:13px; cursor:pointer; flex:0 0 auto; }
+    @media (max-width:1720px) {
+      .pos-page.v2 .pos-layout { grid-template-columns:470px 88px minmax(0,1fr); }
+      .pos-page.v2 .product-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
+    }
+    @media (max-width:1480px) {
+      .pos-page.v2 .pos-layout { grid-template-columns:420px 82px minmax(0,1fr); }
+      .pos-page.v2 .product-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+      .pos-page.v2 .p2-abtn { height:56px; flex:0 0 56px; font-size:11.5px; }
+    }
+    @media (max-width:1260px) {
+      .pos-page.v2 .pos-layout { grid-template-columns:370px 76px minmax(0,1fr); }
+      .pos-page.v2 .product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+      .pos-page.v2 .p2-abtn { height:52px; flex:0 0 52px; font-size:11px; }
+      .pos-page.v2 .pt-pic { aspect-ratio:1/0.62; }
+    }
+    /* 工具栏「横屏 / 竖屏」切换按钮：显示的是点一下会变成的排版 */
+    .pos-page.v2 .pos-orient-btn { flex:0 0 auto; height:28px; padding:0 10px; display:flex;
+      align-items:center; gap:5px; font-size:12.5px; color:var(--text-2); background:var(--card);
+      border:1px solid var(--border); border-radius:5px; cursor:pointer; }
+    .pos-page.v2 .pos-orient-btn:hover { border-color:var(--p2-blue); color:var(--p2-blue); }
+    .pos-page.v2 .pos-orient-btn.on { color:var(--p2-blue);
+      border-color:color-mix(in srgb, var(--p2-blue) 45%, var(--card)); background:var(--info-bg); }
+    .pos-page.v2 .pos-orient-btn svg { width:15px; height:15px; }
+    /* 手机宽度下按钮只留图标，省出工具栏横向空间 */
+    @media (max-width:560px) { .pos-page.v2 .pos-orient-btn { padding:0 7px; } .pos-page.v2 .pos-orient-btn span { display:none; } }
+
+    /* ---------- 竖屏排版（手机竖着拿 / 窄窗口）----------
+       手机一屏塞不下「商品 + 购物车 + 结算」，按手机收银的通行做法分层，不把购物车钉死在半屏：
+       1. 商品区占主位：工具栏 → 分类横条 → 搜索 → 商品网格吃满剩余高度；
+       2. 操作键压成一条可左右滑的小按钮带，贴在结算条上方；
+       3. 购物车改成底部抽屉：收起时只留 56px 常驻条（件数 / 应收 / 明细 / 结算），
+          点「明细」抽屉从底部升起来（72vh），里面照旧是清单、会员、优惠、支付方式。
+       这样商品区不再被购物车切成半屏，也不会出现大片空白。 */
+    .pos-page.v2 .pos-layout.vertical {
+      display:flex; flex-direction:column; gap:0;
+      position:relative;                       /* 购物车抽屉与底部常驻条以它为定位父级 */
+      padding-bottom:56px;                     /* 给底部常驻结算条留位，商品区不被它盖住 */
+      height:calc(100vh - 122px); min-height:0;
+    }
+    .pos-page.v2 .pos-layout.vertical .pos-left { order:1; flex:1 1 auto; min-height:0;
+      border-left:0; border-right:0; border-radius:0;
+      /* 竖屏在宽窗口（竖着放的显示器）里也收成一列，别摊成十几列小卡片 */
+      width:100%; max-width:680px; margin:0 auto; }
+    .pos-page.v2 .pos-layout.vertical .pos-toolbar { height:42px; flex:0 0 42px; padding:0 8px; gap:6px;
+      /* 竖屏顶栏跟着竞品做成一条主色标题栏（配色用米粒自己的主色，不搬竞品的青绿） */
+      background:var(--primary); border-bottom:0; color:#fff; }
+    .pos-page.v2 .pos-layout.vertical .pos-toolbar .pos-store { background:transparent; border-color:color-mix(in srgb, var(--on-primary) 34%, transparent); color:var(--on-primary); }
+    .pos-page.v2 .pos-layout.vertical .pos-toolbar .pos-store svg { stroke:currentColor; }
+    .pos-page.v2 .pos-layout.vertical .pos-toolbar .pos-store-name,
+    .pos-page.v2 .pos-layout.vertical .pos-toolbar .pos-store-switch { color:#fff;
+      background:color-mix(in srgb, var(--on-primary) 22%, transparent); }
+    .pos-page.v2 .pos-layout.vertical .pos-toolbar .pos-store b { color:#fff; }
+    .pos-page.v2 .pos-layout.vertical .pos-toolbar .pos-orient-btn,
+    .pos-page.v2 .pos-layout.vertical .pos-toolbar .btn { background:color-mix(in srgb, var(--on-primary) 14%, transparent);
+      border-color:color-mix(in srgb, var(--on-primary) 34%, transparent); color:var(--on-primary); }
+    .pos-page.v2 .pos-layout.vertical .pos-toolbar .p2-count { display:none; }
+    .pos-page.v2 .pos-layout.vertical .pos-store-name { font-size:12px; }
+    .pos-page.v2 .pos-layout.vertical .p2-cats { height:36px; flex:0 0 36px; }
+    .pos-page.v2 .pos-layout.vertical .p2-cat { padding:0 10px; font-size:12.5px; }
+    /* 竖屏会员条：照竞品「会员号」那条白卡——图标 + 提示文字 + 箭头，识别后换成姓名与余额积分 */
+    .pos-page.v2 .vmem { display:flex; align-items:center; gap:8px;
+      margin:6px 8px 4px; padding:0 12px; min-height:44px;
+      background:var(--card); border:1px solid var(--p2-line); border-radius:10px;
+      font-size:13.5px; color:var(--p2-txt); }
+    .pos-page.v2 .vmem.on { border-color:color-mix(in srgb, var(--primary) 38%, var(--card)); }
+    .pos-page.v2 .vmem-btn { flex:1 1 auto; display:flex; align-items:center; gap:8px;
+      height:44px; padding:0; border:0; background:transparent; color:inherit; font-size:13.5px;
+      text-align:left; cursor:pointer; }
+    .pos-page.v2 .vmem-ic { flex:0 0 19px; width:19px; height:19px; color:var(--primary); }
+    .pos-page.v2 .vmem-tx { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;
+      white-space:nowrap; color:var(--p2-txt2); }
+    .pos-page.v2 .vmem-tx b { font-weight:600; color:var(--p2-txt); }
+    .pos-page.v2 .vmem-sub { margin-left:8px; font-size:11.5px; color:var(--muted); font-style:normal; }
+    .pos-page.v2 .vmem-ar { font-style:normal; color:var(--muted); font-size:18px; }
+    /* 搜索框挪到商品网格上面：手机上键盘弹出来时不会盖住商品 */
+    .pos-page.v2 .pos-layout.vertical .p2-search { order:2; height:44px; flex:0 0 44px;
+      border-top:0; border-bottom:1px solid var(--p2-line); }
+    /* 商品网格：竖屏按手机收银的大卡来排，手机上一行两张（图大、价红、好点），
+       竖着放的大屏按 160px 一列自适应排开，不会摊成一排小方块 */
+    .pos-page.v2 .pos-layout.vertical .product-grid {
+      order:3; padding:6px; gap:8px;
+      grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); }
+    .pos-page.v2 .pos-layout.vertical .pt-pic { aspect-ratio:4/3; }
+    .pos-page.v2 .pos-layout.vertical .product-tile.no-img { min-height:96px; }
+    .pos-page.v2 .pos-layout.vertical .pt-body { padding:7px 8px 8px; gap:2px; }
+    .pos-page.v2 .pos-layout.vertical .pt-name { font-size:13.5px; font-weight:600; }
+    .pos-page.v2 .pos-layout.vertical .pt-code { font-size:11px; }
+    .pos-page.v2 .pos-layout.vertical .pt-price { font-size:15.5px; font-weight:800; color:var(--red); }
+    .pos-page.v2 .pos-layout.vertical .pt-price i { font-size:11px; font-weight:400; color:var(--muted); }
+    /* 操作键：竖排改成一排横着滑的小按钮；滑条本身藏掉，免得挡住按钮底部 */
+    .pos-page.v2 .pos-layout.vertical .p2-acts {
+      order:2; flex-direction:row; align-items:center; gap:5px;
+      height:48px; flex:0 0 48px; padding:0 6px;
+      /* 宽窗口里跟商品列一样居中收拢，40cm 外看着不会一条左一条中 */
+      width:100%; max-width:680px; margin:0 auto;
+      overflow-x:auto; overflow-y:hidden; border-top:1px solid var(--p2-line); background:var(--card);
+      scrollbar-width:none; -ms-overflow-style:none; }
+    .pos-page.v2 .pos-layout.vertical .p2-acts::-webkit-scrollbar { display:none; }
+    .pos-page.v2 .pos-layout.vertical .p2-abtn {
+      flex:0 0 auto; height:38px; flex-direction:row; gap:4px; padding:0 8px;
+      font-size:11.5px; border-radius:6px; white-space:nowrap; }
+    .pos-page.v2 .pos-layout.vertical .p2-abtn svg { width:15px; height:15px; }
+    /* 购物车：默认收起；竖屏展开不是半截抽屉，而是整屏结算页（照竞品：清单→合计→支付一整页） */
+    .pos-page.v2 .pos-layout.vertical .pos-right { display:none; }
+    .pos-page.v2 .pos-layout.vertical.cart-open .pos-right {
+      display:flex; position:absolute; inset:0; z-index:60; background:var(--p2-soft); }
+    /* 竖屏一律走新的 .vck 结算页，老的购物车面板整块不显示（横屏照旧） */
+    .pos-page.v2 .pos-layout.vertical .pos-right > .p2-sum,
+    .pos-page.v2 .pos-layout.vertical .pos-right > .cart-head,
+    .pos-page.v2 .pos-layout.vertical .pos-right > .cart-list,
+    .pos-page.v2 .pos-layout.vertical .pos-right > .cart-foot { display:none; }
+
+    /* ===== 竖屏结算页 ===== */
+    .pos-page.v2 .vck { flex:1 1 auto; min-height:0; display:flex; flex-direction:column;
+      width:100%; max-width:680px; margin:0 auto; background:var(--p2-soft); }
+    .pos-page.v2 .vck-head { height:46px; flex:0 0 46px; display:flex; align-items:center;
+      padding:0 6px; background:var(--primary); border-bottom:0; }
+    .pos-page.v2 .vck-back { width:38px; height:38px; border:0; background:transparent;
+      color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+    .pos-page.v2 .vck-back svg { width:22px; height:22px; }
+    .pos-page.v2 .vck-title { flex:1 1 auto; text-align:center; font-size:16px; font-weight:700; color:#fff; }
+    .pos-page.v2 .vck-clear { width:56px; height:34px; border:0; background:transparent;
+      color:#fff; font-size:13px; cursor:pointer; opacity:.92; }
+    /* 会员行：跟竞品「会员号」一样一条可点的白卡 */
+    .pos-page.v2 .vck-row { display:flex; align-items:center; gap:8px; width:calc(100% - 16px); margin:8px 8px 0;
+      min-height:50px; padding:8px 12px; border:1px solid var(--p2-line); border-radius:10px;
+      background:var(--card); text-align:left; }
+    .pos-page.v2 .vck-member { cursor:pointer; color:var(--p2-txt); font-size:14px; }
+    .pos-page.v2 .vck-member.on { cursor:default; }
+    .pos-page.v2 .vck-member .vk-ic { width:20px; height:20px; flex:0 0 20px; color:var(--primary); }
+    .pos-page.v2 .vck-member .vk-tx { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .pos-page.v2 .vck-member .vk-tx b { font-weight:600; }
+    .pos-page.v2 .vck-member .vk-mb { margin-left:6px; font-size:12px; color:var(--p2-txt2); font-style:normal; }
+    .pos-page.v2 .vck-member .vk-ar { font-style:normal; color:var(--muted); font-size:18px; }
+    .pos-page.v2 .vck-pts { font-size:13px; }
+    .pos-page.v2 .vck-pts .vk-tx { flex:0 0 auto; color:var(--p2-txt2); }
+    .pos-page.v2 .vck-pts .member-input { width:80px; }
+    .pos-page.v2 .vck-pts .vk-tip { margin-left:auto; font-size:11.5px; color:var(--muted); }
+    /* 清单：一件一行白卡，三行紧凑排（名称+红色小计 / 条码+加减 / 单价+改价删除） */
+    .pos-page.v2 .vck-list { flex:1 1 auto; min-height:0; overflow-y:auto; padding:8px;
+      display:flex; flex-direction:column; gap:8px; -webkit-overflow-scrolling:touch; }
+    .pos-page.v2 .vck-empty { margin:auto; color:var(--muted); font-size:13px; padding:40px 0; }
+    .pos-page.v2 .vck-item { display:flex; gap:10px; padding:10px; border-radius:10px;
+      border:1px solid var(--p2-line); background:var(--card); cursor:pointer; }
+    /* 选中的那一行：用米粒主色的浅底色标出来（竞品是黄底，这里不搬它的配色） */
+    .pos-page.v2 .vck-item.sel { border-color:var(--primary);
+      background:color-mix(in srgb, var(--primary) 9%, var(--card));
+      box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--primary) 28%, transparent); }
+    .pos-page.v2 .vk-pic { flex:0 0 52px; width:52px; height:52px; border-radius:8px; overflow:hidden;
+      background:var(--p2-soft); display:flex; align-items:center; justify-content:center; }
+    .pos-page.v2 .vk-pic img { width:100%; height:100%; object-fit:cover; }
+    .pos-page.v2 .vk-noimg { font-size:10px; color:var(--muted); }
+    .pos-page.v2 .vk-main { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:4px; }
+    .pos-page.v2 .vk-line1 { display:flex; align-items:baseline; gap:8px; }
+    .pos-page.v2 .vk-nm { flex:1 1 auto; min-width:0; font-size:14px; font-weight:600; color:var(--p2-txt);
+      overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .pos-page.v2 .vk-amt { flex:0 0 auto; font-size:15px; font-weight:800; color:var(--red);
+      font-variant-numeric:tabular-nums; }
+    .pos-page.v2 .vk-line2 { display:flex; align-items:center; gap:8px; }
+    .pos-page.v2 .vk-code { flex:1 1 auto; min-width:0; font-size:12px; color:var(--muted);
+      font-variant-numeric:tabular-nums; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .pos-page.v2 .vk-unit { flex:0 0 auto; font-size:12px; color:var(--p2-txt2);
+      font-variant-numeric:tabular-nums; }
+    .pos-page.v2 .vk-qty { flex:0 0 auto; display:flex; align-items:center; }
+    .pos-page.v2 .vk-qty button { width:30px; height:30px; border:1px solid var(--p2-line); background:var(--card);
+      color:var(--p2-txt); font-size:17px; line-height:1; border-radius:50%; cursor:pointer; }
+    .pos-page.v2 .vk-qty b { min-width:38px; text-align:center; font-size:14.5px; font-weight:600; font-variant-numeric:tabular-nums; }
+    /* 选中行的操作条：钉在清单下面，五个键等宽（清单在它上面滚，行滚走了它还在屏幕下方） */
+    .pos-page.v2 .vko { flex:0 0 auto; display:flex; gap:5px; margin:8px 8px 0; padding:6px;
+      border:1px solid var(--p2-line); border-radius:10px; background:var(--card); }
+    .pos-page.v2 .vko button { flex:1 1 0; min-width:0; height:38px; border:1px solid var(--p2-line); border-radius:8px;
+      background:var(--p2-soft); color:var(--p2-txt); font-size:12.5px; cursor:pointer; white-space:nowrap; }
+    .pos-page.v2 .vko button.vko-del { color:var(--red); border-color:color-mix(in srgb, var(--red) 30%, var(--card)); }
+    /* 「赠送」键按下后的样子：主色浅底 + 主色描边，一眼看出这一行已经按赠品出库 */
+    .pos-page.v2 .vko button.on { color:var(--primary); border-color:var(--primary);
+      background:color-mix(in srgb, var(--primary) 12%, var(--card)); font-weight:700; }
+    /* 清单行上的「赠」戳：小方章，跟促销印章一个尺寸口径 */
+    .pos-page.v2 .vk-gift { flex:0 0 auto; padding:0 5px; height:17px; line-height:17px; border-radius:3px;
+      font-size:11px; font-weight:700; color:#fff; background:var(--primary); }
+    .pos-page.v2 .vk-amt.vk-amt0 { color:var(--muted); font-weight:600; }
+    /* 「数量」精确改量弹窗：输入框 + 取消 / 确定 */
+    .pos-page.v2 .qty-box { width:340px; }
+    .pos-page.v2 .qty-acts { display:flex; gap:8px; margin-top:12px; }
+    .pos-page.v2 .qty-acts .qty-cancel { flex:0 0 104px; height:44px; border:1px solid var(--p2-line);
+      border-radius:8px; background:var(--card); color:var(--p2-txt2); font-size:14px; cursor:pointer; }
+    .pos-page.v2 .qty-acts .qty-ok { flex:1 1 0; height:44px; margin:0; border-radius:8px; font-size:14.5px; }
+    /* 合计：待收金额大号红字（竞品那条合计行） */
+    .pos-page.v2 .vck-sum { display:flex; align-items:flex-end; gap:10px; margin:8px 8px 0;
+      padding:10px 12px; border-radius:10px; background:var(--card); border:1px solid var(--p2-line); }
+    .pos-page.v2 .vk-sum-cell { display:flex; flex-direction:column; gap:2px; font-size:11.5px; color:var(--p2-txt2); }
+    .pos-page.v2 .vk-sum-cell b { font-size:15px; color:var(--p2-txt); font-variant-numeric:tabular-nums; }
+    .pos-page.v2 .vk-sum-cell.vk-due { margin-left:auto; text-align:right; }
+    .pos-page.v2 .vk-sum-cell.vk-due b { font-size:24px; font-weight:800; color:var(--red); }
+    /* 抹零 / 优惠 两卡 */
+    .pos-page.v2 .vck-duo { display:flex; gap:8px; margin:8px 8px 0; }
+    .pos-page.v2 .vck-card { flex:1 1 0; display:flex; flex-direction:column; gap:2px; padding:8px 12px;
+      border:1px solid var(--p2-line); border-radius:10px; background:var(--card);
+      text-align:center; font-size:12px; color:var(--p2-txt2); cursor:pointer; }
+    .pos-page.v2 .vck-card b { font-size:17px; font-weight:700; color:var(--primary); font-variant-numeric:tabular-nums; }
+    /* 支付方式：四个大按钮，图标在上文字在下 */
+    .pos-page.v2 .vck-pay { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:8px 8px 0; }
+    .pos-page.v2 .vk-tile { display:flex; flex-direction:column; align-items:center; gap:5px;
+      padding:9px 4px 8px; border:1px solid var(--p2-line); border-radius:12px;
+      background:var(--card); color:var(--p2-txt); font-size:12px; cursor:pointer; }
+    .pos-page.v2 .vk-tile b { font-weight:600; font-size:12.5px; white-space:nowrap; overflow:hidden;
+      text-overflow:ellipsis; max-width:100%; }
+    .pos-page.v2 .vk-tile:disabled { opacity:.45; cursor:not-allowed; }
+    .pos-page.v2 .vk-icn { width:40px; height:40px; border-radius:12px; display:flex; align-items:center;
+      justify-content:center; color:#fff; font-style:normal; font-weight:800; font-size:18px; }
+    .pos-page.v2 .vk-icn svg { width:22px; height:22px; }
+    .pos-page.v2 .vk-icn-cash { background:var(--primary); }
+    .pos-page.v2 .vk-icn-qr { background:var(--green); }
+    .pos-page.v2 .vk-icn-card { background:var(--info); }
+    .pos-page.v2 .vk-icn-more { background:var(--purple); }
+    /* 次要操作：四个小方块 */
+    .pos-page.v2 .vck-mini { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:8px 8px 0; }
+    .pos-page.v2 .vck-mini button { height:34px; border:1px solid var(--p2-line); border-radius:8px;
+      background:var(--card); color:var(--p2-txt2); font-size:12.5px; cursor:pointer; }
+    .pos-page.v2 .vck-mini button.on { border-color:var(--primary); color:var(--primary); }
+    .pos-page.v2 .vck-mini button:disabled { opacity:.45; cursor:not-allowed; }
+    /* 底部吸底收款：金额跟按钮写在一起 */
+    .pos-page.v2 .vck-foot { flex:0 0 auto; margin-top:8px; padding:10px 8px calc(10px + env(safe-area-inset-bottom));
+      background:var(--card); border-top:1px solid var(--p2-line); }
+    .pos-page.v2 .vck-go { width:100%; height:52px; border:0; border-radius:10px; cursor:pointer;
+      display:flex; align-items:center; justify-content:center; gap:10px;
+      background:var(--p2-orange); color:#fff; font-size:17px; font-weight:800; }
+    .pos-page.v2 .vck-go span { font-size:17px; font-variant-numeric:tabular-nums; }
+    .pos-page.v2 .vck-go:disabled { background:var(--p2-soft); color:var(--muted); border:1px solid var(--p2-line); cursor:not-allowed; }
+
+    /* 底部常驻条：左购物车+角标 / 中合计金额与数量 / 右去结账（照竞品那条） */
+    .pos-page.v2 .pos-mini-bar {
+      position:absolute; z-index:30; height:58px;
+      left:50%; bottom:0; transform:translateX(-50%); width:100%; max-width:680px;
+      display:flex; align-items:center; gap:10px; padding:6px 8px;
+      background:var(--card); border-top:1px solid var(--p2-line); }
+    .pos-page.v2 .pos-mini-bar .pmb-cart { position:relative; flex:0 0 44px; width:44px; height:44px;
+      border:1px solid var(--p2-line); border-radius:50%; background:var(--p2-soft); color:var(--p2-txt2);
+      display:flex; align-items:center; justify-content:center; cursor:pointer; }
+    .pos-page.v2 .pos-mini-bar .pmb-cart svg { width:22px; height:22px; }
+    .pos-page.v2 .pos-mini-bar .pmb-badge { position:absolute; top:-3px; right:-3px; min-width:18px; height:18px;
+      padding:0 4px; border-radius:9px; background:var(--red); color:var(--on-primary); font-size:11px; line-height:18px;
+      font-style:normal; text-align:center; }
+    .pos-page.v2 .pos-mini-bar .pmb-num { flex:1 1 auto; min-width:0; display:flex; flex-direction:column;
+      gap:1px; cursor:pointer; }
+    .pos-page.v2 .pos-mini-bar .pmb-amt { font-size:19px; font-weight:800; color:var(--red);
+      font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .pos-page.v2 .pos-mini-bar .pmb-amt i { font-style:normal; font-size:12px; font-weight:500;
+      color:var(--p2-txt2); margin-right:2px; }
+    .pos-page.v2 .pos-mini-bar .pmb-qty { font-size:12px; color:var(--p2-txt2); white-space:nowrap; }
+    .pos-page.v2 .pos-mini-bar .pmb-go { flex:0 0 108px; height:44px; border:0; border-radius:10px;
+      background:var(--p2-orange); color:#fff; font-size:15.5px; font-weight:800; cursor:pointer; }
+    .pos-page.v2 .pos-mini-bar .pmb-go:disabled {
+      background:var(--p2-soft); color:var(--muted); cursor:not-allowed; }
+    /* 保底：横屏时把竖屏用过的排序清回默认，来回点按钮也不会把搜索框留在商品上面 */
+    .pos-page.v2 .pos-layout:not(.vertical) .p2-search,
+    .pos-page.v2 .pos-layout:not(.vertical) .product-grid,
+    .pos-page.v2 .pos-layout:not(.vertical) .p2-acts { order:0; }
+    /* 独立收银窗口（/pos 或 ?win=1）没有后台顶栏，高度按窗口算 */
+    .pos-window .pos-page.v2 .pos-layout.vertical { height:calc(100vh - 18px); }
+    /* 极窄机（≤380px，老机型）商品卡两列，字号再收一点 */
+    @media (max-width:380px) {
+      .pos-page.v2 .pos-layout.vertical .product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .pos-page.v2 .pos-layout.vertical .pos-toolbar { height:40px; flex-basis:40px; }
+      .pos-page.v2 .pos-mini-bar .pmb-go { flex:0 0 96px; font-size:14.5px; }
+    }
+    /* @@POSV2_END@@ */
+    /* 商品档案：商品图片（一个商品一张，800×800 方图） */
+    .p-img-row { display:flex; gap:16px; align-items:flex-start; padding-left:14px; }
+    .p-img-box { width:160px; height:160px; flex:0 0 160px; border:1px dashed var(--info-bg);
+      border-radius:6px; background:var(--surface-2); display:flex; align-items:center;
+      justify-content:center; overflow:hidden; color:var(--muted-2); font-size:12px; }
+    .p-img-box img { width:100%; height:100%; object-fit:cover; display:block; }
+    .p-img-ops { display:flex; flex-direction:column; gap:8px; align-items:flex-start; padding-top:4px; }
+    .p-img-ops .btn { height:28px; padding:0 12px; font-size:12.5px; line-height:26px; }
+    .p-img-ops .btn.disabled { opacity:.6; pointer-events:none; }
+    .p-img-tip { font-size:11.5px; color:var(--text-2); line-height:1.6; }
+    /* 收银台：会员大按钮 + 数字键盘 + 券核销 */
+    .pos-page.v2 .pos-member-btn { display:flex; align-items:center; gap:9px; width:100%;
+      height:48px; margin-top:8px; padding:0 14px; border:0; border-radius:6px;
+      background:var(--primary-dark); color:#fff; cursor:pointer; text-align:left; }
+    .pos-page.v2 .pos-member-btn:hover { background:var(--primary-dark); }
+    .pos-page.v2 .pos-member-btn svg { width:22px; height:22px; flex:0 0 22px; }
+    .pos-page.v2 .pos-member-btn b { font-size:16px; font-weight:700; letter-spacing:.5px; }
+    .pos-page.v2 .pos-member-btn em { font-style:normal; font-size:11.5px; opacity:.82; }
+    .pos-page.v2 .pos-member-btn .mb-arrow { margin-left:auto; font-size:20px; opacity:.85; line-height:1; }
+    .pos-page.v2 .pos-member-card { margin-top:8px; border:1px solid color-mix(in srgb, var(--primary) 34%, var(--card)); background:var(--surface-3);
+      border-radius:6px; padding:7px 10px 8px; }
+    .pos-page.v2 .pmc-row { display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--text-2); }
+    .pos-page.v2 .pmc-row svg { width:16px; height:16px; flex:0 0 16px; color:var(--primary-dark); }
+    .pos-page.v2 .pmc-row b { font-size:14.5px; color:var(--text); }
+    .pos-page.v2 .pmc-ops { margin-left:auto; display:flex; gap:8px; }
+    .pos-page.v2 .pmc-ops .link-btn { font-size:12px; }
+    .pos-page.v2 .pmc-sub { margin-top:3px; gap:12px; font-size:12px; }
+    .pos-page.v2 .pmc-disc { color:var(--primary-dark); font-weight:700; }
+    .pos-page.v2 .pmc-pts { margin-top:5px; padding-top:5px; border-top:1px dashed var(--primary-light); gap:6px; }
+    .pos-page.v2 .pmc-pts-lab { white-space:nowrap; }
+    .pos-page.v2 .pmc-pts .member-input { max-width:74px; height:26px; font-size:12.5px; }
+    .pos-page.v2 .pmc-pts .btn-sm { height:26px; padding:0 9px; font-size:12px; }
+    .pos-page.v2 .pmc-pts-tip { margin-left:auto; font-size:11px; color:var(--muted); }
+    .pos-page.v2 .cart-foot .cp-pos-select { height:28px; padding:0 6px; font-size:12.5px;
+      line-height:26px; border:1px solid var(--border); border-radius:4px; background:var(--card); }
+    .p2-abtn.p2-ok { border-color:color-mix(in srgb, var(--warn) 42%, var(--card)); background:var(--warn-bg); color:var(--warn-ink); }
+    .p2-abtn.p2-ok:hover { border-color:color-mix(in srgb, var(--warn) 42%, var(--card)); background:var(--warn-bg); }
+    /* 触屏数字键盘弹窗 */
+    .pad-mask { position:fixed; inset:0; z-index:99998; background:color-mix(in srgb, var(--shadow-tint) 45%, transparent);
+      display:flex; align-items:center; justify-content:center; }
+    .pad-box { width:392px; max-width:94vw; background:var(--card); border-radius:12px;
+      box-shadow:0 18px 52px color-mix(in srgb, var(--shadow-tint) 26%, transparent); overflow:hidden; }
+    .pad-head { height:50px; display:flex; align-items:center; padding:0 14px 0 18px;
+      font-size:15.5px; font-weight:700; color:var(--text); border-bottom:1px solid var(--surface-3); }
+    .pad-head .pad-x { margin-left:auto; width:32px; height:32px; border:0; background:transparent;
+      font-size:22px; line-height:1; color:var(--muted); cursor:pointer; border-radius:6px; }
+    .pad-head .pad-x:hover { background:var(--surface-3); color:var(--text); }
+    .pad-body { padding:12px 16px 16px; }
+    .pad-label { font-size:11.5px; color:var(--muted); margin:0 0 5px; }
+    .pad-in { width:100%; height:46px; border:1px solid var(--border); border-radius:8px; padding:0 12px;
+      font-size:19px; letter-spacing:1px; color:var(--text); box-sizing:border-box;
+      font-variant-numeric:tabular-nums; }
+    .pad-in:focus { outline:none; border-color:var(--primary-dark); box-shadow:0 0 0 3px color-mix(in srgb, var(--card) 12%, transparent); }
+    .pad-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+    .pad-key { height:58px; border:1px solid var(--info-bg); background:var(--info-bg); border-radius:8px;
+      font-size:24px; font-weight:600; color:var(--text); cursor:pointer;
+      font-variant-numeric:tabular-nums; }
+    .pad-key:hover { background:var(--surface-3); }
+    .pad-key:active { background:var(--green-bg); transform:scale(.985); }
+    .pad-key.pad-fn { font-size:14px; font-weight:500; color:var(--text-2); }
+    .pad-ok { width:100%; height:50px; margin-top:12px; border:0; border-radius:8px;
+      background:var(--primary-dark); color:#fff; font-size:16.5px; font-weight:700; cursor:pointer; }
+    .pad-ok:hover { background:var(--primary-dark); }
+    .pad-tip { font-size:11.5px; color:var(--muted-2); margin:8px 0 0; text-align:center; }
+    /* 底部支付条：两个快捷支付 + 结算（各占一半） */
+    .pos-page.v2 .pos-paybar { display:flex; gap:6px; margin-top:7px; align-items:stretch; }
+    .pos-page.v2 .pos-paybar .btn-checkout { flex:0 0 calc(50% - 3px); width:auto; margin-top:0;
+      font-size:16px; gap:7px; }
+    .pos-page.v2 .pos-paybar .checkout-amount { font-size:17.5px; }
+    .pos-page.v2 .qp-btn { position:relative; flex:1 1 0; min-width:0; }
+    .pos-page.v2 .qp-main { width:100%; height:50px; border:1px solid color-mix(in srgb, var(--primary) 34%, var(--card)); border-radius:6px;
+      background:var(--primary-soft); color:var(--primary-dark); cursor:pointer; display:flex; flex-direction:row;
+      align-items:center; justify-content:center; gap:7px; padding:0 9px; }
+    .pos-page.v2 .qp-main:hover { background:var(--primary-soft); border-color:color-mix(in srgb, var(--primary) 42%, var(--card)); }
+    .pos-page.v2 .qp-main:disabled { opacity:.5; cursor:not-allowed; }
+    .pos-page.v2 .qp-dot { flex:0 0 9px; width:9px; height:9px; border-radius:50%; display:block; }
+    .pos-page.v2 .qp-name { font-size:16px; font-weight:700; line-height:1.2;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:calc(100% - 16px); }
+    .pos-page.v2 .qp-btn.qp-cash .qp-main { background:var(--surface-3); border-color:color-mix(in srgb, var(--green) 34%, var(--card)); color:var(--primary-dark); }
+    .pos-page.v2 .qp-btn.qp-cash .qp-main:hover { background:var(--green-bg); border-color:color-mix(in srgb, var(--green) 42%, var(--card)); }
+    .pos-page.v2 .qp-cog { position:absolute; top:0; right:0; width:24px; height:24px;
+      padding:4px; border:0; background:transparent; color:var(--info-ink); cursor:pointer; border-radius:4px; }
+    .pos-page.v2 .qp-cog:hover { color:var(--primary-dark); background:color-mix(in srgb, var(--card) 85%, transparent); }
+    .pos-page.v2 .qp-cog svg { width:100%; height:100%; display:block; }
+    /* 上一单快照（购物车空态） */
+    .pos-page.v2 .last-order { padding:0; }
+    .pos-page.v2 .lo-head { display:flex; align-items:center; gap:7px; padding:9px 12px 7px;
+      border-bottom:1px solid var(--surface-3); background:var(--surface-2); }
+    .pos-page.v2 .lo-badge { flex:0 0 auto; font-size:11px; font-weight:700; color:#fff;
+      background:var(--primary); border-radius:3px; padding:2px 6px; white-space:nowrap; }
+    .pos-page.v2 .lo-no { flex:0 1 auto; font-size:12.5px; color:var(--text); white-space:nowrap;
+      overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
+    .pos-page.v2 .lo-time { flex:0 0 auto; font-size:11px; color:var(--muted); white-space:nowrap; }
+    .pos-page.v2 .lo-close { flex:0 0 auto; margin-left:auto; font-size:12px; }
+    .pos-page.v2 .lo-rows { padding:4px 0 2px; }
+    .pos-page.v2 .lo-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto;
+      gap:8px; align-items:center; padding:5px 12px; font-size:12.5px; color:var(--text-2); }
+    .pos-page.v2 .lo-nm { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .pos-page.v2 .lo-qty { color:var(--muted); font-variant-numeric:tabular-nums; }
+    .pos-page.v2 .lo-amt { color:var(--text); font-weight:600; font-variant-numeric:tabular-nums; }
+    .pos-page.v2 .lo-foot { display:flex; align-items:center; gap:14px; padding:7px 12px;
+      border-top:1px dashed var(--info-bg); font-size:12.5px; color:var(--text-2); }
+    .pos-page.v2 .lo-foot b { font-size:14px; color:var(--text); }
+    .pos-page.v2 .lo-change b { color:var(--red); }
+    .pos-page.v2 .lo-paid { color:var(--primary-dark); font-weight:700; }
+    .pos-page.v2 .lo-tip { padding:6px 12px 10px; font-size:11px; color:var(--muted-2); }
+    /* 上一单：补打小票 + 出票模板 + 自动打印 */
+    .pos-page.v2 .lo-act { display:flex; align-items:center; gap:8px; padding:2px 12px 6px; flex-wrap:wrap; }
+    .pos-page.v2 .lo-print { flex:0 0 auto; height:30px; padding:0 12px; border:1px solid var(--primary-dark);
+      background:var(--primary-dark); color:#fff; border-radius:4px; font-size:12.5px; cursor:pointer; }
+    .pos-page.v2 .lo-print:hover { background:var(--primary-dark); }
+    .pos-page.v2 .lo-tpl { flex:1 1 130px; min-width:0; height:30px; border:1px solid var(--info-bg);
+      border-radius:4px; font-size:12px; color:var(--text-2); background:var(--card); padding:0 6px; }
+    .pos-page.v2 .lo-auto { flex:0 0 auto; display:flex; align-items:center; gap:4px;
+      font-size:12px; color:var(--muted); white-space:nowrap; cursor:pointer; }
+    .pos-page.v2 .lo-auto input { margin:0; }
+    /* 快捷支付配置弹窗 */
+    .qc-box { width:430px; }
+    .qc-row { margin-bottom:12px; }
+    .qc-lab { font-size:11.5px; color:var(--muted); margin:0 0 6px; }
+    .qc-opts { display:flex; flex-wrap:wrap; gap:6px; }
+    .qc-opt { height:34px; padding:0 12px; border:1px solid var(--border); border-radius:6px;
+      background:var(--card); font-size:13px; color:var(--text-2); cursor:pointer; }
+    .qc-opt:hover { border-color:color-mix(in srgb, var(--p2-blue) 40%, var(--card)); background:var(--info-bg); }
+    .qc-opt.on { border-color:var(--primary-dark); background:var(--surface-3); color:var(--primary-dark); font-weight:700; }
+    /* 结算弹窗：现金面额 + 找零 */
+    .ppay-denoms { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+    .ppay-denom { height:34px; padding:0 12px; border:1px solid var(--border); border-radius:6px;
+      background:var(--card); font-size:13px; color:var(--text-2); cursor:pointer; font-variant-numeric:tabular-nums; }
+    .ppay-denom:hover { border-color:color-mix(in srgb, var(--warn) 42%, var(--card)); background:var(--warn-bg); }
+    .ppay-change-box { display:flex; align-items:center; justify-content:space-between;
+      margin-top:10px; padding:9px 14px; border-radius:8px; background:var(--surface-3); border:1px solid color-mix(in srgb, var(--green) 34%, var(--card)); }
+    .ppay-change-box span { font-size:12.5px; color:var(--text-2); }
+    .ppay-change-box strong { font-size:26px; font-weight:900; color:var(--primary-dark);
+      font-variant-numeric:tabular-nums; }
+    .ppay-change-box.over { background:var(--danger-bg); border-color:var(--danger-bg); }
+    .ppay-change-box.over strong { color:var(--red); }
+    .ppay-hint-warn { color:var(--red); }
+    .ppay-scan input { height:52px; font-size:21px; letter-spacing:1.5px; text-align:center;
+      font-variant-numeric:tabular-nums; }
+    .pos-window .pos-page.v2 .pos-layout { height:calc(100vh - 18px); min-height:480px; }
+    /* 系统升级 */
+    .upg-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; margin-bottom:14px; }
+    .upg-cell { border:1px solid var(--info-bg); border-radius:8px; background:var(--surface-2); padding:10px 12px; min-width:0; }
+    .upg-cell-wide { grid-column:1 / -1; }
+    .upg-lab { display:block; font-size:11.5px; color:var(--muted); margin-bottom:4px; }
+    .upg-cell b { font-size:13px; color:var(--text); font-weight:700; word-break:break-all; }
+    .upg-badge { display:inline-block; margin-left:6px; padding:1px 6px; border-radius:4px;
+      background:var(--surface-3); color:var(--primary-dark); font-size:11px; font-weight:700; vertical-align:1px; }
+    .upg-badge-warn { background:var(--warn-bg); color:var(--warn-ink); }
+    .upg-line { display:flex; gap:8px; align-items:center; margin-bottom:14px; }
+    .upg-url { flex:1; min-width:0; }
+    .upg-check { border:1px solid color-mix(in srgb, var(--green) 34%, var(--card)); background:var(--surface-3); border-radius:8px; padding:12px 14px; margin-bottom:14px; }
+    .upg-check-same { border-color:var(--info-bg); background:var(--surface-2); }
+    .upg-check-no { border-color:var(--danger-bg); background:var(--danger-bg); }
+    .upg-check-title { font-size:14px; font-weight:800; color:var(--text); }
+    .upg-check-meta { margin-top:6px; font-size:12.5px; color:var(--text-2); line-height:1.9; }
+    .upg-actions { margin-top:10px; display:flex; gap:8px; justify-content:flex-end; }
+    .upg-steps { border:1px solid var(--info-bg); border-radius:8px; background:var(--card); padding:12px 14px; margin-bottom:14px; }
+    .upg-step { display:flex; gap:10px; align-items:baseline; padding:5px 0; border-top:1px dashed var(--surface-3); font-size:12.5px; }
+    .upg-step:first-of-type { border-top:none; }
+    .upg-step-t { color:var(--muted); flex:0 0 64px; }
+    .upg-step-n { flex:0 0 84px; color:var(--text); font-weight:700; }
+    .upg-step-m { flex:1; min-width:0; color:var(--text-2); word-break:break-all; }
+    .upg-ok { color:var(--primary-dark); }
+    .upg-bad { color:var(--red); }
+    .upg-hint { margin-top:8px; font-size:12px; color:var(--muted); line-height:1.8; }
+    .upg-ver { white-space:nowrap; }
+
+  </style>
+</head>
+<body>
+  <div id="boot">
+    <div class="boot-logo"><img src="img/mili-logo.png?v=1.54.17.20270102.3" alt="mili"></div>
+    <div class="boot-title">米粒零售管理系统</div>
+    <div class="boot-sub">正在加载后台…</div>
+    <div class="boot-bar"><i></i></div>
+    <div class="boot-err" id="bootErr" hidden>资源加载失败，<a href="javascript:location.reload()">点此重试</a></div>
+  </div>
+  <div id="app" v-cloak :class="{ 'pos-window': posWin }">
+    <!-- 重复登录提示（V1.10.0）：账号在别处还登录着，就在登录界面拦一下让操作员自己确认，不悄悄放进去 -->
+    <div v-if="dupOpen" class="modal-mask" style="z-index:2000;">
+      <div class="modal small" style="width:440px;max-width:94vw;">
+        <div class="modal-head">
+          <h3>该账号已在其他位置登录</h3>
+          <button class="modal-x" @click="closeDupSessions">×</button>
+        </div>
+        <div class="modal-body">
+          <div style="font-size:13px;line-height:1.9;color:var(--text-2);">
+            你要登录的账号 <b>{{ loginForm.username }}</b> 目前还在下面这些地方登录着：
+          </div>
+          <div style="margin:10px 0 4px;border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+            <div v-for="(s,i) in dupSessions" :key="'dup'+i"
+                 style="display:flex;justify-content:space-between;gap:12px;padding:8px 12px;font-size:13px;"
+                 :style="i ? 'border-top:1px solid var(--line);' : ''">
+              <span>{{ s.device }}</span>
+              <span style="color:var(--muted);">{{ s.ip }} · {{ (s.loginAt || '').slice(5,16) }}</span>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.85;margin-top:8px;">
+            自己要用多台电脑，点「继续登录」就行；如果不是你本人操作，点「登录并改密码」，登录进去直接是修改密码界面，改完对方那边的后台登录会立即失效（收银台不受影响）。
+          </div>
+        </div>
+        <!-- 1.36.7：按钮主次理顺——继续登录是常规动作给主色，「登录并改密码」是次一级出路用普通按钮，
+             取消降为幽灵按钮不抢眼，免得误点 -->
+        <div style="padding:12px 16px;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--line);">
+          <button class="btn-ghost" @click="closeDupSessions">取消</button>
+          <button class="btn" @click="dupGoChangePwd">登录并改密码</button>
+          <button class="btn primary" @click="dupContinueLogin">继续登录</button>
+        </div>
+      </div>
+    </div>
+    <!-- 首次使用初始化（V1.26.0）：装完第一次打开就是这一屏，客户自己填商户名称、账号、密码，
+         不再预置 admin/123456。填完自动登录进后台，这个页面之后不会再出现。
+         品牌名（米粒零售管理系统）与版权归米粒，不在这里填、也不让客户改。 -->
+    <div v-if="!loggedIn && setupNeed" class="setup-page">
+      <div class="setup-card">
+        <div class="setup-head">
+          <div class="brand-mark small brand-logo"><img src="img/mili-logo.png?v=1.54.17.20270102.3" alt="mili"></div>
+          <div>
+            <b>第一次使用，先设置一下</b>
+            <span>这台服务器还没有管理员账号</span>
+          </div>
+        </div>
+        <div class="setup-intro">
+          填完直接进后台，以后就用这个账号登录。设置只会做一次，做完这一屏就不再出现了。
+        </div>
+        <form @submit.prevent="doSetup">
+          <label class="lg-field">
+            <span>商户名称</span>
+            <input v-model="setupForm.merchantName" type="text" maxlength="20" placeholder="比如：米粒生鲜超市 / 好想来超市" required>
+          </label>
+          <div class="setup-hint">你自己店里的名字，显示在小票抬头和页面标题；软件品牌固定为米粒零售管理系统</div>
+          <label class="lg-field">
+            <span>管理员账号</span>
+            <input v-model="setupForm.username" type="text" maxlength="20" autocomplete="username" placeholder="字母开头，4~20 位" required>
+          </label>
+          <label class="lg-field">
+            <span>登录密码</span>
+            <input v-model="setupForm.password" type="password" maxlength="32" autocomplete="new-password" placeholder="至少 8 位，字母和数字都要有" required>
+          </label>
+          <label class="lg-field">
+            <span>再输一次密码</span>
+            <input v-model="setupForm.confirmPassword" type="password" maxlength="32" autocomplete="new-password" placeholder="和上面一致" required>
+          </label>
+          <label class="lg-field">
+            <span>门店名称<span class="setup-opt">（可以不填，以后在门店档案里改）</span></span>
+            <input v-model="setupForm.storeName" type="text" maxlength="30" placeholder="总部或门店名字，小票抬头用">
+          </label>
+          <div v-if="setupError" class="lg-err">{{ setupError }}</div>
+          <button type="submit" class="lg-submit" :disabled="setupSaving">
+            {{ setupSaving ? '正在初始化...' : '保存并进入后台' }}
+          </button>
+        </form>
+        <div class="setup-foot">这个账号是超级管理员，能看到全部菜单。第一次进后台建议先去「门店档案」把总部名称补全。</div>
+      </div>
+    </div>
+
+    <!-- 登录页：左侧三图轮播，右侧账号密码 -->
+    <div v-if="!loggedIn && !setupNeed" class="login-page">
+      <div class="lg-shell">
+        <aside class="lg-left">
+          <div class="lg-slides">
+            <div v-for="(s,i) in loginSlides" :key="'s'+i" class="lg-slide" :class="{ on: loginSlide === i }">
+              <img :src="s.img" alt="">
+            </div>
+            <div class="lg-veil"></div>
+          </div>
+          <div class="lg-brandbar">
+            <div class="brand-mark small brand-logo"><img src="img/mili-logo.png?v=1.54.17.20270102.3" alt="mili"></div>
+            <div class="lg-brand-txt"><b>米粒零售管理系统</b><span>零售业务管理后台 · 进销存一体化</span></div>
+          </div>
+          <div class="lg-caption">
+            <b>{{ loginSlides[loginSlide].title }}</b>
+            <span>{{ loginSlides[loginSlide].desc }}</span>
+          </div>
+          <div class="lg-dots">
+            <button v-for="(s,i) in loginSlides" :key="'d'+i" type="button" class="lg-dot"
+                    :class="{ on: loginSlide === i }" @click="loginSlide = i"
+                    :aria-label="'切换到第 ' + (i + 1) + ' 张'"></button>
+          </div>
+        </aside>
+        <main class="lg-right">
+          <!-- 右栏收成一列：上面登录框，下面公告位。登录框宽度仍是 356，公告卡稍宽一点做层次 -->
+          <div class="lg-pane">
+            <form class="lg-form" @submit.prevent="doLogin">
+              <h2>账号登录</h2>
+              <p class="lg-sub">请使用门店账号或绑定手机号登录管理后台</p>
+              <label class="lg-field">
+                <span>账号 / 手机号</span>
+                <input v-model="loginForm.username" type="text" placeholder="请输入账号 / 手机号" autocomplete="username" required>
+              </label>
+              <label class="lg-field">
+                <span>密码</span>
+                <input v-model="loginForm.password" type="password" placeholder="请输入密码" autocomplete="current-password" required>
+              </label>
+              <div v-if="loginNotice" class="lg-notice">{{ loginNotice }}</div>
+              <div v-if="loginError" class="lg-err">{{ loginError }}</div>
+              <button type="submit" class="lg-submit" :disabled="loginLoading">
+                {{ loginLoading ? '登录中...' : '登 录' }}
+              </button>
+              <div class="lg-tip">后台会话超过设定时间（默认 10 分钟）没有操作会自动退出，最长有效期 24 小时；收银台不受影响</div>
+            </form>
+            <!-- 登录页公告位（1.53.4 起内容可配）：节日致辞 / 系统通知挂这里。
+                 标题、正文、落款都在「设置中心 → 系统设置 → 基础设置 → 登录页公告」维护，
+                 标题留空就整块不显示（长期没有公告时这段 HTML 也不用删）；
+                 默认展开到 168px 高，点「展开」看全文，长了在卡内滚动，不撑高页面。 -->
+            <div v-if="loginAnno" class="lg-anno">
+              <div class="lg-anno-head">
+                <span class="lg-anno-badge">公告</span>
+                <b>{{ loginAnno.title }}</b>
+                <button type="button" class="lg-anno-fold" @click="loginAnnoOpen = !loginAnnoOpen">{{ loginAnnoOpen ? '收起' : '展开' }}</button>
+              </div>
+              <div class="lg-anno-body" :class="{ open: loginAnnoOpen }">
+                <p v-for="(t,i) in loginAnno.paras" :key="'anno'+i">{{ t }}</p>
+                <p v-if="loginAnno.sign" class="lg-anno-sign">{{ loginAnno.sign }}</p>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- 主框架 -->
+    <!-- 主框架：只在已登录时渲染。这里必须写 v-else-if="loggedIn"，
+         否则会退化成「不是登录页就显示主框架」，初始化向导那一屏下面会漏出后台布局 -->
+    <div v-else-if="loggedIn" class="layout" :class="{'nav-open': mobileNavOpen}">
+      <!-- 侧边栏 -->
+      <aside class="sidebar" :class="{collapsed: sidebarCollapsed}">
+        <div class="sidebar-brand">
+          <div class="brand-mark small brand-logo"><img src="img/mili-logo.png?v=1.54.17.20270102.3" alt="mili"></div>
+          <div class="brand-text"><strong>米粒零售管理系统</strong><span>管理后台</span></div>
+        </div>
+        <nav class="nav-menu">
+          <div v-for="g in visibleMenu" :key="g.key" class="nav-group-block">
+            <!-- active = 当前页面在这个分组里，用来让一级菜单跟着主题色高亮；open 只表示浮层/抽屉展开 -->
+            <div class="nav-group-title" :class="{open: (isMobile ? openGroups[g.key] : flyoutGroup === g.key), active: g.items.some(i => i.page === page)}"
+                 @click="toggleGroup(g.key, $event)" :title="g.name">
+              <span class="nav-title-wrap">
+                <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path v-for="d in MENU_ICONS[g.key]" :key="d" :d="d"></path>
+                </svg>
+                <span class="nav-label">{{ g.name }}</span>
+              </span>
+              <span class="nav-arrow">{{ (isMobile ? openGroups[g.key] : flyoutGroup === g.key) ? '−' : '+' }}</span>
+            </div>
+            <!-- 手机端：抽屉里空间够，二级就地展开；桌面端走右侧浮层，见 .nav-flyout -->
+            <div v-if="isMobile && openGroups[g.key] && !sidebarCollapsed" class="nav-sub">
+              <template v-for="(item, idx) in g.items" :key="item.page || 'g' + idx">
+                <div v-if="item.isGroup" class="nav-sub-group" :class="{open: openSubGroup === item.name}"
+                     @click.stop="toggleSubGroup(item.name)">
+                  <span class="fg-name">{{ item.name }}</span>
+                  <span class="fg-count" v-if="item.count">{{ item.count }}</span>
+                  <span class="fg-arrow">{{ openSubGroup === item.name ? '−' : '+' }}</span>
+                </div>
+                <a v-else-if="!item.sub || item.sub === openSubGroup" class="nav-item" :class="{active: page===item.page}" @click="go(item.page)">
+                  {{ item.name }}
+                </a>
+              </template>
+            </div>
+          </div>
+        </nav>
+
+        <!-- 二级菜单浮层（桌面端）：点一级 → 右侧弹出这一组的二级，点完即关。
+             以前是就地展开，一展开就把下面 11 个一级菜单全顶下去，菜单跟着跳位置。 -->
+        <transition name="fly">
+          <div v-if="flyoutGroup && !isMobile" class="nav-flyout" :style="flyoutStyle">
+            <div class="flyout-head">{{ flyoutName }}</div>
+            <!-- 组列表：先只列分组，点进去再看这一组的具体报表，避免一拉到底 -->
+            <template v-if="!openSubGroup">
+              <a v-for="item in flyoutLoose" :key="'l' + item.page" class="flyout-item" :class="{active: page===item.page}"
+                 @click="go(item.page); closeFlyout()">{{ item.name }}</a>
+              <div v-for="grp in flyoutGroups" :key="'g' + grp.name" class="flyout-group"
+                   @click="toggleSubGroup(grp.name)">
+                <span class="fg-name">{{ grp.name }}</span>
+                <span class="fg-count">{{ grp.items.length }}</span>
+                <span class="fg-arrow">›</span>
+              </div>
+            </template>
+            <!-- 某一组展开：顶部返回，只列这一组的项 -->
+            <template v-else>
+              <div class="flyout-back" @click="toggleSubGroup(openSubGroup)">
+                <span class="fb-arrow">‹</span><span>{{ openSubGroup }}</span>
+              </div>
+              <a v-for="item in activeGroupItems" :key="'s' + item.page" class="flyout-item" :class="{active: page===item.page}"
+                 @click="go(item.page); closeFlyout()">{{ item.name }}</a>
+            </template>
+          </div>
+        </transition>
+        <div class="sidebar-bottom">
+          <div class="sidebar-foot">
+            <div class="foot-name">米粒零售管理系统</div>
+            <!-- 版本号拆两行：产品版本在上，构建号小字在下，整串太长挤在侧栏不好看 -->
+            <div class="foot-ver">V{{ appVerMain || '—' }}</div>
+            <div class="foot-build" v-if="appVerBuild">{{ appVerBuild }}</div>
+          </div>
+          <button class="sidebar-toggle" @click="onSidebarToggle" :title="isMobile ? '关闭菜单' : (sidebarCollapsed ? '展开菜单' : '收起菜单')">
+            <svg class="toggle-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path :d="sidebarCollapsed ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'"></path>
+            </svg>
+            <span class="toggle-text">{{ isMobile ? '关闭菜单' : (sidebarCollapsed ? '展开菜单' : '收起菜单') }}</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- 手机端抽屉遮罩 -->
+      <div class="nav-mask" v-if="mobileNavOpen" @click="closeMobileNav"></div>
+
+      <!-- 主内容区 -->
+      <div class="main">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button class="nav-burger" @click="toggleMobileNav" :aria-expanded="mobileNavOpen" title="菜单">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M4 7h16M4 12h16M4 17h16"></path>
+              </svg>
+            </button>
+          </div>
+          <div class="topbar-right">
+            <!-- 全站快捷搜索（F8）：菜单 / 页面一步直达，省掉一层层点侧栏 -->
+            <button class="qs-entry" type="button" title="全站搜索（F8）" aria-label="全站搜索" @click="openQuickSearch">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="10.8" cy="10.8" r="6.4"></circle>
+                <path d="M15.6 15.6 21 21"></path>
+              </svg>
+              <span class="qs-entry-key">F8</span>
+            </button>
+            <!-- 前台收银：从侧栏提到顶栏，购物车图标，点击二次确认再进收银台 -->
+            <button v-if="can('pos:cashier')" class="pos-entry" type="button" title="前台收银" aria-label="前台收银" @click="enterPos">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9.5" cy="19.5" r="1.4"></circle>
+                <circle cx="17.5" cy="19.5" r="1.4"></circle>
+                <path d="M2.8 3.6h2.1l2.3 10.6a1.6 1.6 0 0 0 1.6 1.3h8.6a1.6 1.6 0 0 0 1.6-1.2l1.5-6.1H6.4"></path>
+              </svg>
+            </button>
+            <!-- 外观与主题色：白天 / 夜间模式 + 马卡龙主题色 -->
+            <div class="theme-wrap">
+              <button class="theme-btn" :class="{ open: themePanelOpen }" type="button" title="外观与主题色" aria-label="外观与主题色" :aria-expanded="themePanelOpen" @click="toggleThemePanel">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.1 0-.9.8-1.6 1.7-1.6H16a5 5 0 0 0 5-5c0-4.1-4-7.4-9-7.4Z"></path>
+                  <circle cx="7.6" cy="11.4" r="1"></circle>
+                  <circle cx="10.4" cy="7.4" r="1"></circle>
+                  <circle cx="15" cy="8" r="1"></circle>
+                </svg>
+              </button>
+              <template v-if="themePanelOpen">
+                <div class="theme-mask" @click="closeThemePanel"></div>
+                <div class="theme-pop" role="dialog" aria-label="外观与主题色">
+                  <div class="theme-pop-head">
+                    <span class="theme-pop-title">外观模式</span>
+                    <span class="theme-pop-sub">{{ uiTheme === 'dark' ? '夜间模式' : '白天模式' }}</span>
+                  </div>
+                  <div class="theme-modes">
+                    <button type="button" class="theme-mode" :class="{ active: uiTheme !== 'dark' }" @click="setUiTheme('light')">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"></path>
+                      </svg>
+                      <span>白天模式</span>
+                    </button>
+                    <button type="button" class="theme-mode" :class="{ active: uiTheme === 'dark' }" @click="setUiTheme('dark')">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.4 8.4 0 1 0 20 14.2Z"></path>
+                      </svg>
+                      <span>夜间模式</span>
+                    </button>
+                  </div>
+                  <div class="theme-pop-head">
+                    <span class="theme-pop-title">主题色</span>
+                    <span class="theme-pop-sub">马卡龙色系</span>
+                  </div>
+                  <div class="theme-swaps">
+                    <button type="button" v-for="a in THEME_ACCENTS" :key="a.key" class="theme-swap" :class="{ active: uiAccent === a.key }" :title="a.name" @click="setUiAccent(a.key)">
+                      <span class="theme-dot" :style="{ background: a.color }">
+                        <svg v-if="uiAccent === a.key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M5 12.6l4.2 4.2L19 7.2"></path>
+                        </svg>
+                      </span>
+                      <span>{{ a.name }}</span>
+                    </button>
+                  </div>
+                  <div class="theme-foot">外观设置会自动保存在本机浏览器，下次打开依然生效；主题色对左侧菜单与侧栏底色、按钮、标签、表头等主色区域统一生效。</div>
+                </div>
+              </template>
+            </div>
+            <button class="uc-btn" :class="{ open: profileOpen }" title="个人中心" @click="toggleProfile">
+              <span class="uc-avatar">{{ userInitial }}</span>
+              <span class="uc-meta">
+                <span class="uc-name">{{ userInfo.realName || userInfo.username || '个人中心' }}</span>
+                <span class="uc-role">{{ userRoleText }}</span>
+              </span>
+              <svg class="uc-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 9l6 6 6-6"></path>
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- 个人中心抽屉 -->
+        <div v-if="profileOpen" class="pc-mask" @click.self="closeProfile">
+          <aside class="pc-drawer" role="dialog" aria-label="个人中心">
+            <div class="pc-head">
+              <span class="pc-avatar">{{ userInitial }}</span>
+              <div class="pc-head-info">
+                <div class="pc-name-line">
+                  <span class="pc-head-name">{{ userInfo.realName || userInfo.username }}</span>
+                </div>
+                <div class="pc-head-sub">{{ userInfo.username }} · {{ userRoleText }}</div>
+              </div>
+              <div class="pc-head-ops">
+                <template v-if="!profileEditing && !pwdOpen">
+                  <button class="pc-edit-link" title="修改名称与手机号" @click="startProfileEdit">修改名称</button>
+                  <button class="pc-edit-link" title="修改登录密码" @click="pwdOpen = true">修改密码</button>
+                </template>
+                <button v-if="profileEditing" class="pc-edit-link" @click="cancelProfileEdit">收起</button>
+                <button v-if="pwdOpen && !profileEditing" class="pc-edit-link" @click="pwdOpen = false">收起</button>
+              </div>
+              <button class="pc-close" title="关闭" @click="closeProfile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M6 6l12 12M18 6L6 18"></path>
+                </svg>
+              </button>
+            </div>
+
+            <div class="pc-body">
+              <!--@view:section-663-->
+
+              <!--@view:section-678-->
+
+              <!--@view:section-694-->
+
+              <!--@view:section-713-->
+
+              <!--@view:section-766-->
+
+              <!--@view:section-786-->
+            </div>
+            <div class="pc-foot">
+              <button type="button" class="pc-logout" @click="logoutFromProfile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M15 17l5-5-5-5"></path><path d="M20 12H9"></path><path d="M12 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"></path>
+                </svg>
+                退出登录
+              </button>
+            </div>
+          </aside>
+        </div>
+
+      <!-- 页面多标签：点二级菜单就开一个标签，最右侧是标签控制菜单（关闭当前 / 关闭其他 / 关闭全部） -->
+      <div v-if="loggedIn" class="doc-tabs" :class="{collapsed: sidebarCollapsed}">
+        <div class="doc-tabs-list">
+          <div v-for="t in pageTabs" :key="t.key" class="doc-tab" :class="{active: t.key === pageActiveKey}" :title="t.title" @click="activatePageTab(t.key)">
+            <span class="doc-tab-t">{{ t.title }}</span>
+            <span v-if="!t.fixed" class="doc-tab-x" title="关闭" @click.stop="closePageTab(t.key)">×</span>
+          </div>
+        </div>
+        <div v-if="pageTabMenuOpen" class="doc-tabs-mask" @click="pageTabMenuOpen = false"></div>
+        <div class="doc-tabs-ctl" :class="{open: pageTabMenuOpen}" title="标签操作" @click.stop="pageTabMenuOpen = !pageTabMenuOpen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6"></path></svg>
+          <div v-if="pageTabMenuOpen" class="doc-tabs-menu" @click.stop>
+            <div class="doc-tabs-mi" @click="closePageTab(pageActiveKey)">关闭当前</div>
+            <div class="doc-tabs-mi" @click="closeOtherPageTabs()">关闭其他</div>
+            <div class="doc-tabs-mi" @click="closeAllPageTabs()">关闭全部</div>
+          </div>
+        </div>
+      </div>
+        <main class="content">
+          <!-- 仪表盘 -->
+          <!--@view:dashboard-->
+
+          <!-- 报表：销售汇总 -->
+          <!--@view:salesSummary-->
+
+          <!-- 零售管理：调价单 -->
+          <!--@view:priceChange-->
+
+          <!-- 报表：销售分析 -->
+          <!--@view:salesAnalysis-->
+
+          <!-- 报表：会员分析 -->
+          <!--@view:memberAnalysis-->
+
+          <!-- 报表：进销存月报 -->
+          <!--@view:inventoryMonthly-->
+
+                    <!-- 收银台 -->
+          <!--@view:pos-->
+
+          <!-- 订单管理 -->
+          <!--@view:orders-->
+
+          <!-- 退款管理 -->
+          <!--@view:refunds-->
+
+          <!-- 前台收银 / 交班管理（收银台关班，这里只汇总） -->
+                    <!--@view:shiftList-->
+
+          <!-- 批发管理 / 客户资料 -->
+                    <!--@view:wholesaleCustomers-->
+
+          <!-- 批发管理 / 客户等级 -->
+          <!--@view:wholesaleLevels-->
+
+          <!-- 批发管理 / 批发订单 -->
+                    <!--@view:wholesaleOrders-->
+
+          <!-- 批发管理 / 发货出库 -->
+                    <!--@view:wholesaleShipping-->
+
+          <!-- 批发管理 / 批发退货 -->
+                    <!--@view:wholesaleReturns-->
+<!--@view:wholesaleCredit-->
+
+          <!-- 零售管理：促销方案（促销单） -->
+          <!--@view:promotion-->
+
+          <!-- 商品档案浏览（截图版） -->
+          <!--@view:products-->
+
+          <!-- 系统管理 / 初始化设置（建码规则） -->
+          <!--@view:initSetting-->
+
+          <!-- 商品设置：全局规则 -->
+          <!--@view:productSettings-->
+
+          <!-- 商品档案：商品状态设置（五级生命周期） -->
+          <!--@view:productStatusSetting-->
+
+          <!-- 商品类别：三级树 -->
+          <!--@view:categories-->
+
+          <!-- 商品管理：经营范围（门店经营模板） -->
+          <!--@view:bizScopes-->
+
+          <!-- 商品品牌 -->
+          <!--@view:brands-->
+
+          <!-- 商品单位 -->
+          <!--@view:units-->
+
+          <!-- 会员管理 -->
+          <!--@view:members-->
+
+          <!-- 会员管理 / 会员类别 -->
+          <!--@view:memberCategories-->
+
+          <!-- 会员管理 / 次卡模板 -->
+          <!--@view:timesCardTemplates-->
+
+          <!-- 会员管理 / 会员次卡 -->
+          <!--@view:timesCards-->
+          <!--@view:memberSettings-->
+          <!--@view:coupons-->
+          <!--@view:points-->
+
+          <!-- 会员管理 / 卡充值（1.17.0） -->
+          <!--@view:memberRecharge-->
+
+          <!-- 会员管理 / 礼品卡（1.17.0） -->
+          <!--@view:giftCards-->
+
+
+
+          <!-- 库存管理 / 库存查看 -->
+          <!--@view:inventory-->
+
+          <!-- 库存管理 / 库存查询：同一商品在多个门店、多个仓库的库存分别列行 -->
+          <!--@view:stockQuery-->
+          <!-- 采购管理 / 供应商档案 -->
+          <!--@view:suppliers-->
+
+          <!-- 采购管理 / 采购订单 -->
+          <!--@view:purchaseOrders-->
+
+          <!-- 采购管理 / 验收入库单（单据式界面：工具条 + 查询区 + 明细列表） -->
+          <!--@view:purchaseReceive-->
+
+          <!-- 采购管理 / 采购退货单 -->
+          <!-- 采购管理 / 采购退货单（与验收入库单同版式，方向相反：退库出库） -->
+          <!--@view:purchaseReturns-->
+
+
+          <!-- 库存管理 / 库存流水 -->
+          <!--@view:stockFlows-->
+
+          <!-- 库存管理 / 库存预警 -->
+          <!--@view:stockAlerts-->
+
+          <!-- 库存管理 / 库存盘点单（单据式界面：工具条 + 查询区 + 明细列表） -->
+          <!--@view:stockChecks-->
+
+          <!-- 库存管理 / 盘点差异单（已审核盘点单的账面 / 实盘 / 差异，可打印） -->
+          <!--@view:stockCheckDiff-->
+
+          <!-- 库存管理 / 快速盘点（查商品 → 勾选 → 改实盘 → 保存 → 审核） -->
+          <!--@view:stockQuickCheck-->
+
+          <!-- 商品管理 / 生产加工：组合、拆分、BOM 加工 -->
+          <!--@view:processOrders-->
+
+          <!-- 商品管理 / 商品转供应商单（1.18.0）：
+               供应商要改经营方式，先把挂在它名下的商品转到别家；转之前商品库存必须为 0 -->
+          <!--@view:productTransfers-->
+
+          <!-- 商品转供应商单：新增 / 修改 / 查看 -->
+          <div v-if="tsfModal" class="modal-mask" @click.self="tsfModal=false">
+            <div class="modal pt-modal">
+              <div class="modal-head">
+                <h3>{{ tsfReadonly ? '查看转供应商单' : (tsfForm.id ? '修改转供应商单' : '新增转供应商单') }}</h3>
+                <button class="modal-close" @click="tsfModal=false">×</button>
+              </div>
+              <div class="modal-body">
+                <div class="pt-head">
+                  <div class="form-group"><label>原供应商</label>
+                    <div class="pt-ro">{{ tsfFromSupplierName }}</div></div>
+                  <div class="form-group"><label class="req">新供应商</label>
+                    <select v-model.number="tsfForm.toSupplierId" class="full" :disabled="tsfReadonly">
+                      <option :value="''">请选择新供应商</option>
+                      <option v-for="s in tsfSupplierOptions" :key="'pts'+s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select></div>
+                  <div class="form-group pt-remark"><label>备注</label>
+                    <input v-model="tsfForm.remark" class="full" :disabled="tsfReadonly" placeholder="可不填，例如「老供应商改联营，商品转到新供应商」"></div>
+                </div>
+                <div class="pt-tip">一张单只转<b>同一家供应商</b>的商品；库存不为 0 的商品不能勾选，请先盘点 / 退货 / 报损把库存清到 0。</div>
+
+                <template v-if="!tsfReadonly">
+                  <div class="pt-pick-bar">
+                    <input v-model="tsfPickKeyword" class="tool-input" placeholder="商品名 / 编码 / 条码" @keyup.enter="tsfPickPage=1;loadTsfPick()">
+                    <button class="btn" @click="tsfPickPage=1;loadTsfPick()">查询商品</button>
+                    <span class="muted">勾选后进下面「已选商品」，可以多选</span>
+                    <span class="muted" v-if="tsfPickSupplierId">· 只显示「{{ tsfPickSupplierName || '该供应商' }}」的商品
+                      <button class="link-btn" @click="tsfClearPickSupplier">显示全部商品</button></span>
+                  </div>
+                  <div class="panel-body no-pad tbl-scroll pt-pick-tbl">
+                    <table class="data-table">
+                      <thead><tr><th class="c">选</th><th>商品</th><th>编码</th><th>条码</th><th>当前供应商</th><th class="c">库存</th></tr></thead>
+                      <tbody>
+                        <tr v-for="p in tsfPickRows" :key="'ptp'+p.id">
+                          <td class="c"><input type="checkbox" :checked="tsfPicked(p.id)" :disabled="tsfHasStock(p)" @change="tsfTogglePick(p, $event.target.checked)"></td>
+                          <td>{{ p.name }}</td>
+                          <td class="mono">{{ p.sku || '-' }}</td>
+                          <td class="mono">{{ p.barcode || '-' }}</td>
+                          <td>{{ p.supplierName || '未设' }}</td>
+                          <td class="c">
+                            <span v-if="tsfHasStock(p)" class="pt-stock-bad">{{ p.stock }}（先清零）</span>
+                            <span v-else class="pt-stock-ok">0</span>
+                          </td>
+                        </tr>
+                        <tr v-if="!tsfPickRows.length"><td colspan="6" class="empty">没有符合条件的商品</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="pt-pick-foot">
+                    <span class="muted">共 {{ tsfPickTotal }} 个商品</span>
+                    <Pager :page="tsfPickPage" :size="tsfPickSize" :total="tsfPickTotal"
+                           @update:page="v=>{tsfPickPage=v;loadTsfPick()}" @update:size="v=>{tsfPickSize=v;tsfPickPage=1;loadTsfPick()}"/>
+                  </div>
+                </template>
+
+                <div class="pt-selected-head">已选商品 <b>{{ tsfItems.length }}</b> 个<span v-if="tsfReadonly && tsfForm.transferNo" class="muted">　单号 {{ tsfForm.transferNo }}</span></div>
+                <div class="panel-body no-pad tbl-scroll pt-sel-tbl">
+                  <table class="data-table">
+                    <thead><tr><th>商品</th><th>编码</th><th>原供应商</th><th class="c">库存</th><th class="c" v-if="!tsfReadonly">操作</th></tr></thead>
+                    <tbody>
+                      <tr v-for="it in tsfItems" :key="'pti'+it.productId">
+                        <td>{{ it.productName }}</td>
+                        <td class="mono">{{ it.sku || '-' }}</td>
+                        <td>{{ it.supplierName || '未设' }}</td>
+                        <td class="c">{{ it.stock }}</td>
+                        <td class="c" v-if="!tsfReadonly"><button class="link-btn danger" @click="tsfRemoveItem(it.productId)">移除</button></td>
+                      </tr>
+                      <tr v-if="!tsfItems.length"><td :colspan="tsfReadonly ? 4 : 5" class="empty">还没选商品</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="modal-foot">
+                <button class="btn" @click="tsfModal=false">关闭</button>
+                <button class="btn primary" v-if="!tsfReadonly" :disabled="tsfSaving" @click="saveTsf">{{ tsfSaving ? '保存中…' : '保存' }}</button>
+              </div>
+            </div>
+          </div>
+
+
+          <!--@view:otherIn-->
+
+          <!-- 决策分析 / 报表中心：50 多张报表共用这一页，靠 rcKey 切 -->
+          <!--@view:reportCenter-->
+
+          <!-- 决策分析 / 进销存日报 -->
+          <!--@view:inventorySummary-->
+
+          <!-- 连锁配送：门店要货申请单 -->
+          <!--@view:distributionRequests-->
+
+          <!-- 连锁配送：节日备货档案（1.23.0 销量驱动要货） -->
+          <!--@view:holidays-->
+
+          <!-- 连锁配送：配送单 -->
+          <!--@view:distributions-->
+
+          <!-- 连锁配送：调拨单（门店间 / 仓库间） -->
+          <!--@view:transfers-->
+
+          <!-- 连锁配送：配送差异 -->
+          <!--@view:distributionDiffs-->
+
+          <!-- 结算管理：供应商结算单 / 门店结算单 -->
+          <!--@view:supplierStatements-->
+
+          <!-- 结算管理：往来账查询 -->
+          <!--@view:settleLedger-->
+
+          <!-- 档案管理：门店档案 -->
+          <!--@view:stores-->
+
+          <!-- 档案管理：仓库信息 -->
+          <!--@view:warehouses-->
+
+          <!-- 档案管理：付款方式 -->
+          <!--@view:paymentMethods-->
+
+          <!-- 档案管理：POS 管理（各门店收银台登录统计） -->
+          <!--@view:posManagement-->
+
+          <!-- 系统管理 · 设置中心：档案/生鲜/会员/零售/系统 全局开关统一入口 -->
+          <!--@view:settingsCenter-->
+          <!--@view:customField-->
+
+          <!-- 系统设置：打印模板（自定义单据打印样式） -->
+          <!--@view:printTemplates-->
+
+          <!-- 系统设置 · 开放接口（1.42.0）：第三方应用登记 + 调用日志 -->
+          <!--@view:openApi-->
+
+          <!-- 零售管理：小票模板（收银台同步同一份模板打印） -->
+          <!--@view:receiptTemplates-->
+
+          <!-- 零售管理：顾客评价（小票二维码扫出来的评价汇总，差评可回复/隐藏） -->
+          <!--@view:receiptReviews-->
+
+          <!-- 零售管理：兑奖台账（兑奖出库流水 + 瓶盖待交） -->
+          <!--@view:prizeRecords-->
+
+          <!-- 零售管理 · 离线单同步队列：断网单有没有补进来 / 失败原因 / 强制同步降级入账（1.33.0） -->
+          <!--@view:offlineQueue-->
+
+          <!-- 财务中心 · 账务中心：台账 / 账户汇总 / 待补记 / 月结 / 对账（1.33.0 补页面） -->
+          <!--@view:financeCenter-->
+
+          <!-- 财务中心 · 门店存款单：收银交款 → 存银行，审核后现金出 / 银行进（1.48.0） -->
+          <!--@view:storeDeposits-->
+
+          <!-- 财务中心 · 门店收支单：水电房租等零散进出，不掺营业额（1.48.0） -->
+          <!--@view:storeCashBills-->
+
+          <!-- 财务中心 · 总收对账：应存 / 已存 / 差额，逐日看哪天的现金对不上（1.48.0） -->
+          <!--@view:storeReconcile-->
+
+          <!-- 财务中心 · 单据流转：统一状态机 + 每条单的轨迹（1.33.0 补页面） -->
+          <!--@view:docFlow-->
+
+          <!-- 结算管理：员工扣款（瓶盖差额折款） -->
+          <!--@view:staffDeductions-->
+
+          <!--@view:users-->
+
+          <!-- 系统管理 · 日志中心：登录退出 / 收银员 / 进销存 / 报表 / 系统升级 / 系统设置 一处看全 -->
+          <!--@view:logCenter-->
+
+          <!-- 系统管理 · 收银操作日志：挂单 / 取单 / 丢弃挂单 / 删除商品行 / 改价 / 折扣 / 授权放行，单独一个菜单 -->
+          <!--@view:cashierLog-->
+          <!-- 零售管理 · 支付核对：通道已扣款但后台没记账的收款（P0-3 预登记表，交易号不会随事务回滚消失） -->
+          <!--@view:payPending-->
+
+
+          <!-- 系统管理 · 太米积分台账：外部积分扣减/退回的唯一账本，未知态在这里核对 -->
+          <!--@view:taimiLog-->
+
+<!--@view:upgradeCenter-->
+                    <!--@view:softwareDownload-->
+
+          <!-- 文档中已列出、演示版尚未开放的功能 -->
+          <!--@view:section-7644-->
+        </main>
+      </div>
+
+
+      <!-- 弹窗：其他入库/出库单 -->
+      <!--@view:modals/modal-other-->
+
+      <!-- 库存盘点单：新建（先选盘点机构/仓库/盘点类型/锁库/营业中盘点） -->
+      <!--@view:modals/modal-checkNew-->
+
+      <!-- 库存盘点单：工作区（录入实盘数 → 保存 → 审核） -->
+      <!--@view:modals/modal-check-->
+
+      <!-- 弹窗：退款 -->
+      <!--@view:modals/modal-refund-->
+
+      <!-- 弹窗：会员充值 -->
+      <!-- 弹窗：充值方案（卡充值页） -->
+      <!--@view:modals/modal-mrRule-->
+
+      <!-- 弹窗：批量发卡 -->
+      <!--@view:modals/modal-gcIssue-->
+
+      <!-- 弹窗：礼品卡售卡 -->
+      <!--@view:modals/modal-gcSale-->
+
+      <!--@view:modals/modal-recharge-->
+
+      <!-- 弹窗：新增会员 -->
+      <!--@view:modals/modal-member-->
+
+      <!-- 弹窗：小票打印校准（两台小票机打出来不一样时在这里调，存本机） -->
+      <!--@view:modals/modal-posCal-->
+
+      <!-- 弹窗：顾客端入口二维码 -->
+      <!--@view:modals/modal-memberQr-->
+
+      <!-- 弹窗：会员储值/积分流水（冲正） -->
+      <!--@view:modals/modal-memLg-->
+
+      <!-- 弹窗：新增/编辑会员类别 -->
+      <!--@view:modals/modal-mc-->
+
+      <!-- 弹窗：次卡模板（基本信息/服务项目/有效期与规则/适用范围） -->
+      <!--@view:modals/modal-tcTpl-->
+
+      <!-- 弹窗：次卡详情（项目余量/核销记录/变动流水 三页签） -->
+      <!--@view:modals/modal-modal-mask-ws-page-->
+
+      <!-- 弹窗：核销次卡 -->
+      <!--@view:modals/modal-tcVerify-->
+
+      <!-- 弹窗：售卡发卡 -->
+      <!--@view:modals/modal-tcSell-->
+
+      <!-- 弹窗：次卡延期/调整/冻结 -->
+      <!--@view:modals/modal-tcOp-->
+
+      <!-- 弹窗：收银台次卡核销（列出会员名下每张卡与不可用原因） -->
+      <!--@view:modals/modal-tcPos-->
+      <!--@view:modals/modal-cp-->
+      <!--@view:modals/modal-cpIssue-->
+
+      <!--@view:modals/modal-cpIns-->
+      <!--@view:modals/modal-cpPicker-->
+
+      <!--@view:modals/modal-cpCode-->
+      <!--@view:modals/modal-pp-->
+
+      <!--@view:modals/modal-ppDeduct-->
+      <!--@view:modals/modal-pc-->
+
+      <!-- 促销单【新增 / 编辑】：促销模式 + 促销明细 -->
+      <!--@view:modals/modal-promo-->
+
+      <!-- 促销：选择商品 -->
+      <!--@view:modals/modal-promoPicker-->
+
+      <!-- 促销：批量修改 -->
+      <!--@view:modals/modal-promoBatch-->
+
+      <!-- 收款成功弹窗 -->
+      <!--@view:modals/modal-paySuccess-->
+
+      <!-- 弹窗：收银改价 -->
+      <!--@view:modals/modal-price-->
+
+      <!-- 弹窗：整单优惠（折扣 / 抹零） -->
+      <!--@view:modals/modal-discount-->
+
+      <!-- 弹窗：新增/编辑用户 -->
+      <!--@view:modals/modal-user-->
+
+      <!--@view:modals/modal-userCopy-->
+
+      <!--@view:modals/modal-modal-mask-ws-page-pick-mask-->
+
+      <!-- 弹窗：重置密码 -->
+      <!--@view:modals/modal-pwd-->
+
+      <!-- 弹窗：角色权限配置 -->
+      <!--@view:modals/modal-role-->
+
+      <!-- 弹窗：新增供应商 -->
+      <!--@view:modals/modal-supplier-->
+
+      <!-- 经营方式变更核验：小窗口列清单，全绿才解锁 -->
+      <!--@view:modals/modal-supplierBizDialog-->
+
+      <!-- 弹窗：批发客户 -->
+      <!--@view:modals/modal-wlCust-->
+<!--@view:modals/modal-wlCustPrice-->
+
+      <!-- 弹窗：客户等级 -->
+      <!--@view:modals/modal-wlLevel-->
+
+      <!-- 弹窗：新增批发单 -->
+      <!--@view:modals/modal-wlOrder-->
+
+      <!-- 弹窗：批发单详情 -->
+      <!--@view:modals/modal-modal-mask-ws-page-2-->
+
+      <!-- 弹窗：新增批发退货 -->
+      <!--@view:modals/modal-wlReturn-->
+<!--@view:modals/modal-wlCredit-->
+
+      <!-- 弹窗：新建采购订单 -->
+      <!--@view:modals/modal-purchaseDraft-->
+
+      <!-- 弹窗：采购验收入库单（新增 / 查看 / 修改） -->
+      <!--@view:modals/modal-receipt-->
+
+      <!-- 弹窗：采购入库单查看 -->
+      <!-- 采购退货单：与验收入库单同一套工作区弹窗，方向相反（退库出库） -->
+      <!--@view:modals/modal-ret-->
+
+      <!-- 引用入库单：选择一张已审核入库单，带出供应商/仓库/明细 -->
+      <!--@view:modals/modal-retPick-->
+
+      <!-- 商品选择器：单据内检索到多个商品时弹出选择；也可从工具条「商品选择器」手动浏览挑选 -->
+      <!--@view:modals/modal-modal-mask-ws-page-prod-pick-mask-->
+
+      <!--@view:modals/modal-modal-mask-doc-ws-->
+
+
+      <!-- 商品档案：档案选择弹窗（单位/类别/品牌/供应商） -->
+      <!--@view:modals/modal-lookup-->
+
+      <!-- 商品档案：快速新增档案 -->
+      <!--@view:modals/modal-lookupQuick-->
+
+      <!-- 商品档案：居中编辑弹窗 -->
+      <!--@view:modals/modal-product-->
+      <!--@view:modals/modal-product-columns-->
+      <!--@view:modals/modal-quick-search-->
+
+      <!-- 商品档案：新增/修改类别 -->
+      <!--@view:modals/modal-category-->
+
+      <!-- 档案管理：新增机构，先选类型 -->
+      <!--@view:modals/modal-storeType-->
+
+      <!-- 档案管理：新增/修改机构 -->
+      <!--@view:modals/modal-store-->
+
+      <!-- 档案管理：新增/修改仓库 -->
+      <!--@view:modals/modal-warehouse-->
+
+      <!-- 档案管理：新增/修改收付款方式（名称可自定义，通道类型决定收款逻辑，外币方式带折算汇率） -->
+      <!--@view:modals/modal-payment-->
+
+      <!-- 档案管理：支付通道配置（巨彩付 / 萤火虫） -->
+      <!--@view:modals/modal-channelConfig-->
+
+      <!-- 档案管理：付款方式门店分配与门店专属通道参数 -->
+      <!--@view:modals/modal-paymentStores-->
+
+      <!-- 商品管理：经营范围模板 新增/修改 -->
+      <!--@view:modals/modal-bizScope-->
+
+      <!-- 商品档案：新增/修改品牌 -->
+      <!--@view:modals/modal-brand-->
+      <!--@view:modals/modal-customField-->
+
+      <!-- 商品档案：新增/修改单位 -->
+      <!--@view:modals/modal-unit-->
+
+      <!-- 连锁配送：新建要货申请（1.23.0 三页签：建议补货 / 常购清单 / 手工扫码） -->
+      <!--@view:modals/modal-req-->
+
+      <!-- 连锁配送：节日备货档案编辑 -->
+      <!--@view:modals/modal-holiday-->
+
+      <!-- 连锁配送：审核要货（生成配送单） -->
+      <!--@view:modals/modal-auditReq-->
+
+      <!-- 连锁配送：新建配送单 / 调拨单 -->
+      <!--@view:modals/modal-dist-->
+
+      <!-- 连锁配送：收货（支持差异） -->
+      <!--@view:modals/modal-recvDist-->
+
+      <!-- 连锁配送：改配送价（1.34.5，仅待发货） -->
+      <!--@view:modals/modal-distPrice-->
+
+      <!-- 结算管理：生成结算单 -->
+      <!--@view:modals/modal-stmt-->
+
+      <!-- 全局提示 -->
+      <div v-if="toast" class="toast" :class="toastType">{{ toast }}</div>
+
+      <!-- 单据打印预览（页内 A4，直接调用浏览器打印） -->
+      <div v-if="printPreview" class="print-mask">
+        <div class="print-bar">
+          <span class="print-title">{{ printPreview.title }}</span>
+          <button class="btn primary" @click="doPrint">打印</button>
+          <button class="btn" @click="closePrintPreview">关闭</button>
+        </div>
+        <div class="print-sheet" :class="{ narrow: printPreview.narrow }" v-html="printPreview.html"></div>
+      </div>
+
+      <!-- 通用导入弹窗 -->
+      <!--@view:modals/modal-io-->
+
+      <!-- 空行检索下拉：在单据明细空行里输入条码 / 名称 / 首字母时浮出，点选或回车录入本行 -->
+      <div v-if="rowSearch.open" class="row-suggest" :style="{ left: rowSearch.left + 'px', top: rowSearch.top + 'px', width: rowSearch.width + 'px' }" @mousedown.prevent>
+        <div class="row-suggest-hd">
+          <span v-if="rowSearch.loading">检索中…</span>
+          <span v-else-if="rowSearch.rows.length">匹配到 {{ rowSearch.rows.length }} 个商品</span>
+          <span v-else>未找到匹配商品，换个关键词试试</span>
+          <em>↑↓ 选择 · 回车确认 · Esc 关闭</em>
+        </div>
+        <div v-if="rowSearch.rows.length" class="row-suggest-list">
+          <div v-for="(p, pi) in rowSearch.rows" :key="p.id" class="row-suggest-item" :class="{ active: pi === rowSearch.active }"
+               @mouseenter="rowSearch.active = pi" @click="applyRowProduct(rowSearch.doc, rowSearch.item, p)">
+            <div class="rs-main">
+              <span class="rs-name">{{ p.name }}</span>
+              <span class="rs-meta">
+                <span class="mono">{{ p.barcode || p.sku || '-' }}</span>
+                <span v-if="p.sku && p.barcode">编码 {{ p.sku }}</span>
+                <span v-if="p.spec">{{ p.spec }}</span>
+              </span>
+            </div>
+            <span class="rs-price">进价 ¥{{ money(p.costPrice) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 全局确认弹窗（替代浏览器原生 confirm，统一为标签全屏工作区样式） -->
+      <!--@view:modals/modal-modal-mask-ws-page-confirm-mask-->
+
+      <!-- 收银门店选择（进入收银台前必选一家） -->
+      <!-- 进入收银台前选择收银门店：单选、必填；收银、扣库存、交班都按这家门店 -->
+      <!--@view:modals/modal-modal-mask-ws-page-3-->
+      <!-- 收款：先点「结算」再选付款方式（默认现金）；扫码通道扫顾客付款码后等通道回传，最长 30 秒 -->
+      <!--@view:modals/modal-modal-mask-ws-page-4-->
+      <!-- 收银台「米」按钮：太米积分后台登录（登录一次，收银台自动保活） -->
+      <!--@view:modals/modal-modal-mask-ws-page-5-->
+    </div>
+    <!--@view:lock-screen-->
+  </div>
+
+  <script src="/vendor/vue.global.prod.js?v=1.54.17.20270102.3"></script>
+  <script>
+    /* 启动引导：老内核（安卓收款机、旧版手机浏览器，Chromium 80 以下）不支持 ?. 与 ??，
+       自动改载降级编译的 app.legacy.js；两者都起不来时，把原因和支持渠道显示在启动页上。 */
+    (function () {
+      /* 版本串不再手写在这里：直接取页面里 ?v= 的那个串，避免和 style/vue 的版本漂移后
+         手机端还在用旧缓存里的 app.js（旧 JS + 新页面 → 点击无反应、列表空白） */
+      var v = (function () {
+        var tags = document.querySelectorAll('script[src*="?v="]');
+        for (var i = tags.length - 1; i >= 0; i--) {
+          var s = tags[i].getAttribute('src') || '';
+          var j = s.indexOf('?v=');
+          if (j >= 0) return s.slice(j + 3);
+        }
+        return '1.7.2.20261223.3';
+      })();
+      function support(code) { try { new Function(code); return true; } catch (e) { return false; } }
+      var modern = !/[?&]legacy=1/.test(location.search) && support('var o={a:1};return o?.a===1;') && support('var o=null;return (o??2)===2;');
+      if (location.search.indexOf('legacy=1') >= 0) modern = false;
+
+      /* 老内核补样式兼容层：旧内核不认 display:grid，双栏会退化成上下堆叠 */
+      if (!modern && !document.getElementById('compatCss')) {
+        var lk = document.createElement('link');
+        lk.id = 'compatCss';
+        lk.rel = 'stylesheet';
+        lk.href = '/vendor/compat.css?v=' + v;
+        document.head.appendChild(lk);
+      }
+
+      /* 老内核补丁：Chromium 66 及以下缺 flat / flatMap / fromEntries / padStart / entries */
+      if (!modern) {
+        var A = Array.prototype, S = String.prototype;
+        if (!A.flat) A.flat = function (d) {
+          var r = []; (function w(a, n) {
+            for (var i = 0; i < a.length; i++) {
+              if (Array.isArray(a[i]) && n > 0) w(a[i], n - 1); else r.push(a[i]);
+            }
+          })(this, d === undefined ? 1 : d); return r;
+        };
+        if (!A.flatMap) A.flatMap = function (f, t) {
+          var r = [];
+          for (var i = 0; i < this.length; i++) {
+            var v = f.call(t, this[i], i, this);
+            if (Array.isArray(v)) r.push.apply(r, v); else r.push(v);
+          }
+          return r;
+        };
+        if (!Object.fromEntries) Object.fromEntries = function (it) {
+          var o = {}, a = Array.from(it);
+          for (var i = 0; i < a.length; i++) o[a[i][0]] = a[i][1];
+          return o;
+        };
+        if (!Object.entries) Object.entries = function (o) {
+          var r = [];
+          for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) r.push([k, o[k]]);
+          return r;
+        };
+        if (!S.padStart) S.padStart = function (n, p) {
+          var s = String(this); p = p === undefined ? ' ' : String(p);
+          while (s.length < n) s = p + s;
+          return s;
+        };
+        if (!S.padEnd) S.padEnd = function (n, p) {
+          var s = String(this); p = p === undefined ? ' ' : String(p);
+          while (s.length < n) s = s + p;
+          return s;
+        };
+        if (!Object.values) Object.values = function (o) {
+          var r = [];
+          for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) r.push(o[k]);
+          return r;
+        };
+        if (!Object.getOwnPropertyDescriptors) Object.getOwnPropertyDescriptors = function (o) {
+          var r = {}, ks = Object.getOwnPropertyNames(o);
+          for (var i = 0; i < ks.length; i++) r[ks[i]] = Object.getOwnPropertyDescriptor(o, ks[i]);
+          return r;
+        };
+        if (window.Promise && !Promise.prototype['finally']) {
+          Promise.prototype['finally'] = function (f) {
+            return this.then(function (v) { return Promise.resolve(f()).then(function () { return v; }); },
+              function (e) { return Promise.resolve(f()).then(function () { throw e; }); });
+          };
+        }
+      }
+
+      var rec = window.__bootRec = { src: (modern ? 'app.js' : 'app.legacy.js'), loaded: false, err: [] };
+      window.onerror = function (m, src, line, col) {
+        rec.err.push(String(m) + ' @' + String(src || '').split('/').pop() + ':' + line + ':' + col);
+      };
+      window.addEventListener('unhandledrejection', function (e) {
+        rec.err.push('Promise: ' + String((e.reason && (e.reason.message || e.reason)) || ''));
+      });
+
+      var s = document.createElement('script');
+      s.onload = function () { rec.loaded = true; };
+      s.src = '/vendor/' + (modern ? 'app.js' : 'app.legacy.js') + '?v=' + v;
+      s.onerror = function () {
+        rec.err.push('脚本加载失败：' + s.src);
+        var e = document.getElementById('bootErr');
+        if (e) e.hidden = false;
+      };
+      document.body.appendChild(s);
+
+      setTimeout(function () {
+        var boot = document.getElementById('boot');
+        if (!boot || boot.className.indexOf('boot-out') >= 0) return;
+        var sub = boot.querySelector('.boot-sub');
+        if (sub) sub.textContent = '后台没能启动';
+        var err = document.getElementById('bootErr');
+        if (err) {
+          var rec = window.__bootRec || { err: [] };
+          var rows = [];
+          rows.push('脚本 ' + (rec.src || '') + '：' + (rec.loaded ? '已加载' : '未加载'));
+          rows.push('Vue：' + (typeof Vue === 'undefined' ? '未就绪' : '就绪 v' + Vue.version));
+          if (rec.err && rec.err.length) {
+            for (var i = 0; i < rec.err.length && i < 3; i++) rows.push('错误：' + rec.err[i]);
+          } else {
+            rows.push('未捕获到脚本报错');
+          }
+          var html = '';
+          for (var j = 0; j < rows.length; j++) {
+            html += (j ? '<br>' : '') + String(rows[j]).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+          }
+          err.hidden = false;
+          err.innerHTML =
+            '<div style="line-height:1.95;text-align:center">' + html + '</div>' +
+            '<div style="margin-top:10px;line-height:1.9;text-align:center">' +
+            '<a href="/diag.html">打开诊断页</a>' +
+            '<a href="javascript:location.reload()" style="margin-left:12px">重新加载</a>' +
+            '<a href="/?v=1.54.17.20270102.3&amp;legacy=1" style="margin-left:12px">兼容模式</a></div>' +
+            '<div style="margin-top:10px;color:var(--muted);font-size:11px;word-break:break-all">' +
+            (navigator.userAgent || '') + '</div>';
+        }
+      }, 20000);
+    })();
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

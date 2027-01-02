@@ -1,0 +1,162 @@
+import { DbService } from '../../infra/db';
+import { CacheService } from '../../infra/cache';
+import { SequenceService } from '../../infra/sequence';
+import { PaymentService } from '../payment/payment.service';
+import { OperationLogService } from '../system/operation-log.service';
+import { FinService } from '../fin/fin.service';
+import { BatchService } from '../supply/batch.service';
+export declare class RefundService {
+    private db;
+    private cache;
+    private seq;
+    private payment;
+    private opLog;
+    private fin;
+    private batch;
+    constructor(db: DbService, cache: CacheService, seq: SequenceService, payment: PaymentService, opLog: OperationLogService, fin: FinService, batch: BatchService);
+    refundable(orderId: number): Promise<number>;
+    apply(body: any): Promise<{
+        id: any;
+        refundNo: any;
+        externalRefundNo: any;
+        orderId: any;
+        refundType: any;
+        amount: number;
+        reason: any;
+        channel: any;
+        status: any;
+        statusText: string;
+        pointsRefund: any;
+        refundedAt: any;
+        createdAt: any;
+        items: {
+            orderItemId: any;
+            productName: any;
+            refundQty: number;
+            unitPrice: number;
+            amount: number;
+        }[];
+    }>;
+    audit(id: number, pass: boolean, reason?: string): Promise<{
+        id: any;
+        refundNo: any;
+        externalRefundNo: any;
+        orderId: any;
+        refundType: any;
+        amount: number;
+        reason: any;
+        channel: any;
+        status: any;
+        statusText: string;
+        pointsRefund: any;
+        refundedAt: any;
+        createdAt: any;
+        items: {
+            orderItemId: any;
+            productName: any;
+            refundQty: number;
+            unitPrice: number;
+            amount: number;
+        }[];
+    }>;
+    execute(id: number): Promise<{
+        id: any;
+        refundNo: any;
+        externalRefundNo: any;
+        orderId: any;
+        refundType: any;
+        amount: number;
+        reason: any;
+        channel: any;
+        status: any;
+        statusText: string;
+        pointsRefund: any;
+        refundedAt: any;
+        createdAt: any;
+        items: {
+            orderItemId: any;
+            productName: any;
+            refundQty: number;
+            unitPrice: number;
+            amount: number;
+        }[];
+    }>;
+    detail(id: number): Promise<{
+        id: any;
+        refundNo: any;
+        externalRefundNo: any;
+        orderId: any;
+        refundType: any;
+        amount: number;
+        reason: any;
+        channel: any;
+        status: any;
+        statusText: string;
+        pointsRefund: any;
+        refundedAt: any;
+        createdAt: any;
+        items: {
+            orderItemId: any;
+            productName: any;
+            refundQty: number;
+            unitPrice: number;
+            amount: number;
+        }[];
+    }>;
+    byExternal(extNo: string): Promise<{
+        id: any;
+        refundNo: any;
+        externalRefundNo: any;
+        orderId: any;
+        refundType: any;
+        amount: number;
+        reason: any;
+        channel: any;
+        status: any;
+        statusText: string;
+        pointsRefund: any;
+        refundedAt: any;
+        createdAt: any;
+        items: {
+            orderItemId: any;
+            productName: any;
+            refundQty: number;
+            unitPrice: number;
+            amount: number;
+        }[];
+    }>;
+    list(status?: number, page?: number, size?: number): Promise<{
+        records: {
+            id: any;
+            refundNo: any;
+            externalRefundNo: any;
+            orderId: any;
+            refundType: any;
+            amount: number;
+            reason: any;
+            channel: any;
+            status: any;
+            statusText: string;
+            pointsRefund: any;
+            refundedAt: any;
+            createdAt: any;
+            items: {
+                orderItemId: any;
+                productName: any;
+                refundQty: number;
+                unitPrice: number;
+                amount: number;
+            }[];
+        }[];
+        total: any;
+        page: number;
+        size: number;
+    }>;
+    private prepareRefund;
+    private runChannelRefunds;
+    private restoreRefundStock;
+    private revertMemberOnRefund;
+    private defaultWarehouseId;
+    private buildRefundPlan;
+    private vo;
+}

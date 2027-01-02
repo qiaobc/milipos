@@ -1,0 +1,322 @@
+import { OnModuleInit } from '@nestjs/common';
+import Decimal from 'decimal.js';
+import { DbService, DbLike } from '../../infra/db';
+import { OrganizationService } from '../organization/organization.service';
+export declare class TaimiService implements OnModuleInit {
+    private db;
+    private org;
+    private pidCache;
+    constructor(db: DbService, org: OrganizationService);
+    onModuleInit(): Promise<void>;
+    private ensureTables;
+    private ensureSchema;
+    paymentId(code?: string): Promise<number>;
+    channels(): Promise<any[]>;
+    private codeOfPaymentId;
+    private actor;
+    ensureLocalMember(phoneRaw: string, nameRaw?: string, channelName?: string): Promise<{
+        id: number;
+        memberNo: string;
+    } | null>;
+    config(storeId?: number, code?: string): Promise<{
+        code: string;
+        key: string;
+        bizPrefix: string;
+        channelName: string;
+        logo: string;
+        enabled: boolean;
+        mode: string;
+        baseUrl: string;
+        shopNo: string;
+        username: string;
+        password: string;
+        ratio: number;
+        insecureTls: boolean;
+        alertWebhook: string;
+        configured: boolean;
+        pid: number;
+    }>;
+    private gateway;
+    sessionRow(storeId?: number, code?: string): Promise<any>;
+    private sessionScope;
+    private saveSession;
+    status(storeId?: number, code?: string): Promise<{
+        code: string;
+        key: string;
+        channelName: string;
+        logo: string;
+        enabled: boolean;
+        mode: string;
+        ratio: number;
+        baseUrl: string;
+        shopNo: string;
+        username: string;
+        hasPassword: boolean;
+        configured: boolean;
+        storeId: number;
+        loggedIn: boolean;
+        shopName: any;
+        loginAt: any;
+        secretKeyConfigured: boolean;
+        tlsVerify: boolean;
+    }>;
+    private shopNameTryAt;
+    refreshShopName(storeId?: number, force?: boolean, code?: string): Promise<string>;
+    posStatus(storeId?: number, code?: string): Promise<{
+        code: string;
+        name: string;
+        logo: string;
+        enabled: boolean;
+        mode: string;
+        ratio: number;
+        shopNo: string;
+        username: string;
+        hasPassword: boolean;
+        configured: boolean;
+        loggedIn: boolean;
+        shopName: any;
+        loginAt: any;
+    }>;
+    private precheckCache;
+    precheck(storeId?: number, code?: string): Promise<any>;
+    private saveCreds;
+    posCaptcha(dto: {
+        shopNo?: string;
+        username?: string;
+        password?: string;
+        save?: boolean;
+    }, storeId?: number, code?: string): Promise<{
+        saved: boolean | undefined;
+        status: {
+            code: string;
+            name: string;
+            logo: string;
+            enabled: boolean;
+            mode: string;
+            ratio: number;
+            shopNo: string;
+            username: string;
+            hasPassword: boolean;
+            configured: boolean;
+            loggedIn: boolean;
+            shopName: any;
+            loginAt: any;
+        };
+        saveTip: string;
+        image: string;
+        mime: string;
+        mode: string;
+    }>;
+    posLogin(dto: {
+        verifyCode: string;
+        shopNo?: string;
+        username?: string;
+        password?: string;
+        save?: boolean;
+    }, storeId?: number, code?: string): Promise<{
+        saved: boolean | undefined;
+        status: {
+            code: string;
+            name: string;
+            logo: string;
+            enabled: boolean;
+            mode: string;
+            ratio: number;
+            shopNo: string;
+            username: string;
+            hasPassword: boolean;
+            configured: boolean;
+            loggedIn: boolean;
+            shopName: any;
+            loginAt: any;
+        };
+        saveTip: string;
+        shopName: string;
+        channelName: string;
+        code: string;
+        message: string;
+    }>;
+    posKeepalive(storeId?: number, code?: string): Promise<{
+        code: string;
+        name: string;
+        logo: string;
+        enabled: boolean;
+        mode: string;
+        ratio: number;
+        shopNo: string;
+        username: string;
+        hasPassword: boolean;
+        configured: boolean;
+        loggedIn: boolean;
+        shopName: any;
+        loginAt: any;
+    }>;
+    captcha(over?: {
+        shopNo?: string;
+        username?: string;
+        password?: string;
+    }, storeId?: number, code?: string): Promise<{
+        image: string;
+        mime: string;
+        mode: string;
+    }>;
+    login(verifyCode: string, over?: {
+        shopNo?: string;
+        username?: string;
+        password?: string;
+    }, storeId?: number, channel?: string): Promise<{
+        shopName: string;
+        channelName: string;
+        code: string;
+        message: string;
+    }>;
+    queryMember(phoneRaw: string, storeId?: number, code?: string): Promise<{
+        memberId: any;
+        name: any;
+        phone: string;
+        points: number;
+        balance: number;
+        usedPoints: number;
+        ratio: number;
+        yuanAvailable: number;
+        mode: string;
+        channel: string;
+        channelName: string;
+    }>;
+    deduct(tx: DbLike, order: any, phoneRaw: string, amount: Decimal, channel?: string): Promise<{
+        bizNo: string;
+        points: number;
+        covered: number;
+        memberId: string;
+        memberName: any;
+        phone: string;
+        memberCardId: number;
+        memberCardNo: string;
+        channel: string;
+        channelName: string;
+    }>;
+    private scheduleVerify;
+    verifyUnknown(id: number): Promise<{
+        id: number;
+        status: any;
+        message: string;
+        needManual?: undefined;
+        delta?: undefined;
+        usedBefore?: undefined;
+        usedNow?: undefined;
+        points?: undefined;
+    } | {
+        id: number;
+        status: string;
+        needManual: boolean;
+        message: string;
+        delta?: undefined;
+        usedBefore?: undefined;
+        usedNow?: undefined;
+        points?: undefined;
+    } | {
+        id: number;
+        status: string;
+        delta: number;
+        usedBefore: number;
+        usedNow: number;
+        points: number;
+        message: string;
+        needManual?: undefined;
+    }>;
+    dispose(id: number, body: any): Promise<{
+        id: number;
+        status: string;
+        message: string;
+    }>;
+    linkMember(id: number): Promise<{
+        id: number;
+        memberCardId: number;
+        memberNo: string;
+        linked: number;
+        message: string;
+    }>;
+    private verifyTimer;
+    private verifyRunning;
+    private startVerifyLoop;
+    refundPoints(bizNo: string, refundNo: string, amount: string, channel?: string): Promise<any>;
+    logs(q: any): Promise<{
+        total: number;
+        channel: string;
+        channelName: string;
+        records: {
+            id: any;
+            storeId: number;
+            orderNo: any;
+            phone: any;
+            memberName: any;
+            memberCardId: number;
+            memberCardNo: any;
+            direction: any;
+            points: number;
+            amount: number;
+            ratio: number;
+            usedBefore: number | null;
+            bizNo: any;
+            status: any;
+            respMsg: any;
+            checkedAt: any;
+            checkedByName: any;
+            operatorName: any;
+            createdAt: any;
+            channelCode: string;
+        }[];
+    }>;
+    reconcile(dateStr?: string, code?: string): Promise<{
+        channel: string;
+        channelCode: string;
+        key: string;
+        date: string;
+        stats: {
+            reduceCount: number;
+            reducePoints: number;
+            reduceAmount: number;
+            addCount: number;
+            addPoints: number;
+            failed: number;
+            unknown: number;
+            notCharged: number;
+            pending: number;
+            stalePending: number;
+            unpaidOrders: number;
+            amountMismatch: number;
+            noMember: number;
+        };
+        issues: {
+            unpaid: any[];
+            mismatch: any[];
+            unknownRows: any[];
+            noMemberRows: any[];
+        };
+        ok: boolean;
+    }>;
+    alerts(code?: string): Promise<{
+        channel: string;
+        channelCode: string;
+        level: string;
+        critical: number;
+        warn: number;
+        total: number;
+        stats: {
+            unknown: number;
+            unknownStale: number;
+            failed: number;
+            stalePending: number;
+            unpaidOrders: number;
+            amountMismatch: number;
+            noMember: number;
+            noAnchor: number;
+        };
+        items: any[];
+    }>;
+    private alertTimer;
+    private alertLastAt;
+    private alertLastSig;
+    private startAlertLoop;
+    private alertOnce;
+}

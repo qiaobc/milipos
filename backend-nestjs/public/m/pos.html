@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="format-detection" content="telephone=no">
+<title>手机收银台</title>
+<link rel="stylesheet" href="/m/pos.css?v=1.32.1.20261227.3">
+<script>
+/* 主题色跟随后台：后台把主题色存在 localStorage.retail_ui_accent，这里在样式加载前写到 <html data-accent>
+   （放在 head 里尽早执行，避免先闪一下默认绿再变色）；同时把移动端标签栏色一起改掉 */
+(function () {
+  try {
+    var acc = localStorage.getItem('retail_ui_accent') || 'mint';
+    var map = { mint: '#0e9f8a', sakura: '#d9648a', lavender: '#8172dc', sky: '#3f8fd9',
+                matcha: '#4d9e68', peach: '#d96f45', butter: '#b0861c', grape: '#9a5fb8' };
+    if (!map[acc]) acc = 'mint';
+    document.documentElement.setAttribute('data-accent', acc);
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', map[acc]);
+  } catch (e) { /* 隐私模式下 localStorage 可能不可用，用默认主题色即可 */ }
+})();
+</script>
+</head>
+<body>
+
+<!-- ========== 登录 ========== -->
+<div id="login" class="login-wrap">
+  <div class="login-logo">
+    <i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5 5.6 4.6A1.4 1.4 0 0 1 7 3.6h10a1.4 1.4 0 0 1 1.4 1L20 9.5"/><path d="M4 9.5h16v9.1a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 18.6z"/><path d="M9.2 13.6h5.6"/></svg></i>
+    <div><b>手机收银台</b><span>MOBILE POS</span></div>
+  </div>
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <h1>门店账号登录</h1>
+    <p class="tip">用门店收银员账号登录，权限与门店由账号决定</p>
+    <div class="fld"><label>账号</label><input id="lgUser" placeholder="请输入账号" autocomplete="username"></div>
+    <div class="fld"><label>密码</label><input id="lgPass" type="password" placeholder="请输入密码" autocomplete="current-password"></div>
+    <button class="btn btn-primary btn-block" id="lgBtn" type="submit">登录并开班</button>
+    <button class="btn btn-block linkbtn" id="lgServer" type="button">服务器：本机同源</button>
+  </form>
+</div>
+
+<!-- ========== 收银主界面 ========== -->
+<div id="app" class="hide">
+  <header class="bar">
+    <div class="shop">
+      <b id="shopName">门店</b>
+      <span id="shiftInfo">未开班</span>
+    </div>
+    <button class="icon-btn" id="btnMember" aria-label="会员">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.2 19.6c.9-3.4 3.6-5.3 6.8-5.3s5.9 1.9 6.8 5.3"/></svg>
+    </button>
+    <button class="icon-btn" id="btnMenu" aria-label="更多">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </header>
+
+  <div class="searchrow">
+    <i class="sicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4 21 21"/></svg></i>
+    <input id="scan" placeholder="扫码 / 输入条码、名称、拼音码" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="clearbtn" id="btnScanClear" aria-label="清空">×</button>
+  </div>
+
+  <div class="catrow" id="cats"></div>
+  <main class="grid" id="grid"></main>
+
+  <footer class="cartbar">
+    <div class="sum" id="btnCartOpen">
+      <span id="cartCount">购物车 0 件</span>
+      <b id="cartTotal">¥0.00</b>
+    </div>
+    <button class="btn paybtn" id="btnPay">结算</button>
+    <button class="btn holdbtn" id="btnHold">挂单</button>
+  </footer>
+</div>
+
+<!-- ========== 购物车抽屉 ========== -->
+<div class="sheet hide" id="cartSheet">
+  <div class="sheet-hd"><b>购物车</b><button class="icon-btn" data-close="cartSheet" aria-label="关闭">×</button></div>
+  <div class="sheet-bd" id="cartList"></div>
+  <div class="sheet-ft">
+    <button class="btn" id="btnCartClear">清空</button>
+    <button class="btn btn-primary" id="btnCartPay">去结算</button>
+  </div>
+</div>
+
+<!-- ========== 结算 ========== -->
+<div class="sheet hide" id="paySheet">
+  <div class="sheet-hd"><b>结算</b><button class="icon-btn" data-close="paySheet" aria-label="关闭">×</button></div>
+  <div class="sheet-bd">
+    <div class="pay-top">
+      <div class="pay-due"><span>应收</span><b id="payDue">0.00</b></div>
+      <div class="pay-rest"><span>待收</span><b id="payRest">0.00</b></div>
+    </div>
+    <div class="pay-list" id="payList"></div>
+    <div class="pay-methods" id="payMethods"></div>
+  </div>
+  <div class="sheet-ft">
+    <button class="btn" data-close="paySheet">取消</button>
+    <button class="btn btn-primary" id="btnConfirmPay">确认收款</button>
+  </div>
+</div>
+
+<!-- ========== 数字键盘（通用） ========== -->
+<div class="sheet hide kp" id="kpSheet">
+  <div class="sheet-hd"><b id="kpTitle">输入金额</b><button class="icon-btn" data-close="kpSheet" aria-label="关闭">×</button></div>
+  <div class="sheet-bd">
+    <div class="kp-display"><b id="kpValue">0</b><span id="kpHint"></span></div>
+    <div class="kp-keys" id="kpKeys"></div>
+  </div>
+  <div class="sheet-ft">
+    <button class="btn" id="kpCancel">取消</button>
+    <button class="btn btn-primary" id="kpOk">确定</button>
+  </div>
+</div>
+
+<!-- ========== 会员 ========== -->
+<div class="sheet hide" id="memberSheet">
+  <div class="sheet-hd"><b>会员</b><button class="icon-btn" data-close="memberSheet" aria-label="关闭">×</button></div>
+  <div class="sheet-bd">
+    <div class="searchrow inner">
+      <input id="mbKw" placeholder="手机号 / 卡号 / 姓名">
+      <button class="btn" id="mbSearch">查询</button>
+    </div>
+    <div id="mbCard" class="mb-card hide"></div>
+    <div id="mbList" class="mb-list"></div>
+    <div class="mb-actions hide" id="mbActions">
+      <button class="btn" id="mbRecharge">储值充值</button>
+      <button class="btn" id="mbClear">取消选择</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 更多菜单 ========== -->
+<div class="sheet hide" id="menuSheet">
+  <div class="sheet-hd"><b>收银台</b><button class="icon-btn" data-close="menuSheet" aria-label="关闭">×</button></div>
+  <div class="sheet-bd menu-list">
+    <button class="mrow" id="mnShift"><span>班次</span><em id="mnShiftTxt">未开班</em></button>
+    <button class="mrow" id="mnHoldList"><span>取挂单</span><em id="mnHoldTxt">0 单</em></button>
+    <button class="mrow" id="mnToday"><span>今日营业</span><em id="mnTodayTxt">—</em></button>
+    <button class="mrow" id="mnManage"><span>进入管理端</span><em>看板 · 业务 · 报表</em></button>
+    <button class="mrow" id="mnServer"><span>服务器地址</span><em id="mnServerTxt">本机同源</em></button>
+    <button class="mrow danger" id="mnLogout"><span>退出登录</span><em></em></button>
+  </div>
+</div>
+
+<!-- ========== 小票结果 ========== -->
+<div class="sheet hide" id="doneSheet">
+  <div class="sheet-hd"><b>收款完成</b><button class="icon-btn" data-close="doneSheet" aria-label="关闭">×</button></div>
+  <div class="sheet-bd" id="doneBody"></div>
+  <div class="sheet-ft"><button class="btn btn-primary btn-block" data-close="doneSheet">继续收银</button></div>
+</div>
+
+<div id="toast"></div>
+<div id="mask" class="loading-mask hide"><div class="spin"></div></div>
+
+<script src="/m/pos.js?v=1.32.1.20261227.3"></script>
+</body>
+</html>

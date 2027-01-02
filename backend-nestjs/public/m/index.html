@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="format-detection" content="telephone=no">
+<title>门店手机端</title>
+<link rel="stylesheet" href="/m/m.css?v=1.32.1.20261227.3">
+<script>
+/* 主题色跟随后台：后台把主题色存在 localStorage.retail_ui_accent，这里在样式加载前写到 <html data-accent>
+   （放在 head 里尽早执行，避免先闪一下默认绿再变色）；同时把移动端标签栏色一起改掉 */
+(function () {
+  try {
+    var acc = localStorage.getItem('retail_ui_accent') || 'mint';
+    var map = { mint: '#0e9f8a', sakura: '#d9648a', lavender: '#8172dc', sky: '#3f8fd9',
+                matcha: '#4d9e68', peach: '#d96f45', butter: '#b0861c', grape: '#9a5fb8' };
+    if (!map[acc]) acc = 'mint';
+    document.documentElement.setAttribute('data-accent', acc);
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', map[acc]);
+  } catch (e) { /* 隐私模式下 localStorage 可能不可用，用默认主题色即可 */ }
+})();
+</script>
+</head>
+<body>
+
+<!-- 登录 -->
+<div id="login" class="login-wrap">
+  <div class="login-logo">
+    <i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5 5.6 4.6A1.4 1.4 0 0 1 7 3.6h10a1.4 1.4 0 0 1 1.4 1L20 9.5"/><path d="M4 9.5h16v9.1a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 18.6z"/><path d="M9.2 13.6h5.6"/></svg></i>
+    <div><b>门店手机端</b><span>STORE MOBILE</span></div>
+  </div>
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <h1>账号登录</h1>
+    <p class="tip">用后台/收银台同账号或绑定手机号登录，权限与门店由账号授权决定</p>
+    <div class="fld"><label>账号 / 手机号</label><input id="lgUser" placeholder="请输入账号或手机号" autocomplete="username"></div>
+    <div class="fld"><label>密码</label><input id="lgPass" type="password" placeholder="请输入密码" autocomplete="current-password"></div>
+    <button class="btn btn-primary btn-block" id="lgBtn" type="submit">登录</button>
+  </form>
+</div>
+
+<!-- 主应用 -->
+<div id="app" class="hide">
+  <header class="appbar">
+    <button class="icon-btn hide" id="btnBack" aria-label="返回">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="t" id="barTitle">看板<span class="sub" id="barSub"></span></div>
+    <button class="icon-btn" id="btnRefresh" aria-label="刷新">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+    </button>
+  </header>
+
+  <main class="screen" id="screen"></main>
+
+  <nav class="tabbar" id="tabbar">
+    <button data-tab="home" class="on">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
+      看板
+    </button>
+    <button data-tab="biz">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5 12 3.6l8 3.9v9L12 20.4 4 16.5z"/><path d="M4 7.5 12 11.4l8-3.9M12 11.4v9"/></svg>
+      业务
+    </button>
+    <button data-tab="member">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 20c.9-3.6 3.7-5.6 7.2-5.6s6.3 2 7.2 5.6"/></svg>
+      会员
+    </button>
+    <button data-tab="me">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="10" r="2.6"/><path d="M6.8 18.4c1-2.4 2.9-3.6 5.2-3.6s4.2 1.2 5.2 3.6"/></svg>
+      我的
+    </button>
+  </nav>
+
+  <footer class="copyright" id="copyright">© 2026 零售管理系统　版权所有</footer>
+</div>
+
+<div id="toast"></div>
+<div id="mask" class="loading-mask hide"><div class="spin"></div></div>
+
+<script src="/m/m.js?v=1.32.1.20261227.3"></script>
+</body>
+</html>

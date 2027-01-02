@@ -1,0 +1,120 @@
+import { MemberCompatService } from './member-compat.service';
+export declare class MemberCompatController {
+    private service;
+    constructor(service: MemberCompatService);
+    search(kw: string): Promise<{
+        id: number;
+        card_no: any;
+        member_no: any;
+        mobile: any;
+        name: any;
+        balance: number;
+        gift_balance: number;
+        points: number;
+        total_points: number;
+        total_recharge: number;
+        total_consume: number;
+        consume_count: number;
+        last_consume_at: string;
+        category_name: any;
+        level_id: any;
+        status: number;
+        gender: any;
+        birthday: string;
+        ben_point: number;
+        ben_balance: number;
+        ben_discount: number;
+        store_id: number;
+    }[]>;
+    lookup(memberId: string): Promise<{
+        member: {
+            id: number;
+            card_no: any;
+            member_no: any;
+            mobile: any;
+            name: any;
+            balance: number;
+            gift_balance: number;
+            points: number;
+            total_points: number;
+            total_recharge: number;
+            total_consume: number;
+            consume_count: number;
+            last_consume_at: string;
+            category_name: any;
+            level_id: any;
+            status: number;
+            gender: any;
+            birthday: string;
+            ben_point: number;
+            ben_balance: number;
+            ben_discount: number;
+            store_id: number;
+        };
+    }>;
+    quick(body: any): Promise<{
+        member: {
+            id: number;
+            card_no: any;
+            member_no: any;
+            mobile: any;
+            name: any;
+            balance: number;
+            gift_balance: number;
+            points: number;
+            total_points: number;
+            total_recharge: number;
+            total_consume: number;
+            consume_count: number;
+            last_consume_at: string;
+            category_name: any;
+            level_id: any;
+            status: number;
+            gender: any;
+            birthday: string;
+            ben_point: number;
+            ben_balance: number;
+            ben_discount: number;
+            store_id: number;
+        };
+    }>;
+    recharge(body: any): Promise<{
+        member: {
+            id: number;
+            card_no: any;
+            member_no: any;
+            mobile: any;
+            name: any;
+            balance: number;
+            gift_balance: number;
+            points: number;
+            total_points: number;
+            total_recharge: number;
+            total_consume: number;
+            consume_count: number;
+            last_consume_at: string;
+            category_name: any;
+            level_id: any;
+            status: number;
+            gender: any;
+            birthday: string;
+            ben_point: number;
+            ben_balance: number;
+            ben_discount: number;
+            store_id: number;
+        };
+    }>;
+    walletLogs(memberId: string, page: string, pageSize: string): Promise<{
+        list: {
+            id: any;
+            change_type: number;
+            amount: number;
+            balance_after: number;
+            biz_no: any;
+            remark: any;
+            operator: any;
+            created_at: string;
+        }[];
+        total: any;
+    }>;
+}

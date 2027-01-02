@@ -1,0 +1,12 @@
+export declare const pad2: (n: number) => string;
+export declare function ymdOfDate(d: Date): string;
+export declare function ymdhmsOfDate(d: Date): string;
+export declare function ymd(v: any): string;
+export declare function ymdParsed(v: any): string;
+export declare function todayYmd(): string;
+export declare function addDaysYmd(base: string, days: number): string;
+export declare function addDaysDate(d: Date, days: number): Date;
+export declare function dayStart(d: Date): Date;
+export declare function ymdhms(v: any): string | null;
+export declare function ymdhmsText(v: any): string;
+export declare function ymdhmsParsed(v: any): string;

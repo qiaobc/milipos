@@ -1,0 +1,303 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="format-detection" content="telephone=no">
+<title>消费评价</title>
+<style>
+  :root{
+    --brand:#e8552d;
+    --brand-soft:#fff2ee;
+    --ink:#1f2329;
+    --sub:#8a9099;
+    --line:#eceef1;
+    --bg:#f5f6f8;
+    --star:#f7a928;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  /* 底部留白要盖住固定提交条（按钮 50 + 上下 24 + 安全区），否则最后一行输入框被压住 */
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC",sans-serif;
+    font-size:15px;line-height:1.5;
+    padding:0 0 122px;
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:16px 14px 0}
+  .hero{
+    background:#fff;border-radius:14px;padding:18px 16px;text-align:center;
+    box-shadow:0 1px 2px rgba(20,24,40,.04);
+  }
+  .hero .shop{font-size:17px;font-weight:600;letter-spacing:.5px}
+  .hero .hint{color:var(--sub);font-size:13px;margin-top:6px}
+  .hero .order{
+    margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);
+    display:flex;justify-content:space-between;color:var(--sub);font-size:12.5px;
+  }
+  .hero .order b{color:var(--ink);font-weight:600}
+  .card{
+    background:#fff;border-radius:14px;padding:16px;margin-top:12px;
+    box-shadow:0 1px 2px rgba(20,24,40,.04);
+  }
+  .card h3{margin:0 0 12px;font-size:15px;font-weight:600}
+  .stars{display:flex;justify-content:center;gap:10px;padding:6px 0 2px}
+  .stars button{
+    border:0;background:none;padding:4px;cursor:pointer;line-height:0;
+  }
+  .stars svg{width:38px;height:38px;display:block}
+  .stars svg path{fill:#e3e5e8;transition:fill .12s}
+  .stars button.on svg path{fill:var(--star)}
+  .score-tip{text-align:center;color:var(--sub);font-size:13px;margin-top:8px;min-height:19px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips button{
+    border:1px solid var(--line);background:#fafbfc;color:#4a5058;
+    border-radius:999px;padding:7px 13px;font-size:13px;cursor:pointer;
+    font-family:inherit;
+  }
+  .chips button.on{background:var(--brand-soft);border-color:#f6bda9;color:var(--brand);font-weight:600}
+  /* ★ 输入框字号必须是 16px：iOS Safari 对 16px 以下的输入框会自动放大整页且缩不回来 */
+  textarea,input[type=text]{
+    width:100%;border:1px solid var(--line);border-radius:10px;background:#fafbfc;
+    padding:11px 12px;font-size:16px;font-family:inherit;color:var(--ink);
+    outline:none;resize:none;
+  }
+  textarea:focus,input[type=text]:focus{border-color:#f0b49f;background:#fff}
+  textarea{min-height:96px;line-height:1.55}
+  .count{text-align:right;color:#b6bac1;font-size:12px;margin-top:4px}
+  .submit{
+    position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,rgba(245,246,248,0) 0%,var(--bg) 32%);
+  }
+  .submit button{
+    display:block;width:100%;max-width:520px;margin:0 auto;
+    border:0;border-radius:12px;background:var(--brand);color:#fff;
+    font-size:16px;font-weight:600;padding:14px;font-family:inherit;
+    box-shadow:0 6px 16px rgba(232,85,45,.28);
+  }
+  .submit button:disabled{background:#d6d9de;box-shadow:none}
+  .done{
+    text-align:center;padding:34px 18px 26px;
+  }
+  .done .ico{
+    width:64px;height:64px;border-radius:50%;background:var(--brand-soft);
+    margin:0 auto 14px;display:flex;align-items:center;justify-content:center;
+  }
+  .done .ico svg{width:32px;height:32px}
+  .done h2{margin:0 0 8px;font-size:19px}
+  .done p{margin:0;color:var(--sub);font-size:13.5px}
+  .done .stars-mini{margin-top:14px;color:var(--star);font-size:20px;letter-spacing:3px}
+  .err{
+    margin:12px 0 0;background:#fff4f2;border:1px solid #f7d2c8;color:#c0392b;
+    border-radius:10px;padding:11px 13px;font-size:13.5px;
+  }
+  .foot{text-align:center;color:#b6bac1;font-size:12px;padding:18px 0 8px}
+  .hide{display:none!important}
+  .loading{text-align:center;color:var(--sub);padding:60px 0;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="loading" class="loading">正在读取本单信息…</div>
+
+  <div id="page" class="hide">
+    <div class="hero">
+      <div class="shop" id="shop">门店</div>
+      <div class="hint">感谢光临，耽误您 10 秒做个评价</div>
+      <div class="order">
+        <span>单号 <b id="orderNo">-</b></span>
+        <span>实付 <b id="amount">-</b></span>
+      </div>
+      <div class="order" style="border-top:0;padding-top:6px">
+        <span id="paidAt">-</span>
+        <span id="cashier"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>这次购物体验怎么样？</h3>
+      <div class="stars" id="stars"></div>
+      <div class="score-tip" id="scoreTip">请点星星打分</div>
+    </div>
+
+    <div class="card">
+      <h3>哪些地方做得好？<span style="color:#b6bac1;font-weight:400;font-size:12.5px">（可多选）</span></h3>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="card">
+      <h3>还有什么想说的</h3>
+      <textarea id="content" maxlength="300" placeholder="商品、服务、环境都可以说，我们会认真看"></textarea>
+      <div class="count"><span id="cnt">0</span>/300</div>
+      <input type="text" id="contact" maxlength="32" placeholder="手机号（选填，方便我们回访）" style="margin-top:10px">
+    </div>
+
+    <div class="foot">评价仅用于门店改进服务</div>
+  </div>
+
+  <div id="done" class="hide">
+    <div class="card done">
+      <div class="ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#e8552d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+      </div>
+      <h2 id="doneTitle">感谢您的评价</h2>
+      <p id="doneSub">您的反馈已收到，我们会继续改进</p>
+      <div class="stars-mini" id="doneStars"></div>
+    </div>
+  </div>
+</div>
+
+<div class="submit hide" id="submitBar">
+  <button id="btnSubmit" disabled>提交评价</button>
+</div>
+
+<script>
+(function () {
+  var qs = new URLSearchParams(location.search);
+  var NO = (qs.get('no') || '').trim();
+  var TK = (qs.get('t') || '').trim();
+  var TAGS = [];
+  var state = { score: 0, tags: [], info: null };
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function api(path, opt) {
+    return fetch('/api' + path, Object.assign({ headers: { 'Content-Type': 'application/json' } }, opt || {}))
+      .then(function (r) { return r.json(); });
+  }
+  function fail(msg) {
+    $('loading').className = 'hide';
+    var w = document.querySelector('.wrap');
+    var d = document.createElement('div');
+    d.className = 'err';
+    d.textContent = msg || '打开失败，请重新扫描小票上的二维码';
+    w.insertBefore(d, w.firstChild);
+  }
+
+  var STAR_PATH = '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4 6.2 20.5l1.1-6.5L2.6 9.4l6.5-.9L12 2.6z"/></svg>';
+  var SCORE_TEXT = ['', '很不满意', '不太满意', '一般', '比较满意', '非常满意'];
+
+  function renderStars() {
+    var box = $('stars');
+    box.innerHTML = '';
+    for (var i = 1; i <= 5; i++) {
+      (function (n) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = state.score >= n ? 'on' : '';
+        b.setAttribute('aria-label', n + ' 星');
+        b.innerHTML = STAR_PATH;
+        b.onclick = function () {
+          state.score = n;
+          renderStars();
+          $('scoreTip').textContent = SCORE_TEXT[n];
+          $('btnSubmit').disabled = state.score < 1;
+        };
+        box.appendChild(b);
+      })(i);
+    }
+  }
+
+  function renderChips() {
+    var box = $('chips');
+    box.innerHTML = '';
+    TAGS.forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = t;
+      b.className = state.tags.indexOf(t) >= 0 ? 'on' : '';
+      b.onclick = function () {
+        var i = state.tags.indexOf(t);
+        if (i >= 0) state.tags.splice(i, 1); else if (state.tags.length < 6) state.tags.push(t);
+        renderChips();
+      };
+      box.appendChild(b);
+    });
+  }
+
+  function showDone(score, already) {
+    $('page').className = 'hide';
+    $('submitBar').className = 'submit hide';
+    $('done').className = '';
+    $('doneTitle').textContent = already ? '您已经评价过了' : '感谢您的评价';
+    $('doneSub').textContent = already ? '同一次消费只能评价一次，谢谢支持' : '您的反馈已收到，我们会继续改进';
+    var s = '';
+    for (var i = 1; i <= 5; i++) s += (i <= Number(score || 0) ? '★' : '☆');
+    $('doneStars').textContent = score ? s : '';
+    window.scrollTo(0, 0);
+  }
+
+  function fmtTime(v) {
+    if (!v) return '';
+    var raw = String(v);
+    var d = new Date(raw);
+    if (isNaN(d.getTime())) d = new Date(raw.replace(/-/g, '/'));
+    if (isNaN(d.getTime())) return raw.replace('T', ' ').slice(0, 16);
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function init() {
+    if (!NO || !TK) { fail('链接不完整，请重新扫描小票上的二维码'); return; }
+    api('/public/review/info?no=' + encodeURIComponent(NO) + '&t=' + encodeURIComponent(TK)).then(function (r) {
+      if (!r || r.code !== 0 || !r.data) { fail((r && (r.msg || r.message)) || '链接已失效，请重新扫码'); return; }
+      var d = r.data;
+      state.info = d;
+      TAGS = d.tags || [];
+      // 抬头与纸票保持一致：门店名为空、或就是系统默认主体「总部」时，顾客看到的是系统名
+      var shopName = String(d.storeName || '').trim();
+      if (!shopName || shopName === '总部') shopName = '零售收银系统';
+      $('shop').textContent = shopName;
+      $('orderNo').textContent = d.orderNo || NO;
+      $('amount').textContent = '¥' + Number(d.amount || 0).toFixed(2);
+      $('paidAt').textContent = fmtTime(d.paidAt);
+      $('cashier').textContent = d.cashier ? ('收银员 ' + d.cashier) : '';
+      document.title = shopName + ' · 消费评价';
+      $('loading').className = 'hide';
+      if (d.done) { showDone(d.score, true); return; }
+      $('page').className = '';
+      $('submitBar').className = 'submit';
+      renderStars();
+      renderChips();
+    }).catch(function () { fail('网络异常，请稍后再试'); });
+  }
+
+  $('content').addEventListener('input', function () {
+    $('cnt').textContent = String($('content').value.length);
+  });
+
+  $('btnSubmit').onclick = function () {
+    if (state.score < 1) return;
+    var btn = $('btnSubmit');
+    btn.disabled = true;
+    btn.textContent = '提交中…';
+    api('/public/review/submit', {
+      method: 'POST',
+      body: JSON.stringify({
+        no: NO, t: TK, score: state.score,
+        tags: state.tags,
+        content: $('content').value.trim(),
+        contact: $('contact').value.trim(),
+        ua: navigator.userAgent.slice(0, 200),
+      }),
+    }).then(function (r) {
+      if (r && r.code === 0 && r.data) { showDone(r.data.score || state.score, !!r.data.already); return; }
+      btn.disabled = false;
+      btn.textContent = '提交评价';
+      alert((r && (r.msg || r.message)) || '提交失败，请重试');
+    }).catch(function () {
+      btn.disabled = false;
+      btn.textContent = '提交评价';
+      alert('网络异常，请稍后再试');
+    });
+  };
+
+  init();
+})();
+</script>
+</body>
+</html>
