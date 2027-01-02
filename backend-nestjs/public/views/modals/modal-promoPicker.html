@@ -1,0 +1,31 @@
+      <div v-if="promoPickerOpen" class="modal-mask ws-page" @click.self="promoPickerOpen=false">
+        <div class="modal picker-modal">
+          <div class="modal-head"><h3>选择促销商品</h3><button class="modal-close" @click="promoPickerOpen=false">×</button></div>
+          <div class="picker-tools">
+            <input v-model="promoPickerKeyword" class="tool-input" placeholder="条码 / 商品名称 / 助记码，回车查询" @keyup.enter="loadPromoPicker">
+            <button class="btn" @click="loadPromoPicker">查询</button>
+            <span class="picker-tip">已选 {{ promoPickerIds.length }} 个；重复添加不会重复入表</span>
+          </div>
+          <div class="modal-body picker-body">
+            <table class="data-table picker-table">
+              <thead><tr><th style="width:44px"></th><th>商品编码</th><th>条码</th><th>商品名称</th><th>规格</th><th>单位</th><th>零售价</th></tr></thead>
+              <tbody>
+                <tr v-for="p in promoPickerList" :key="p.id" @click="togglePromoPick(p)" :class="{picked: promoPickerIds.includes(p.id)}">
+                  <td><input type="checkbox" :checked="promoPickerIds.includes(p.id)" @click.stop="togglePromoPick(p)"></td>
+                  <td class="mono">{{ p.sku }}</td>
+                  <td class="mono">{{ p.barcode }}</td>
+                  <td>{{ p.name }}</td>
+                  <td>{{ p.spec }}</td>
+                  <td>{{ p.unitName || p.unit }}</td>
+                  <td>{{ money(p.salePrice) }}</td>
+                </tr>
+                <tr v-if="!promoPickerList.length"><td colspan="7" class="empty">没有查到商品</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="promoPickerOpen=false">取消</button>
+            <button class="btn primary" @click="confirmPromoPick">加入促销单</button>
+          </div>
+        </div>
+      </div>

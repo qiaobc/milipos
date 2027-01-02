@@ -1,0 +1,95 @@
+          <section v-if="pageTabsOn.priceChange" v-show="page==='priceChange'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>调价单</h3>
+                <div class="head-tools">
+                  <button class="btn primary" @click="showPriceChangeModal()">+ 新建调价单</button>
+                </div>
+              </div>
+              <!-- 查询面板：门店、单据日期、单号、商品、类别、经办人、状态、改价标识一次填全，点「查询」才查 -->
+              <div class="panel-filters pchg-filter">
+                <label class="pchg-f"><span>门店</span>
+                  <select v-model="pcStoreId" class="tool-select">
+                    <option value="">全部门店</option>
+                    <option v-for="s in pcFilterStores" :key="s.id" :value="String(s.id)">{{ s.code ? s.code + ' ' : '' }}{{ s.name }}</option>
+                  </select>
+                </label>
+                <label class="pchg-f"><span>单据日期</span>
+                  <!-- 调价单查询日期区间：双联日历选起止，点「查询」按区间查 -->
+                  <date-pick v-model="pcStartDate" v-model:range-end="pcEndDate" range class="tool-date"></date-pick>
+                </label>
+                <label class="pchg-f"><span>单号</span>
+                  <input v-model="pcBillNo" placeholder="单号片段" class="tool-input" @keyup.enter="loadPriceChanges(1)">
+                </label>
+                <label class="pchg-f"><span>商品</span>
+                  <input v-model="pcProductKeyword" placeholder="商品名 / 条码" class="tool-input" @keyup.enter="loadPriceChanges(1)">
+                </label>
+                <label class="pchg-f"><span>类别</span>
+                  <select v-model="pcCategoryId" class="tool-select">
+                    <option value="">全部类别</option>
+                    <option v-for="c in pcCatOptions" :key="c.id" :value="String(c.id)">{{ c.name }}</option>
+                  </select>
+                </label>
+                <label class="pchg-f"><span>经办人</span>
+                  <input v-model="pcOperator" placeholder="制单人" class="tool-input" @keyup.enter="loadPriceChanges(1)">
+                </label>
+                <label class="pchg-f"><span>状态</span>
+                  <select v-model="pcStatus" class="tool-select">
+                    <option value="">全部状态</option>
+                    <option value="0">待审核</option>
+                    <option value="1">已审核</option>
+                    <option value="2">已作废</option>
+                  </select>
+                </label>
+                <label class="pchg-f"><span>改价标识</span>
+                  <select v-model="pcFlagFilter" class="tool-select">
+                    <option value="">全部标识</option>
+                    <option v-for="k in pcKinds" :key="k.key" :value="k.key">{{ k.name }}</option>
+                  </select>
+                </label>
+                <div class="pchg-f-ops">
+                  <button class="btn primary" @click="loadPriceChanges(1)">查询</button>
+                  <button class="btn" @click="resetPcFilters">重置</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table pc-list">
+                  <thead><tr><th>单号</th><th>单据日期</th><th>门店</th><th>改价标识</th><th>制单 / 审核</th><th>状态</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="r in pcRows" :key="r.id">
+                      <td>
+                        <div class="mono">{{ r.billNo }}</div>
+                        <div class="pc-sub ellipsis" :title="r.remark || ''" v-if="r.remark">{{ r.remark }}</div>
+                      </td>
+                      <td>{{ r.billDate }}</td>
+                      <td>
+                        <div class="ellipsis" :title="r.storeName || ''">{{ r.storeName || '-' }}<span v-if="(r.storeCount || 0) > 1" class="pc-sub"> 等 {{ r.storeCount }} 家</span></div>
+                        <div class="pc-sub mono" v-if="r.storeCount === 1 && r.storeCode">{{ r.storeCode }}</div>
+                      </td>
+                      <td>
+                        <span class="pc-flags-inline">
+                          <span class="pc-flag on" v-for="k in (r.priceFlags || [])" :key="k">{{ pcKindName(k) }}</span>
+                        </span>
+                        <span class="pc-sub"> · {{ r.itemCount }} 项</span>
+                      </td>
+                      <td>
+                        <div>{{ r.operatorName || '-' }}</div>
+                        <div class="pc-sub" v-if="r.auditUserName">审核 {{ (r.auditTime || '').slice(5, 16) }}</div>
+                        <div class="pc-sub" v-else>待审核</div>
+                      </td>
+                      <td><span class="badge" :class="r.status===1?'st-2':(r.status===2?'st-5':'st-1')">{{ r.statusName }}</span></td>
+                      <td class="pc-ops">
+                        <button class="link-btn" @click="showPriceChangeModal(r)">{{ r.status===0 ? '修改 / 审核' : '查看' }}</button>
+                        <button class="link-btn" v-if="r.status===1" @click="openLabelTool(r,'scale')" title="调起本机传秤工具，按单号带出商品下发到电子秤">传秤</button>
+                        <button class="link-btn" v-if="r.status===1" @click="openLabelTool(r,'label')" title="调起本机价签打印工具，按单号带出商品打货架价签">价签</button>
+                        <button class="link-btn danger" v-if="r.status===0" @click="voidPriceChange(r)">作废</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!pcRows.length && reqBusy('/price-changes')"><td colspan="7" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!pcRows.length"><td colspan="7" class="empty">暂无调价单</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <Pager :busy="reqBusy('/price-changes')" :page="pcPage" :size="pcSize" :total="pcTotal"
+                     @update:page="v=>{pcPage=v;loadPriceChanges()}" @update:size="v=>{pcSize=v;loadPriceChanges(1)}"/>
+            </div>
+          </section>

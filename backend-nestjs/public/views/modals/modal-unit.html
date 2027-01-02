@@ -1,0 +1,9 @@
+      <div v-if="unitModal" class="modal-mask ws-page" @click.self="unitModal=false">
+        <div class="modal">
+          <div class="modal-head"><h3>{{ unitEditing ? '修改单位' : '新增单位' }}</h3><button class="modal-close" @click="unitModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-group"><label>单位名称 *</label><input v-model="unitForm.name" placeholder="如 瓶 / 盒 / 袋"></div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="unitModal=false">取消</button><button class="btn primary" @click="submitUnit">保存</button></div>
+        </div>
+      </div>

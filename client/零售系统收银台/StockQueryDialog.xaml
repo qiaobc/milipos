@@ -1,0 +1,151 @@
+<Window
+        xmlns:local="clr-namespace:MiLiCashier" x:Class="MiLiCashier.StockQueryDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="库存查询" Height="780" Width="900" WindowStartupLocation="CenterOwner"
+        Loaded="Window_Loaded" FontFamily="Microsoft YaHei" ResizeMode="NoResize"
+        WindowStyle="None"
+        Style="{StaticResource DlgWindow}">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6"
+                      GlassFrameThickness="0" CornerRadius="0"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <DockPanel Background="{DynamicResource BgApp}">
+        <local:DlgChrome DockPanel.Dock="Top" Title="库存查询"/>
+        <Grid Background="{DynamicResource BgApp}" Margin="22">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- ===================== 标题 ===================== -->
+            <TextBlock Grid.Row="0" Style="{StaticResource PageTitle}" Text="库存查询"/>
+            <TextBlock Grid.Row="0" Style="{StaticResource PageSub}" Margin="0,34,0,0"
+                       Text="查的是后台的实时库存（本机档案里没有库存，断网查不了）。输入框始终聚焦，扫码枪直接扫就行：单条模式扫一下回车出卡片；实时库存模式点「查询」出列表，往下滚自动接着加载。"
+                       TextWrapping="Wrap"/>
+
+            <!-- ===================== 模式切换 + 本店名 ===================== -->
+            <Grid Grid.Row="1" Margin="0,12,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="BtnSingle" Content="单条查询" Width="118" Height="40" FontSize="14.5" Cursor="Hand" Click="BtnSingle_Click"/>
+                    <Button x:Name="BtnList" Content="实时库存" Width="118" Height="40" FontSize="14.5" Cursor="Hand" Margin="8,0,0,0" Click="BtnList_Click"/>
+                </StackPanel>
+                <TextBlock x:Name="ShopText" Grid.Column="1" FontSize="13" Foreground="{DynamicResource TxtOff}"
+                           VerticalAlignment="Center" HorizontalAlignment="Right"/>
+            </Grid>
+
+            <!-- ===================== 条码输入框（始终聚焦） ===================== -->
+            <Border Grid.Row="2" Background="{DynamicResource BgPanel}" CornerRadius="10"
+                    BorderBrush="{DynamicResource BgHover}" BorderThickness="1" Padding="10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="20"
+                               Foreground="{DynamicResource TxtOff}" VerticalAlignment="Center" Margin="8,0,8,0"/>
+                    <!-- Style="{x:Null}"：躲开隐式 FieldBox（写死 Height=38 会把这个框压扁） -->
+                    <TextBox x:Name="CodeBox" Grid.Column="1" Height="52" FontSize="22" BorderThickness="0"
+                             Style="{x:Null}" Background="Transparent" Foreground="{DynamicResource TxtMain}"
+                             CaretBrush="{DynamicResource TxtMain}"
+                             VerticalContentAlignment="Center"
+                             TextChanged="CodeBox_TextChanged"
+                             PreviewKeyDown="CodeBox_PreviewKeyDown"
+                             LostFocus="CodeBox_LostFocus"/>
+                    <TextBlock x:Name="Placeholder" Grid.Column="1" Text="扫商品条码 / 输自编码 / 商品名，回车查询"
+                               FontSize="18" Foreground="{DynamicResource TxtOff}" VerticalAlignment="Center"
+                               Margin="4,0,0,0" IsHitTestVisible="False"/>
+                    <Button x:Name="ClearBtn" Grid.Column="2" Content="✕" Width="52" Height="44" FontSize="17"
+                            Background="{DynamicResource BgApp}" Foreground="{DynamicResource TxtOff}" BorderThickness="0" Cursor="Hand"
+                            ToolTip="清空" Click="ClearBtn_Click"/>
+                    <Button x:Name="QueryBtn" Grid.Column="3" Content="查询" Width="96" Height="44" FontSize="15"
+                            Style="{StaticResource BtnPrimary}" Margin="8,0,0,0" Cursor="Hand" Click="QueryBtn_Click"/>
+                </Grid>
+            </Border>
+
+            <!-- ===================== 内容区：单条卡片 / 实时库存列表 ===================== -->
+            <Grid Grid.Row="3" Margin="0,14,0,0">
+                <!-- 模式A：一条的大卡片 -->
+                <Border x:Name="CardPanel" Style="{StaticResource Card}" Visibility="Visible" Margin="0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="260"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock x:Name="CardName" Text="—" FontSize="30" FontWeight="Bold"
+                                       Foreground="{DynamicResource TxtMain}" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="CardSub" Text="" FontSize="14" Foreground="{DynamicResource TxtDim}" Margin="0,10,0,0"/>
+                            <TextBlock x:Name="CardCodes" Text="" FontSize="13" Foreground="{DynamicResource TxtOff}" Margin="0,8,0,0"/>
+                            <TextBlock x:Name="CardLife" Text="" FontSize="13" Foreground="{DynamicResource Warn}" Margin="0,8,0,0"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+                            <TextBlock Text="本店库存" FontSize="13" Foreground="{DynamicResource TxtDim}" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="CardStock" Text="—" FontSize="52" FontWeight="Bold"
+                                       Foreground="{DynamicResource Gold}" HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                            <TextBlock x:Name="CardWarn" Text="" FontSize="13.5" Foreground="{DynamicResource Warn}" HorizontalAlignment="Right" Margin="0,4,0,0"/>
+                            <Border Style="{StaticResource HLine}" Margin="0,10"/>
+                            <TextBlock x:Name="CardTotal" Text="" FontSize="14" Foreground="{DynamicResource TxtDim}" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="CardPrice" Text="" FontSize="14" Foreground="{DynamicResource TxtDim}" HorizontalAlignment="Right" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="CardUpd" Text="" FontSize="12" Foreground="{DynamicResource TxtOff}" HorizontalAlignment="Right" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- 模式B：实时库存列表（滚动到底自动加载下一页） -->
+                <Border x:Name="ListPanel" Style="{StaticResource Card}" Visibility="Collapsed" Margin="0" Padding="0">
+                    <DataGrid x:Name="Grid" AutoGenerateColumns="False" IsReadOnly="True"
+                              SelectionMode="Single" RowHeight="32" FontSize="13"
+                              GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                              HorizontalScrollBarVisibility="Auto"
+                              ScrollViewer.ScrollChanged="Grid_ScrollChanged">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Style.Triggers>
+                                    <!-- 到预警线以下：整行标黄，一眼看见该补货了 -->
+                                    <DataTrigger Binding="{Binding IsLow}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource WarnWash}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource WarnTextDim}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="自编码" Binding="{Binding SkuText}" Width="132"/>
+                            <DataGridTextColumn Header="商品" Binding="{Binding Name}" Width="*"/>
+                            <DataGridTextColumn Header="类别" Binding="{Binding CatText}" Width="88"/>
+                            <DataGridTextColumn Header="单位规格" Binding="{Binding SubText}" Width="112"/>
+                            <DataGridTextColumn Header="本店库存" Binding="{Binding StockText}" Width="88"/>
+                            <DataGridTextColumn Header="预警" Binding="{Binding WarnText}" Width="58"/>
+                            <DataGridTextColumn Header="全店" Binding="{Binding StockTotalText}" Width="66"/>
+                            <DataGridTextColumn Header="售价" Binding="{Binding PriceText}" Width="78"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Border>
+            </Grid>
+
+            <!-- ===================== 状态行 ===================== -->
+            <TextBlock x:Name="FootHint" Grid.Row="4" FontSize="13" Foreground="{DynamicResource TxtOff}"
+                       Margin="0,12,0,0" TextWrapping="Wrap" MinHeight="20"/>
+
+            <!-- ===================== 底部按钮 ===================== -->
+            <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                <Button Content="关闭" Width="120" Height="44" FontSize="15" Style="{StaticResource BtnGhost}" Click="CloseBtn_Click"/>
+            </StackPanel>
+        </Grid>
+    </DockPanel>
+</Window>

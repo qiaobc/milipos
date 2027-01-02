@@ -1,0 +1,74 @@
+          <section v-if="pageTabsOn.memberAnalysis" v-show="page==='memberAnalysis'" class="page">
+            <div class="rpt-toolbar">
+              <span class="rpt-label">统计区间</span>
+              <date-pick v-model="reportRange.from" v-model:range-end="reportRange.to" range class="tool-input"></date-pick>
+              <button class="btn" @click="loadMemberAnalysis">查询</button>
+              <span class="rpt-split"></span>
+              <button class="btn-ghost" @click="setQuickRange('month');loadMemberAnalysis()">本月</button>
+              <button class="btn-ghost" @click="setQuickRange('lastMonth');loadMemberAnalysis()">上月</button>
+            </div>
+            <div class="stat-grid">
+              <div class="stat-card">
+                <div class="stat-icon purple">♙</div>
+                <div class="stat-body"><span class="stat-label">会员总数</span><strong class="stat-value">{{ memberRpt.memberTotal }}</strong></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon green">+</div>
+                <div class="stat-body"><span class="stat-label">本期新增</span><strong class="stat-value">{{ memberRpt.newMembers }}</strong></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon blue">↻</div>
+                <div class="stat-body"><span class="stat-label">本期消费会员</span><strong class="stat-value">{{ memberRpt.activeMembers }}</strong></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon red">%</div>
+                <div class="stat-body"><span class="stat-label">会员消费占比</span><strong class="stat-value">{{ memberRpt.memberRatio }}%</strong></div>
+              </div>
+            </div>
+            <div class="panel-row">
+              <div class="panel">
+                <div class="panel-head"><h3>会员 / 散客消费</h3></div>
+                <div class="panel-body">
+                  <div class="mix-bar">
+                    <div class="mix-seg member" :style="{width: (memberRpt.memberRatio||0)+'%'}"></div>
+                    <div class="mix-seg guest" :style="{width: (100-(memberRpt.memberRatio||0))+'%'}"></div>
+                  </div>
+                  <div class="mix-legend">
+                    <div class="legend-item"><span class="dot" style="background:var(--primary)"></span><span>会员 ¥{{ money(memberRpt.memberPaid) }}（{{ memberRpt.memberOrders }} 单）</span></div>
+                    <div class="legend-item"><span class="dot" style="background:var(--muted)"></span><span>散客 ¥{{ money(memberRpt.guestPaid) }}（{{ memberRpt.guestOrders }} 单）</span></div>
+                  </div>
+                  <div class="rpt-kv">
+                    <div><span>会员储值余额</span><strong>¥{{ money(memberRpt.memberBalance) }}</strong></div>
+                    <div><span>会员剩余积分</span><strong>{{ memberRpt.memberPoints }}</strong></div>
+                    <div><span>本期充值</span><strong>¥{{ money(memberRpt.rechargeAmount) }} / {{ memberRpt.rechargeCount }} 笔</strong></div>
+                    <div><span>本期储值消费</span><strong>¥{{ money(memberRpt.balancePayAmount) }} / {{ memberRpt.balancePayCount }} 笔</strong></div>
+                  </div>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="panel-head"><h3>消费 TOP10 会员</h3></div>
+                <div class="panel-body no-pad rpt-scroll">
+                  <table class="data-table">
+                    <thead><tr><th>#</th><th>会员</th><th>卡号</th><th>单数</th><th>消费额</th></tr></thead>
+                    <tbody>
+                      <tr v-for="(m,i) in memberRpt.topMembers" :key="m.id">
+                        <td>{{ i+1 }}</td>
+                        <td class="ellipsis">{{ m.name }}</td>
+                        <td class="mono">{{ m.cardNo || '-' }}</td>
+                        <td>{{ m.orders }}</td>
+                        <td>¥{{ money(m.paid) }}</td>
+                      </tr>
+                      <tr v-if="!memberRpt.topMembers.length"><td colspan="5" class="empty">该区间没有会员消费</td></tr>
+                    </tbody>
+                    <tfoot v-if="memberRpt.topMembers.length">
+                      <tr class="sum-row">
+                        <td colspan="3">本页合计 {{ memberRpt.topMembers.length }} 人</td>
+                        <td>{{ memberRpt.topMembers.reduce((s,m)=>s+Number(m.orders||0),0) }}</td>
+                        <td>¥{{ money(memberRpt.topMembers.reduce((s,m)=>s+Number(m.paid||0),0)) }}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>

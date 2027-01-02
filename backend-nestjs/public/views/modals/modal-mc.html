@@ -1,0 +1,147 @@
+      <div v-if="mcModal" class="modal-mask ws-page" @click.self="mcModal=false">
+        <div class="modal modal-wide">
+          <div class="modal-head"><h3>{{ mcEditing ? '修改会员类别' : '新增会员类别' }}</h3><button class="modal-close" @click="mcModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="mc-form">
+              <div class="form-group">
+                <label>类别名称 *</label>
+                <input v-model="mcForm.name" placeholder="如 金卡会员" maxlength="50">
+              </div>
+              <div class="form-group">
+                <label>类别编码</label>
+                <input v-model="mcForm.code" :placeholder="mcEditing ? '' : '不填自动生成 MC001'" maxlength="20">
+              </div>
+
+              <div class="form-group span-2">
+                <label>会员类型</label>
+                <div class="mc-chk-line">
+                  <label v-for="t in mcMemberTypes" :key="t.value" class="mc-chk">
+                    <input type="radio" :value="t.value" v-model.number="mcForm.memberType"><span>{{ t.name }}</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group span-2">
+                <label>会员权益</label>
+                <div class="mc-chk-line">
+                  <label class="mc-chk"><input type="checkbox" v-model="mcForm.allowPoints"><span>累计积分</span></label>
+                  <label class="mc-chk"><input type="checkbox" v-model="mcForm.allowStoredValue"><span>支持储值</span></label>
+                  <label class="mc-chk"><input type="checkbox" v-model="mcForm.allowDiscount"><span>参与优惠</span></label>
+                  <span v-if="mcForm.allowPoints" class="mc-inline">
+                    消费满 <input class="mc-inline-input" type="number" min="0" step="0.01" v-model.number="mcForm.pointsThreshold"> 元才积分（0 = 不限）
+                  </span>
+                </div>
+              </div>
+
+              <div class="form-group span-2" v-if="mcForm.allowDiscount">
+                <label>优惠方式 <span class="mc-label-hint">价格优惠按商品会员价，折扣优惠按整单打折</span></label>
+                <div class="mc-chk-line">
+                  <label class="mc-chk"><input type="radio" :value="1" v-model.number="mcForm.discountType"><span>价格优惠</span></label>
+                  <label class="mc-chk"><input type="radio" :value="2" v-model.number="mcForm.discountType"><span>折扣优惠</span></label>
+                  <span v-if="mcForm.discountType === 1" class="mc-inline">
+                    使用
+                    <select class="mc-inline-select" v-model.number="mcForm.priceLevel">
+                      <option :value="1">会员价一</option>
+                      <option :value="2">会员价二</option>
+                      <option :value="3">会员价三</option>
+                    </select>
+                  </span>
+                  <span v-if="mcForm.discountType === 2" class="mc-inline">
+                    折扣率 <input class="mc-inline-input" type="number" min="1" max="99.99" step="0.1" v-model.number="mcForm.discountRate"> %
+                    <em class="mc-rate-tip">= {{ mcDiscountLabel }}</em>
+                  </span>
+                </div>
+              </div>
+
+              <div class="form-group span-2" v-if="mcForm.allowDiscount">
+                <label>使用范围</label>
+                <div class="mc-chk-line">
+                  <label class="mc-chk"><input type="radio" :value="1" v-model.number="mcForm.scopeType"><span>所有机构</span></label>
+                  <label class="mc-chk"><input type="radio" :value="2" v-model.number="mcForm.scopeType"><span>指定机构</span></label>
+                </div>
+                <div class="mc-store-grid" v-if="mcForm.scopeType === 2">
+                  <label v-for="s in mcStores" :key="s.id" class="mc-card-item" :class="{on: mcForm.scopeStoreIds.includes(Number(s.id))}">
+                    <input type="checkbox" :value="Number(s.id)" v-model="mcForm.scopeStoreIds">
+                    <span class="mc-card-box"></span>
+                    <span class="mc-card-name">{{ s.displayName || s.name }}</span>
+                  </label>
+                  <div class="mc-empty-line" v-if="!mcStores.length">没有可选的机构</div>
+                </div>
+              </div>
+
+              <div class="form-group span-2">
+                <label>会员日 <span class="mc-label-hint">在指定日子给这类会员更优惠：折扣 / 会员价 / 多倍积分</span></label>
+                <div class="mc-chk-line">
+                  <label class="mc-chk"><input type="checkbox" v-model="mcForm.memberDayEnabled"><span>启用会员日</span></label>
+                  <span v-if="mcForm.memberDayEnabled" class="mc-inline muted">今天：{{ mcMemberDayToday }}</span>
+                </div>
+                <div class="mc-day-wrap" v-if="mcForm.memberDayEnabled">
+                  <div class="mc-day-row">
+                    <span class="mc-day-label">每周</span>
+                    <div class="mc-day-btns">
+                      <label v-for="d in mcWeekOptions" :key="d.value" class="mc-day-btn" :class="{on: mcForm.memberDayWeekdays.includes(d.value)}">
+                        <input type="checkbox" :value="d.value" v-model="mcForm.memberDayWeekdays"><span>{{ d.name }}</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div class="mc-day-row">
+                    <span class="mc-day-label">每月</span>
+                    <input class="mc-day-input" v-model="mcMonthDaysText" placeholder="如 8,18,28">
+                    <em class="mc-rate-tip">填每月几号，逗号分隔，1~31；每周和每月可同时用</em>
+                  </div>
+                  <div class="mc-day-row">
+                    <span class="mc-day-label">会员日权益</span>
+                    <span class="mc-day-group">
+                      <span class="mc-inline">整单折扣
+                        <input class="mc-inline-input" type="number" min="0" max="99.99" step="0.1" v-model.number="mcForm.memberDayDiscount"> %
+                      </span>
+                      <em class="mc-rate-tip">{{ mcMemberDayDiscountLabel }}</em>
+                    </span>
+                    <span class="mc-day-sep">|</span>
+                    <span class="mc-inline" v-if="mcForm.discountType === 1">会员价
+                      <select class="mc-inline-select" v-model.number="mcForm.memberDayPriceLevel">
+                        <option :value="0">日常档位</option>
+                        <option :value="1">会员价一</option>
+                        <option :value="2">会员价二</option>
+                        <option :value="3">会员价三</option>
+                      </select>
+                    </span>
+                    <span class="mc-day-sep" v-if="mcForm.discountType === 1">|</span>
+                    <span class="mc-inline" v-if="mcForm.allowPoints">积分
+                      <input class="mc-inline-input" type="number" min="1" max="99" step="0.5" v-model.number="mcForm.memberDayPointsMultiple"> 倍
+                    </span>
+                  </div>
+                  <div class="mc-day-note">折扣填 0 = 沿用日常折扣；积分倍填 1 = 不额外加倍（避免和积分规则里的会员日重复乘）。会员日特价用「促销管理 → 会员日促销」配。</div>
+                </div>
+              </div>
+
+              <div class="form-group span-2">
+                <label>卡类型 *<span class="mc-label-hint">这类会员可以发哪些卡，可多选</span></label>
+                <div class="mc-card-grid">
+                  <label v-for="t in mcCardTypes" :key="t.key" class="mc-card-item" :class="{on: mcForm.cardTypes.includes(t.key)}">
+                    <input type="checkbox" :value="t.key" v-model="mcForm.cardTypes">
+                    <span class="mc-card-box"></span>
+                    <span class="mc-card-name">{{ t.name }}</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>排序</label>
+                <input v-model.number="mcForm.sort" type="number" placeholder="小的排前面">
+              </div>
+              <div class="form-group">
+                <label>状态</label>
+                <select v-model.number="mcForm.status"><option :value="1">启用</option><option :value="0">停用</option></select>
+              </div>
+
+              <div class="form-group span-2">
+                <label>备注</label>
+                <input v-model="mcForm.remark" placeholder="选填，写清这套权益的用途" maxlength="200">
+              </div>
+            </div>
+            <div class="form-hint mc-form-hint">收银时识别到这类会员，系统自动按这里的配置执行：价格优惠取商品的会员价一/二/三，折扣优惠按整单打折（如 85 = 8.5 折），不需要收银员手动打折。</div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="mcModal=false">取消</button><button class="btn primary" @click="submitMemberCategory">保存</button></div>
+        </div>
+      </div>

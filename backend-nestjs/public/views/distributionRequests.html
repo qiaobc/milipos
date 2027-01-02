@@ -1,0 +1,80 @@
+          <section v-if="pageTabsOn.distributionRequests" v-show="page==='distributionRequests'" class="page">
+            <div v-if="reqHoliday" class="req-holiday" style="margin:0 0 10px">
+              🎉 <b>{{ reqHoliday.name }}</b> 还有 <b>{{ reqHoliday.daysLeft }}</b> 天，已进入备货期（系数 ×{{ reqHoliday.factor }}）
+              <span class="muted">{{ reqHoliday.startDate }} ~ {{ reqHoliday.endDate }}，新建要货时建议量会按节日放大</span>
+              <button class="link-btn" style="margin-left:8px" @click="go('holidays')">节日档案</button>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>门店要货申请单</h3>
+                <div class="head-tools">
+                  <button class="btn primary" @click="reloadRequests">查询</button>
+                  <button class="btn" @click="resetReqFilter">重置</button>
+                  <button class="btn primary" @click="showReqModal">+ 新建要货申请</button>
+                </div>
+              </div>
+              <filter-bar v-model:open="flt.distributionRequests">
+                <div class="df-row">
+                  <div class="df-f"><label>查询日期</label>
+                    <div class="df-range">
+                      <date-pick v-model="reqDateFrom" v-model:range-end="reqDateTo" range></date-pick>
+                    </div>
+                  </div>
+                  <div class="df-f"><label>要货门店</label>
+                    <select v-model="reqStoreId" @change="reloadRequests">
+                      <option value="">全部门店</option>
+                      <option v-for="s in currentStoreOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>要货单号</label><input v-model="reqNo" placeholder="要货单号" @keyup.enter="reloadRequests"></div>
+                  <div class="df-f"><label>单据状态</label>
+                    <select v-model="reqStatus" @change="reloadRequests">
+                      <option value="">全部状态</option>
+                      <option v-for="o in REQ_STATUS_OPTIONS" :key="o.value" :value="o.value">{{ o.text }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>关键字</label><input v-model="reqKeyword" placeholder="单号 / 门店" @keyup.enter="reloadRequests"></div>
+                </div>
+              </filter-bar>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>要货单号</th><th>要货门店</th><th class="num">要货数量</th><th class="num">缺口</th><th>来源</th><th>期望到货</th><th>状态</th><th>配送单号</th><th>备注</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="r in reqList" :key="r.id">
+                      <td class="mono">{{ r.requestNo }}</td><td>{{ r.storeName }}</td>
+                      <td class="num">{{ r.totalQty }}</td>
+                      <!-- 1.33.2：审核时总部库存不够被截断的缺口，鼠标悬停看原因 -->
+                      <td class="num">
+                        <span v-if="r.shortQty>0" class="badge st-3" :title="r.auditNote||'总部库存不足'">缺 {{ r.shortQty }}</span>
+                        <span v-else class="muted">—</span>
+                      </td>
+                      <td>
+                        <span class="badge" :class="r.source===2?'src-sug':(r.source===3?'src-fre':'src-man')">{{ r.sourceText || '手工' }}</span>
+                      </td>
+                      <td class="mono">{{ r.expectDate||'-' }}</td>
+                      <td><span class="badge" :class="r.status===3?'st-1':(r.status===4?'st-3':(r.status===0?'st-3':'st-2'))">{{ r.statusText }}</span></td>
+                      <td class="mono">{{ r.distributionNo||'-' }}</td>
+                      <td class="ellipsis">{{ r.remark||'-' }}</td>
+                      <td class="nowrap">
+                        <button v-if="r.status===0" class="link-btn" @click="submitReqDraft(r)">提交</button>
+                        <button v-if="r.status===1" class="link-btn" @click="openAuditReq(r)">审核配货</button>
+                        <button v-if="r.status===0||r.status===1" class="link-btn danger" @click="cancelReq(r)">{{ r.status===0 ? '删除' : '取消' }}</button>
+                        <span v-if="r.status!==0 && r.status!==1" class="muted">—</span>
+                      </td>
+                    </tr>
+                    <tr v-if="!reqList.length && reqBusy('/distribution-requests')"><td colspan="10" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!reqList.length"><td colspan="10" class="empty">暂无要货申请</td></tr>
+                  </tbody>
+                  <tfoot v-if="reqList.length">
+                    <tr class="sum-row">
+                      <td colspan="2">本页合计 {{ reqList.length }} 单</td>
+                      <td>{{ money2(reqList.reduce((s,r)=>s+Number(r.totalQty||0),0)) }}</td>
+                      <td>{{ money2(reqList.reduce((s,r)=>s+Number(r.shortQty||0),0)) }}</td>
+                      <td></td><td></td><td></td><td></td><td></td><td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <Pager :busy="reqBusy('/distribution-requests')" :page="reqPage" :size="reqSize" :total="reqTotal"
+                     @update:page="v=>{reqPage=v;loadRequests()}" @update:size="v=>{reqSize=v;reqPage=1;loadRequests()}"/>
+            </div>
+          </section>

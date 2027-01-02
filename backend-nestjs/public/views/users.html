@@ -1,0 +1,159 @@
+          <section v-if="pageTabsOn.users" v-show="page==='users'" class="page">
+            <div class="tabs-inline">
+              <button class="tab-btn" :class="{active: usersTab==='users'}" @click="usersTab='users';loadUsers(1)">用户列表</button>
+              <button class="tab-btn" :class="{active: usersTab==='roles'}" @click="usersTab='roles';loadRoles();loadPermTree()">角色权限</button>
+              <button class="tab-btn" :class="{active: usersTab==='logs'}" @click="usersTab='logs';loadLogs(1)">操作日志</button>
+            </div>
+
+            <!-- 页签一：用户列表 -->
+            <div v-show="usersTab==='users'" class="panel">
+              <div class="panel-head">
+                <h3>用户列表</h3>
+                <div class="head-tools">
+                  <input v-model="userKeyword" placeholder="账号 / 姓名 / 手机" class="tool-input" @keyup.enter="loadUsers(1)">
+                  <button class="btn" @click="loadUsers(1)">查询</button>
+                  <button class="btn" @click="resetUserFilter">重置</button>
+                  <button class="btn" @click="openIo('users')">导入</button>
+                  <button class="btn" @click="exportIo('users')">导出</button>
+                  <button class="btn" @click="openSecurityCheck()">账号安全体检</button>
+                  <button class="btn primary" @click="showUserModal()">新增用户</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead>
+                    <tr><th class="nowrap">编码</th><th>账号</th><th>姓名</th><th>手机号</th><th>所属机构</th><th>角色</th><th>状态</th><th>最后登录</th><th class="nowrap">操作</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="u in userRows" :key="u.id">
+                      <td class="mono">{{ u.userCode || '-' }}</td>
+                      <td class="mono">{{ u.username }}</td>
+                      <td>{{ u.realName || '-' }}</td>
+                      <td class="mono">{{ u.phone || '-' }}</td>
+                      <td>{{ u.storeName || '总部' }}</td>
+                      <td>
+                        <span v-for="r in u.roles" :key="r.id" class="badge st-2" style="margin-right:4px">{{ r.name }}</span>
+                        <span v-if="!u.roles || !u.roles.length" class="text-muted">未分配</span>
+                      </td>
+                      <td><span class="badge" :class="u.status===1?'st-2':'st-4'">{{ u.status===1?'启用':'停用' }}</span></td>
+                      <td class="mono">{{ u.lastLoginAt ? u.lastLoginAt.replace('T',' ').slice(0,16) : '-' }}</td>
+                      <td class="nowrap">
+                        <button class="link-btn" @click="showUserModal(u)">编辑</button>
+                        <button class="link-btn" @click="showPwdModal(u)">重置密码</button>
+                        <button class="link-btn danger" @click="removeUser(u)">删除</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!userRows.length && reqBusy('/system/users')"><td colspan="9" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!userRows.length"><td colspan="9" class="empty">暂无用户</td></tr>
+                  </tbody>
+                </table>
+                <Pager :busy="reqBusy('/system/users')" :page="userPage" :size="userSize" :total="userTotal" @update:page="loadUsers($event)" @update:size="userSize=$event;loadUsers(1)"></Pager>
+              </div>
+            </div>
+
+            <!-- 页签二：角色权限 -->
+            <div v-show="usersTab==='roles'" class="panel">
+              <div class="panel-head">
+                <h3>内置角色（三级权限）</h3>
+                <div class="head-tools"><span class="foot-hint">超级管理员 &gt; 店长 &gt; 收银员；一个用户可同时拥有多个角色，权限取并集，限制取最严</span></div>
+              </div>
+              <div class="panel-body">
+                <div class="role-grid">
+                  <div v-for="r in roleRows" :key="r.id" class="role-card">
+                    <div class="rc-head">
+                      <strong>{{ r.name }}</strong>
+                      <span class="badge" :class="r.isSuper?'st-1':'st-2'">{{ r.isSuper?'内置超管':(r.code==='STORE_MANAGER'?'门店管理':(r.code==='CASHIER'?'收银':'自定义')) }}</span>
+                    </div>
+                    <div class="rc-code mono">{{ r.code }}</div>
+                    <div class="rc-meta">
+                      <span>用户 {{ r.userCount }}</span><span>权限 {{ r.permissionIds.length }} 项</span>
+                    </div>
+                    <div class="rc-limits">
+                      <div><span>最低折扣</span><b>{{ r.isSuper ? '不限' : (r.maxDiscountRate>=100 ? '不可打折' : '最低 '+(r.maxDiscountRate/10).toFixed(1)+' 折') }}</b></div>
+                      <div><span>改价幅度</span><b>{{ r.isSuper ? '不限' : (r.maxPriceChangeRate>0 ? '±'+r.maxPriceChangeRate+'%' : '不可改价') }}</b></div>
+                      <div><span>低于成本</span><b>{{ r.isSuper ? '允许' : (r.allowBelowCost?'允许':'禁止') }}</b></div>
+                    </div>
+                    <div class="rc-foot">
+                      <button class="btn" :disabled="r.isSuper" @click="showRoleModal(r)">{{ r.isSuper ? '默认拥有全部权限' : '配置权限' }}</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 页签三：操作日志 -->
+            <div v-show="usersTab==='logs'" class="panel">
+              <div class="panel-head"><h3>操作日志</h3></div>
+              <div class="panel-body">
+                <div class="toolbar-line">
+                  <select v-model="logModule" class="tool-select">
+                    <option value="">全部模块</option>
+                    <option value="POS">收银台 POS</option>
+                    <option value="SYSTEM">系统设置</option>
+                  </select>
+                  <input v-model="logKeyword" placeholder="操作人 / 操作内容" class="tool-input" @keyup.enter="loadLogs(1)">
+                  <date-pick v-model="logDateFrom" v-model:range-end="logDateTo" range class="tool-input"></date-pick>
+                  <button class="btn" @click="loadLogs(1)">查询</button>
+                  <button class="btn" @click="resetLogFilter">重置</button>
+                </div>
+                <table class="data-table">
+                  <thead><tr><th class="nowrap">时间</th><th>操作人</th><th>门店</th><th>模块</th><th>操作</th><th>明细（改前 → 改后）</th><th>结果</th><th>IP</th></tr></thead>
+                  <tbody>
+                    <tr v-for="l in logRows" :key="l.id">
+                      <td class="mono nowrap">{{ l.createdAt ? fmtTime(l.createdAt) : '-' }}</td>
+                      <td>{{ l.realName || '-' }}<span class="text-muted mono">（{{ l.username }}）</span></td>
+                      <td>{{ l.storeName }}</td>
+                      <td><span class="badge st-3">{{ l.module }}</span></td>
+                      <td>{{ l.operation }}</td>
+                      <td class="log-detail">{{ logDetail(l.params) }}</td>
+                      <td><span class="badge" :class="l.success?'st-2':'st-4'">{{ l.success?'成功':'失败' }}</span></td>
+                      <td class="mono">{{ l.ip }}</td>
+                    </tr>
+                    <tr v-if="!logRows.length && reqBusy('/system/logs')"><td colspan="8" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!logRows.length"><td colspan="8" class="empty">暂无日志</td></tr>
+                  </tbody>
+                </table>
+                <Pager :busy="reqBusy('/system/logs')" :page="logPage" :size="logSize" :total="logTotal" @update:page="loadLogs($event)" @update:size="logSize=$event;loadLogs(1)"></Pager>
+              </div>
+            </div>
+
+            <!-- 账号安全体检弹窗（1.25.0）：把仍以明文存储的登录密码一次升级为加密 -->
+            <div v-if="secCheckOpen" class="modal-mask" @click.self="closeSecurityCheck">
+              <div class="modal wide" style="width:760px;max-width:94vw;">
+                <div class="modal-head">
+                  <h3>账号安全体检<span class="text-muted" style="font-size:13px;font-weight:400">　登录密码存储方式检查</span></h3>
+                  <button class="modal-close" @click="closeSecurityCheck">×</button>
+                </div>
+                <div class="modal-body">
+                  <div v-if="secCheckBusy" class="text-muted" style="padding:18px 0">正在检查…</div>
+                  <template v-else>
+                    <div class="sec-summary">
+                      共 <b>{{ secCheckData.total }}</b> 个账号，<b :class="secCheckData.plainCount ? 'sec-warn' : 'sec-ok'">{{ secCheckData.plainCount }}</b> 个仍是明文存储
+                    </div>
+                    <div class="sec-tip">
+                      明文存库意味着数据库一旦泄露，这些账号的密码直接可用。升级只改存储方式：密码本身不变，账号照常登录，也不会被踢下线。
+                    </div>
+                    <table v-if="secCheckData.plainCount" class="data-table">
+                      <thead><tr><th>账号</th><th>姓名</th><th>手机号</th><th>所属机构</th><th>状态</th><th>最后登录</th></tr></thead>
+                      <tbody>
+                        <tr v-for="u in secCheckData.list" :key="u.id">
+                          <td class="mono">{{ u.username }}</td>
+                          <td>{{ u.realName || '-' }}</td>
+                          <td class="mono">{{ u.phone || '-' }}</td>
+                          <td>{{ u.storeName || '总部' }}</td>
+                          <td><span class="badge" :class="u.status===1?'st-2':'st-4'">{{ u.status===1?'启用':'停用' }}</span></td>
+                          <td class="mono">{{ u.lastLoginAt ? u.lastLoginAt.replace('T',' ').slice(0,16) : '从未登录' }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <div v-else class="sec-empty">全部账号都已是加密存储，这项风险已消除。</div>
+                  </template>
+                </div>
+                <div class="modal-foot">
+                  <span class="foot-hint">升级动作会记入操作日志与日志中心</span>
+                  <button class="btn" @click="closeSecurityCheck">关闭</button>
+                  <button class="btn primary" :disabled="secCheckBusy || !secCheckData.plainCount" @click="doSecurityUpgrade">立即升级为加密存储</button>
+                </div>
+              </div>
+            </div>
+          </section>

@@ -1,0 +1,73 @@
+          <section v-if="pageTabsOn.stockAlerts" v-show="page==='stockAlerts'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>库存预警</h3>
+                <div class="head-tools">
+                  <button class="btn primary" @click="loadStockAlerts">查询</button>
+                  <button class="btn" @click="resetAlertFilter">重置</button>
+                  <span class="head-hint">共 {{ stockAlerts.length }} 个「门店 × 商品」</span>
+                </div>
+              </div>
+              <filter-bar v-model:open="flt.stockAlerts">
+                <div class="df-row">
+                  <div class="df-f"><label>机构</label>
+                    <select v-model="alertStoreId" @change="loadStockAlerts">
+                      <option value="">全部机构</option>
+                      <option v-for="s in currentStoreOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>仓库</label>
+                    <select v-model="alertWarehouseId" @change="loadStockAlerts">
+                      <option value="">全部仓库</option>
+                      <option v-for="w in inventoryWarehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>商品类别</label>
+                    <select v-model="alertCategoryId" @change="loadStockAlerts">
+                      <option value="">全部类别</option>
+                      <option v-for="c in categoryOptions" :key="c.id" :value="c.id">{{ c.path }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>商品品牌</label>
+                    <select v-model="alertBrandId" @change="loadStockAlerts">
+                      <option value="">全部品牌</option>
+                      <option v-for="b in brandsAll" :key="b.id" :value="b.id">{{ b.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>预警类型</label>
+                    <div class="df-radios">
+                      <label><input type="radio" :value="0" v-model.number="alertType" @change="loadStockAlerts">全部</label>
+                      <label><input type="radio" :value="1" v-model.number="alertType" @change="loadStockAlerts">低于安全库存</label>
+                      <label><input type="radio" :value="2" v-model.number="alertType" @change="loadStockAlerts">缺货</label>
+                      <label><input type="radio" :value="3" v-model.number="alertType" @change="loadStockAlerts">负库存</label>
+                    </div>
+                  </div>
+                  <div class="df-f"><label>商品</label><input v-model="alertKeyword" placeholder="名称 / 编码 / 条码" @keyup.enter="loadStockAlerts"></div>
+                </div>
+              </filter-bar>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th style="min-width:150px">商品</th><th style="width:116px">SKU / 条码</th><th style="width:84px">门店</th><th style="width:96px">仓库</th><th style="width:76px">预警类型</th><th style="width:78px">当前可用</th><th style="width:92px">安全库存</th><th style="width:62px">操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="a in stockAlerts" :key="a.id">
+                      <td>{{ a.productName }}</td>
+                      <td class="mono">{{ a.sku||'-' }}<span v-if="a.barcode" class="txt-muted"> / {{ a.barcode }}</span></td>
+                      <td>{{ a.storeName||'-' }}</td>
+                      <td>{{ a.warehouseName }}</td>
+                      <td>{{ a.alertText }}</td><td class="text-red bold">{{ a.currentValue }}</td>
+                      <td><input class="alert-ss" type="number" min="0" step="1" v-model="a.editSafety" :placeholder="a.thresholdValue"></td>
+                      <td><button class="link-btn" @click="saveAlertSafety(a)" :disabled="a.saving">{{ a.saving ? '保存中' : '保存' }}</button></td>
+                    </tr>
+                    <tr v-if="!stockAlerts.length"><td colspan="8" class="empty">当前没有库存预警</td></tr>
+                  </tbody>
+                  <tfoot v-if="stockAlerts.length">
+                    <tr class="sum-row">
+                      <td colspan="5">本页合计 {{ stockAlerts.length }} 条预警</td>
+                      <td>{{ money2(stockAlerts.reduce((s,a)=>s+Number(a.currentValue||0),0)) }}</td>
+                      <td></td><td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+                <div class="table-tip">安全库存为该仓该商品的补货警戒线：可用低于或等于它就会进「库存下限」。填 0 表示这个商品不做下限预警。</div>
+              </div>
+            </div>
+          </section>

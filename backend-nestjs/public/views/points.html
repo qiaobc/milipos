@@ -1,0 +1,87 @@
+          <section v-if="pageTabsOn.points" v-show="page==='points'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>积分规则</h3>
+                <div class="seg-tabs pp-seg panel-tabs">
+                  <button class="seg-btn" :class="{on: pointTab==='earn'}" @click="switchPointTab('earn')">积分获取规则</button>
+                  <button class="seg-btn" :class="{on: pointTab==='deduct'}" @click="switchPointTab('deduct')">积分抵现规则</button>
+                </div>
+                <div class="head-tools pp-tools">
+                  <template v-if="pointTab==='earn'">
+                    <input v-model="ppKeyword" placeholder="规则名称" class="tool-input" @keyup.enter="loadPointRules">
+                    <button class="btn" @click="loadPointRules">查询</button>
+                    <button class="btn primary" @click="showPointRuleModal()">+ 新增积分规则</button>
+                  </template>
+                  <template v-else>
+                    <button class="btn primary" @click="showPointDeductModal()">+ 新增抵现规则</button>
+                  </template>
+                </div>
+              </div>
+
+              <!-- 积分获取规则 -->
+              <div v-show="pointTab==='earn'" class="panel-body no-pad pp-body">
+                <table class="data-table pp-table">
+                  <thead><tr>
+                    <th>规则名称</th><th>适用会员卡</th><th>适用范围</th><th>积分方式</th>
+                    <th class="c">倍数</th><th>生效日期</th><th class="c">最低消费</th>
+                    <th class="c">门店</th><th class="c">优先级</th><th class="c">状态</th><th>操作</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="r in ppRows" :key="r.id">
+                      <td class="bold">{{ r.name }}<span v-if="r.noPoints" class="pp-tag pp-tag-none">排除·不积分</span></td>
+                      <td>{{ r.memberCategoryNames.length ? r.memberCategoryNames.join('、') : '全部会员卡' }}</td>
+                      <td>{{ pointScopeText(r) }}</td>
+                      <td>{{ pointEarnText(r) }}</td>
+                      <td class="c">{{ Number(r.earnMultiple) > 1 ? '×' + Number(r.earnMultiple) : '—' }}</td>
+                      <td>{{ pointDayText(r) }}</td>
+                      <td class="c">{{ Number(r.minAmount) > 0 ? '满 ¥' + money(r.minAmount) : '不限' }}</td>
+                      <td class="c">{{ Number(r.storeScope) === 2 ? '指定 ' + r.storeIds.length + ' 家' : '全部门店' }}</td>
+                      <td class="c">{{ r.priority }}</td>
+                      <td class="c"><span class="badge" :class="r.status===1?'st-2':'st-4'">{{ r.status===1?'启用':'停用' }}</span></td>
+                      <td class="nowrap">
+                        <button class="link-btn" @click="showPointRuleModal(r)">修改</button>
+                        <button class="link-btn" @click="togglePointRule(r)">{{ r.status===1 ? '停用' : '启用' }}</button>
+                        <button class="link-btn danger" @click="removePointRule(r)">删除</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!ppRows.length"><td colspan="11" class="empty">还没有积分规则。不配规则时按系统默认「实收 1 元 = 1 分」；建一条规则即可按会员卡 / 品类 / 品牌 / 商品 / 供应商分别给分，还能设会员日多倍。</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- 积分抵现规则 -->
+              <div v-show="pointTab==='deduct'" class="panel-body no-pad pp-body">
+                <table class="data-table pp-table">
+                  <thead><tr>
+                    <th>规则名称</th><th>适用会员卡</th><th class="c">兑换比例</th><th class="c">起兑积分</th>
+                    <th class="c">单笔最多抵</th><th class="c">单笔封顶</th><th class="c">门店</th>
+                    <th class="c">优先级</th><th class="c">状态</th><th>操作</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="r in ppDeductRows" :key="r.id">
+                      <td class="bold">{{ r.name }}</td>
+                      <td>{{ r.memberCategoryNames.length ? r.memberCategoryNames.join('、') : '全部会员卡' }}</td>
+                      <td class="c">{{ r.pointsPerYuan }} 分 = ¥1</td>
+                      <td class="c">{{ Number(r.minPoints) > 0 ? r.minPoints + ' 分' : '不限' }}</td>
+                      <td class="c">{{ Number(r.maxRatio) < 100 ? r.maxRatio + '% 应收' : '不限制' }}</td>
+                      <td class="c">{{ Number(r.maxAmount) > 0 ? '¥' + money(r.maxAmount) : '不限制' }}</td>
+                      <td class="c">{{ Number(r.storeScope) === 2 ? '指定 ' + r.storeIds.length + ' 家' : '全部门店' }}</td>
+                      <td class="c">{{ r.priority }}</td>
+                      <td class="c"><span class="badge" :class="r.status===1?'st-2':'st-4'">{{ r.status===1?'启用':'停用' }}</span></td>
+                      <td class="nowrap">
+                        <button class="link-btn" @click="showPointDeductModal(r)">修改</button>
+                        <button class="link-btn" @click="togglePointDeduct(r)">{{ r.status===1 ? '停用' : '启用' }}</button>
+                        <button class="link-btn danger" @click="removePointDeduct(r)">删除</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!ppDeductRows.length"><td colspan="10" class="empty">
+                      还没有抵现规则。不配规则时按系统默认「100 分抵 ¥1」；建规则可按会员卡分别设兑换比例、起兑门槛、单笔最多抵多少。
+                      <span v-if="ppGlobalPerYuan">当前系统默认：{{ ppGlobalPerYuan }} 分抵 ¥1。</span>
+                    </td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="panel-foot">
+                <span class="foot-hint">积分获取按「优先级大的先匹配」逐行判断：命中范围就按该规则的积分值与倍数给分，命中「排除项」则该行不给分；都没命中走系统默认。收银台识别会员后会按抵现规则自动算出本单最多能用多少积分抵钱。</span>
+              </div>
+            </div>
+          </section>

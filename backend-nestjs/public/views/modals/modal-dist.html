@@ -1,0 +1,59 @@
+      <div v-if="distModal" class="modal-mask ws-page" @click.self="distModal=false">
+        <div class="modal modal-wide">
+          <div class="modal-head"><h3>{{ distDraft.mode==='dist' ? '新建配送单（总部 → 门店）' : '新建调拨单（仓库间 / 门店间）' }}</h3><button class="modal-close" @click="distModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-grid">
+              <div class="form-group"><label>调出门店 *</label>
+                <select v-model.number="distDraft.fromStoreId" @change="onDistFromStore">
+                  <option v-for="s in storeOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                </select>
+              </div>
+              <div class="form-group"><label>调出仓 *</label>
+                <select v-model.number="distDraft.fromWarehouseId" @change="onDistFromWh">
+                  <option v-for="w in whOfStore(distDraft.fromStoreId)" :key="w.id" :value="w.id">{{ w.name }}{{ w.isDefault ? '（主仓）' : '' }}</option>
+                </select>
+              </div>
+              <div class="form-group"><label>调入门店 *</label>
+                <select v-model.number="distDraft.toStoreId" @change="onDistToStore">
+                  <option v-for="s in storeOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                </select>
+              </div>
+              <div class="form-group"><label>调入仓 *</label>
+                <select v-model.number="distDraft.toWarehouseId">
+                  <option v-for="w in whOfStore(distDraft.toStoreId)" :key="w.id" :value="w.id">{{ w.name }}{{ w.isDefault ? '（主仓）' : '' }}</option>
+                </select>
+              </div>
+              <div class="form-group span-2"><label>备注</label><input v-model="distDraft.remark" placeholder="选填"></div>
+            </div>
+            <div class="form-hint">
+              调出门店与调入门店相同 = 同门店仓间调拨，保存后立即完成；
+              不同门店 = 门店间调拨/配送，需先「发货」再「收货」，中间为在途库存。
+              调入仓默认取对方主仓，门店收货后可再自行做仓间调拨分货。
+            </div>
+            <div class="form-section-title">调拨明细</div>
+            <table class="data-table">
+              <thead><tr><th>商品</th><th style="width:130px">数量</th><th style="width:80px">操作</th></tr></thead>
+              <tbody>
+                <tr v-for="(it,idx) in distDraft.items" :key="it._rowKey || idx" :class="{ 'rc-blank-row': !it.productId }">
+                  <td>
+                    <button v-if="!it.productId" class="pp-row-btn" type="button" @click="openProdPickForRow('dist', it)">＋ 选择商品</button>
+                    <span v-else class="rc-prod-name" :title="distProductName(it)">{{ distProductName(it) }}</span>
+                  </td>
+                  <td>
+                    <input v-if="it.productId" v-model.number="it.qty" type="number" min="0.001" step="1">
+                    <span v-else class="txt-muted">-</span>
+                  </td>
+                  <td><button class="link-btn danger" @click="removeDistItem(idx)">删除</button></td>
+                </tr>
+                <tr v-if="!distDraft.items.length"><td colspan="3" class="empty">暂无调拨商品，点「＋ 添加空行」后用行内「＋ 选择商品」逐行录入，或点「批量选择商品」一次加多个</td></tr>
+              </tbody>
+            </table>
+            <div class="draft-actions">
+              <button class="btn" @click="addBlankRow('dist')">＋ 添加空行</button>
+              <button class="btn" @click="openProdPicker('dist', '')">批量选择商品</button>
+              <span class="draft-tip">点行内「＋ 选择商品」填本行，或点「批量选择商品」一次选多个；保存时空行自动清理</span>
+            </div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="distModal=false">取消</button><button class="btn primary" @click="submitDist">保存</button></div>
+        </div>
+      </div>

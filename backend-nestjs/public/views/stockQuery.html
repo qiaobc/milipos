@@ -1,0 +1,140 @@
+<!-- 页面：库存查询（page=stockQuery）
+     内容：两种看法——按商品对比各机构仓库、按机构仓库浏览；筛选栏可折叠，下面是查询结果。
+     逻辑：public/vendor/app.js —— loadStockQuery / resetStockQuery。 -->
+          <section v-if="pageTabsOn.stockQuery" v-show="page==='stockQuery'" class="page sq-page">
+            <div class="panel sq-filter-panel">
+              <div class="panel-head">
+                <h3>库存查询</h3>
+                <div class="head-tools">
+                  <select v-model="sqOrderBy" class="tool-select" @change="loadStockQuery(1)">
+                    <option value="product">按商品对比各店</option>
+                    <option value="store">按机构仓库浏览</option>
+                  </select>
+                  <button class="btn primary" @click="loadStockQuery(1)">查询</button>
+                  <button class="btn" @click="resetStockQuery">重置</button>
+                </div>
+              </div>
+              <div class="sq-filters-wrap">
+                <filter-bar v-model:open="flt.stockQuery" hint="同一商品在不同机构、仓库分别列行">
+                  <div class="sq-filters">
+                <label class="sq-f"><span>机构</span>
+                  <typeahead v-model="sqStoreId" :options="sqStoreOpts" placeholder="输入机构名称"
+                             empty-text="没有匹配的机构" @change="onSqStoreChange"></typeahead>
+                </label>
+                <label class="sq-f"><span>仓库</span>
+                  <typeahead v-model="sqWarehouseId" :options="sqWhOpts" placeholder="输入仓库名称"
+                             empty-text="没有匹配的仓库"></typeahead>
+                </label>
+                <label class="sq-f"><span>商品编码</span>
+                  <input v-model="sqSku" placeholder="商品编码" @keyup.enter="loadStockQuery(1)">
+                </label>
+                <label class="sq-f"><span>国际条码</span>
+                  <input v-model="sqBarcode" placeholder="条码 / 辅码" @keyup.enter="loadStockQuery(1)">
+                </label>
+                <label class="sq-f"><span>商品名称</span>
+                  <input v-model="sqName" placeholder="商品名称" @keyup.enter="loadStockQuery(1)">
+                </label>
+                <label class="sq-f"><span>商品类别</span>
+                  <typeahead v-model="sqCategoryId" :options="sqCatOpts" placeholder="输入类别名称"
+                             empty-text="没有匹配的类别"></typeahead>
+                </label>
+                <label class="sq-f"><span>商品品牌</span>
+                  <typeahead v-model="sqBrandId" :options="sqBrandOpts" placeholder="输入品牌名称"
+                             empty-text="没有匹配的品牌"></typeahead>
+                </label>
+                <label class="sq-f"><span>供应商</span>
+                  <typeahead v-model="sqSupplierId" :options="sqSupOpts" placeholder="输入供应商名称"
+                             empty-text="没有匹配的供应商"></typeahead>
+                </label>
+                <label class="sq-f"><span>商品状态</span>
+                  <typeahead v-model="sqProductStatus" :options="SQ_STATUS_OPTS" placeholder="输入状态，如 停售"
+                             empty-text="没有匹配的状态"></typeahead>
+                </label>
+                <label class="sq-f"><span>库存数量</span>
+                  <div class="sq-qty">
+                    <select v-model="sqQtyOp">
+                      <option value="eq">等于</option>
+                      <option value="gt">大于</option>
+                      <option value="lt">小于</option>
+                      <option value="gte">大于等于</option>
+                      <option value="lte">小于等于</option>
+                    </select>
+                    <input v-model="sqQtyVal" type="number" step="0.001" placeholder="数量">
+                  </div>
+                </label>
+                  </div>
+                </filter-bar>
+              </div>
+            </div>
+
+            <div class="panel sq-result">
+              <div class="panel-head">
+                <h3>查询结果</h3>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table sq-table">
+                  <thead><tr>
+                    <th>机构编码</th><th>机构名称</th><th>仓库</th><th>商品编码</th>
+                    <th>商品名称</th><th>类别</th><th>状态</th>
+                    <th>库存数量</th><th>多包装</th><th>可用</th><th>商品合计</th>
+                    <th>成本价</th><th>零售价</th><th>库存金额</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="r in sqRows" :key="r.id">
+                      <td class="mono">{{ r.storeCode || '-' }}</td>
+                      <td>{{ r.storeName || '-' }}</td>
+                      <td>{{ r.warehouseName }}</td>
+                      <td class="mono">{{ r.sku || '-' }}</td>
+                      <td class="ellipsis sq-name" :title="r.productName + (r.barcode ? ' / 条码 ' + r.barcode : '')">{{ r.productName }}</td>
+                      <td>{{ r.categoryName || '-' }}</td>
+                      <td><span class="badge" :class="'ps-badge-'+(r.productStatus||2)">{{ statusLabel(r.productStatus) }}</span></td>
+                      <td class="sq-qty-cell" :class="{'text-red bold': r.quantity<=0}">{{ r.quantity }}</td>
+                      <td class="pkg-cell">{{ r.packageText || '—' }}</td>
+                      <td>{{ r.availableQuantity }}</td>
+                      <td class="sq-total-cell">{{ r.totalQuantity }}</td>
+                      <td>¥{{ money(r.costPrice) }}</td>
+                      <td>¥{{ money(r.salePrice) }}</td>
+                      <td>¥{{ money(r.amount) }}</td>
+                    </tr>
+                    <tr v-if="!sqRows.length"><td colspan="14" class="empty">没有符合条件的库存记录</td></tr>
+                  </tbody>
+                  <!-- 表尾合计行（1.54.0）：本页在库/可用/商品合计与库存金额累加，成本价与零售价是单价不合计 -->
+                  <tfoot v-if="sqRows.length">
+                    <tr class="sum-row">
+                      <td>本页合计</td>
+                      <td>{{ sqRows.length }} 条</td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                      <td class="sq-qty-cell">{{ qtyText(sqRows.reduce((s,r)=>s+Number(r.quantity||0),0)) }}</td>
+                      <td></td>
+                      <td>{{ qtyText(sqRows.reduce((s,r)=>s+Number(r.availableQuantity||0),0)) }}</td>
+                      <td class="sq-total-cell">{{ qtyText(sqRows.reduce((s,r)=>s+Number(r.totalQuantity||0),0)) }}</td>
+                      <td></td>
+                      <td></td>
+                      <td>¥{{ money(sqRows.reduce((s,r)=>s+Number(r.amount||0),0)) }}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <Pager :page="sqPage" :size="sqSize" :total="sqTotal"
+                     @update:page="v=>{sqPage=v;loadStockQuery()}" @update:size="v=>{sqSize=v;loadStockQuery()}"></Pager>
+              <div class="sq-foot">
+                <div class="sq-foot-row">
+                  <span class="sq-foot-label">全部结果合计</span>
+                  <span>共 <b>{{ sqTotal }}</b> 行</span>
+                  <span>机构 <b>{{ sqSummary.storeCount }}</b> / 仓库 <b>{{ sqSummary.warehouseCount }}</b> / 商品 <b>{{ sqSummary.productCount }}</b></span>
+                  <span>数量 <b>{{ fmtQty(sqSummary.qtySum) }}</b></span>
+                  <span>金额 <b class="sq-money">¥{{ fmtMoneyK(sqSummary.amountSum) }}</b></span>
+                </div>
+                <div class="sq-foot-row sq-foot-page">
+                  <span class="sq-foot-label">本页合计</span>
+                  <span>共 <b>{{ sqRows.length }}</b> 行</span>
+                  <span>数量 <b>{{ fmtQty(sqPageQty) }}</b></span>
+                  <span>金额 <b class="sq-money">¥{{ fmtMoneyK(sqPageAmount) }}</b></span>
+                </div>
+              </div>
+            </div>
+          </section>

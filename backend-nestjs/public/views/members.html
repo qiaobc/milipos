@@ -1,0 +1,68 @@
+          <section v-if="pageTabsOn.members" v-show="page==='members'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>会员档案</h3>
+                <div class="head-tools">
+                  <input v-model="memberKeyword" placeholder="会员号/姓名/手机号/卡号" class="tool-input" @keyup.enter="loadMembers">
+                  <button class="btn" @click="memberFilterExpanded=!memberFilterExpanded">{{ memberFilterExpanded?'隐藏条件':'更多条件' }}</button>
+                  <button class="btn" @click="loadMembers" :disabled="memberLoading">{{ memberLoading ? '查询中…' : '查询' }}</button>
+                  <button class="btn" @click="resetMemberFilter">重置</button>
+                  <button class="btn" @click="openIo('members')">导入</button>
+                  <button class="btn" @click="exportIo('members')">导出</button>
+                  <button class="btn" @click="openMemberQr" title="全店共用这一个入口，不是每位会员一张">顾客端二维码</button>
+                  <button class="btn primary" @click="showMemberModal()">+ 新增会员</button>
+                </div>
+              </div>
+              <!-- 条件区（1.32）：手机号 + 自定义字段；是/否与下拉给选择框，其余给输入框（包含匹配） -->
+              <div class="filter-panel" v-show="memberFilterExpanded">
+                <div class="filter-grid">
+                  <div class="filter-item"><label>手机号</label><input v-model="memberPhone" placeholder="按手机号查"></div>
+                  <div class="filter-item" v-for="d in cfFilterDefs('member')" :key="'mcf-'+d.code">
+                    <label>{{ d.name }}</label>
+                    <select v-if="d.fieldType==='switch'" v-model="cfFilter.member[d.code]">
+                      <option value="">全部</option><option value="1">是</option><option value="0">否</option>
+                    </select>
+                    <select v-else-if="d.fieldType==='select'" v-model="cfFilter.member[d.code]">
+                      <option value="">全部</option><option v-for="o in cfOptions(d)" :key="o" :value="o">{{ o }}</option>
+                    </select>
+                    <input v-else v-model="cfFilter.member[d.code]" :type="d.fieldType==='number'?'number':'text'"
+                           :placeholder="d.fieldType==='date'?'如 2026-12-31':'按'+d.name+'查'">
+                  </div>
+                </div>
+              </div>
+              <div class="panel-body no-pad tbl-scroll">
+                <table class="data-table">
+                  <thead><tr><th>会员号</th><th>姓名</th><th>手机号</th><th>开卡门店</th><th>卡号</th><th>会员类别</th><th>余额 / 积分</th>
+                    <!-- 自定义字段列：只显示勾了「列表显示」的启用字段 -->
+                    <th v-for="d in cfListDefs('member')" :key="'cfh-'+d.code">{{ d.name }}</th>
+                    <th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="m in members" :key="m.id">
+                      <td class="mono">{{ m.memberNo||'-' }}</td>
+                      <td><img v-if="m.avatar" class="mem-ava-mini" :src="m.avatar" alt="" title="会员照片">{{ m.name }}<img v-if="(m.taimiChannels||[]).includes('TAIMI')" class="ch-ico" src="img/taimi-logo.png?v=1.40.0.20261228.12" alt="太米" title="太米积分会员"><img v-if="(m.taimiChannels||[]).includes('JINGYOUMI')" class="ch-ico" src="img/jingyoumi-logo.png?v=1.40.0.20261228.12" alt="鲸有米" title="鲸有米会员"><span v-if="m.status!==1" class="badge st-5 ml-6">停用</span></td>
+                      <td class="mono">{{ m.phone||'-' }}</td><td>{{ m.storeName||'总部' }}</td><td>{{ m.cardNo||'-' }}</td>
+                      <td>{{ memberCategoryName(m.memberCategoryId) }}</td>
+                      <td><div class="bold">¥{{ money(m.balance) }}</div><div class="sub-cell">积分 {{ m.points }}</div>
+                        <div class="sub-cell tm-line" v-for="s in (m.channelSnaps||[]).filter(x => x.status===1 || x.status===2)" :key="s.code"
+                             :class="{ 'tm-fail': s.status===2 }"
+                             :title="s.status===2 ? (s.msg||'上次同步失败') : (s.name+'余额 ¥'+money(s.balance)+'　同步于 '+(s.syncedAt||''))">{{ s.status===2 ? (s.name.replace('积分','')+'同步失败') : (s.name.replace('积分','')+' '+s.points+' 分') }}</div>
+                        <div class="sub-cell tm-line" v-if="!(m.channelSnaps||[]).some(x => x.status===1 || x.status===2) && m.taimiSyncStatus===1"
+                             :title="'太米余额 ¥'+money(m.taimiBalance)+'　同步于 '+m.taimiSyncedAt">太米 {{ m.taimiPoints }} 分</div>
+                        <div class="sub-cell tm-line tm-fail" v-else-if="!(m.channelSnaps||[]).some(x => x.status===1 || x.status===2) && m.taimiSyncStatus===2"
+                             :title="m.taimiSyncMsg||'上次同步失败'">太米同步失败</div></td>
+                      <!-- 自定义字段值：是/否翻中文，空显示「—」 -->
+                      <td v-for="d in cfListDefs('member')" :key="'cfv-'+d.code">{{ cfDisplay(d, m.ext ? m.ext[d.code] : '') }}</td>
+                      <td><button class="link-btn" @click="showMemberModal(m)">编辑</button><button class="link-btn" @click="showRecharge(m)">充值</button><button class="link-btn" @click="openMemberLedger(m)">流水</button><button class="link-btn" @click="printMemberProfile(m)" title="打一张会员资料，勾了「打印带出」的自定义字段会带出来">打印资料</button><button class="link-btn danger" @click="removeMember(m)">删除</button><button class="link-btn tm-sync" :disabled="m._syncing" @click="syncThirdParty(m)" title="按该会员手机号，到太米、鲸有米各拉一次积分/余额（没启用的通道自动跳过）">{{ m._syncing ? '同步中…' : '同步第三方' }}</button></td>
+                    </tr>
+                    <tr v-if="memberLoading"><td :colspan="8 + cfListDefs('member').length" class="empty">正在加载会员数据…</td></tr>
+                    <tr v-else-if="memberLoadError"><td :colspan="8 + cfListDefs('member').length" class="empty">
+                      <span class="text-danger">加载失败：{{ memberLoadError }}</span>
+                      <button class="link-btn ml-6" @click="loadMembers()">重新加载</button>
+                    </td></tr>
+                    <tr v-else-if="!members.length"><td :colspan="8 + cfListDefs('member').length" class="empty">暂无会员</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <Pager :page="memberPage" :size="memberSize" :total="memberTotal"
+                     @update:page="v=>{memberPage=v;loadMembers()}" @update:size="v=>{memberSize=v;loadMembers()}"/>
+            </div>
+          </section>

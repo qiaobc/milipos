@@ -1,0 +1,95 @@
+          <section v-if="pageTabsOn.salesSummary" v-show="page==='salesSummary'" class="page">
+            <div class="rpt-toolbar">
+              <span class="rpt-label">统计区间</span>
+              <date-pick v-model="reportRange.from" v-model:range-end="reportRange.to" range class="tool-input"></date-pick>
+              <button class="btn" @click="loadSalesSummary">查询</button>
+              <span class="rpt-split"></span>
+              <button class="btn-ghost" @click="setQuickRange('today');loadSalesSummary()">今天</button>
+              <button class="btn-ghost" @click="setQuickRange('week');loadSalesSummary()">近7天</button>
+              <button class="btn-ghost" @click="setQuickRange('month');loadSalesSummary()">本月</button>
+              <button class="btn-ghost" @click="setQuickRange('lastMonth');loadSalesSummary()">上月</button>
+            </div>
+            <div class="stat-grid">
+              <div class="stat-card">
+                <div class="stat-icon green">¥</div>
+                <div class="stat-body"><span class="stat-label">营业收入（实收）</span><strong class="stat-value">¥{{ money(salesSum.totals.paid) }}</strong></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon blue">▣</div>
+                <div class="stat-body"><span class="stat-label">成交单数</span><strong class="stat-value">{{ salesSum.totals.orderCount || 0 }}</strong></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon purple">Σ</div>
+                <div class="stat-body"><span class="stat-label">客单价</span><strong class="stat-value">¥{{ money(salesSum.totals.avgTicket) }}</strong></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon red">%</div>
+                <div class="stat-body"><span class="stat-label">优惠合计</span><strong class="stat-value">¥{{ money(salesSum.totals.totalSaving) }}</strong></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>每日营业额</h3><span class="rpt-hint">{{ reportRangeText }}　销售数量 {{ salesSum.totals.qty || 0 }}　退款 ¥{{ money(salesSum.totals.refund) }}</span></div>
+              <div class="panel-body">
+                <div v-if="salesSum.daily.length" class="chart-bar dense">
+                  <div v-for="d in salesSum.daily" :key="d.date" class="bar-col">
+                    <div class="bar-value">{{ d.paid>0 ? '¥'+money(d.paid) : '' }}</div>
+                    <div class="bar" :style="{height: dailyBarHeight(d.paid)}"></div>
+                    <div class="bar-label">{{ d.date.slice(5) }}</div>
+                  </div>
+                </div>
+                <div v-else class="empty">该区间没有营业数据</div>
+              </div>
+            </div>
+            <div class="panel-row">
+              <div class="panel">
+                <div class="panel-head"><h3>支付方式</h3></div>
+                <div class="panel-body no-pad">
+                  <table class="data-table">
+                    <thead><tr><th>支付方式</th><th>笔数</th><th>金额</th></tr></thead>
+                    <tbody>
+                      <tr v-for="p in salesSum.payment" :key="p.channel + '|' + (p.wallet || '')">
+                        <td>{{ p.label || ((walletLabel(p.wallet) || '') + channelName(p.channel)) }}</td>
+                        <td>{{ p.count }}</td>
+                        <td>¥{{ money(p.amount) }}</td>
+                      </tr>
+                      <tr v-if="!salesSum.payment.length && reportLoading"><td colspan="3" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                      <tr v-else-if="!salesSum.payment.length"><td colspan="3" class="empty">暂无支付流水</td></tr>
+                    </tbody>
+                    <tfoot v-if="salesSum.payment.length">
+                      <tr class="sum-row">
+                        <td>合计</td>
+                        <td>{{ salesSum.payment.reduce((s,p)=>s+Number(p.count||0),0) }}</td>
+                        <td class="bold">¥{{ money(salesSum.payment.reduce((s,p)=>s+Number(p.amount||0),0)) }}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="panel-head"><h3>每日明细</h3></div>
+                <div class="panel-body no-pad rpt-scroll">
+                  <table class="data-table">
+                    <thead><tr><th>日期</th><th>单数</th><th>实收</th><th>促销让利</th><th>退款</th></tr></thead>
+                    <tbody>
+                      <tr v-for="d in salesSum.daily" :key="d.date">
+                        <td>{{ d.date }}</td>
+                        <td>{{ d.orderCount }}</td>
+                        <td>¥{{ money(d.paid) }}</td>
+                        <td>¥{{ money(d.promotion) }}</td>
+                        <td>¥{{ money(d.refund) }}</td>
+                      </tr>
+                    </tbody>
+                    <tfoot v-if="salesSum.daily.length">
+                      <tr class="sum-row">
+                        <td>合计 {{ salesSum.daily.length }} 天</td>
+                        <td>{{ salesSum.daily.reduce((s,d)=>s+Number(d.orderCount||0),0) }}</td>
+                        <td>¥{{ money(salesSum.daily.reduce((s,d)=>s+Number(d.paid||0),0)) }}</td>
+                        <td>¥{{ money(salesSum.daily.reduce((s,d)=>s+Number(d.promotion||0),0)) }}</td>
+                        <td>¥{{ money(salesSum.daily.reduce((s,d)=>s+Number(d.refund||0),0)) }}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>

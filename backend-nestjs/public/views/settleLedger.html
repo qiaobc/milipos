@@ -1,0 +1,67 @@
+          <section v-if="pageTabsOn.settleLedger" v-show="page==='settleLedger'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>往来账查询</h3>
+                <div class="head-tools">
+                  <select v-model="ledgerPartyType" class="tool-input" @change="reloadSettleLedger">
+                    <option value="">全部往来单位</option>
+                    <option value="1">供应商</option>
+                    <option value="2">门店</option>
+                  </select>
+                  <input v-model="ledgerKeyword" placeholder="单号/往来单位" class="tool-input" @keyup.enter="reloadSettleLedger">
+                  <button class="btn" @click="reloadSettleLedger">查询</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="form-section-title">往来余额汇总</div>
+                <table class="data-table">
+                  <thead><tr><th>类型</th><th>往来单位</th><th>应付余额</th><th>累计增加</th><th>累计减少</th><th>流水笔数</th></tr></thead>
+                  <tbody>
+                    <tr v-for="b in settleBalances" :key="b.partyType+'-'+b.partyId">
+                      <td>{{ b.partyTypeText }}</td><td class="bold">{{ b.partyName }}</td>
+                      <td :class="{'text-red': b.balance>0, 'text-green': b.balance<0}">¥{{ money(b.balance) }}</td>
+                      <td>¥{{ money(b.debitTotal) }}</td><td>¥{{ money(b.creditTotal) }}</td><td>{{ b.flowCount }}</td>
+                    </tr>
+                    <tr v-if="!settleBalances.length && reqBusy('/settle/balances')"><td colspan="6" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!settleBalances.length"><td colspan="6" class="empty">暂无往来余额</td></tr>
+                  </tbody>
+                  <tfoot v-if="settleBalances.length">
+                    <tr class="sum-row">
+                      <td colspan="2">本页合计 {{ settleBalances.length }} 户</td>
+                      <td class="bold">¥{{ money(settleBalances.reduce((s,b)=>s+Number(b.balance||0),0)) }}</td>
+                      <td>¥{{ money(settleBalances.reduce((s,b)=>s+Number(b.debitTotal||0),0)) }}</td>
+                      <td>¥{{ money(settleBalances.reduce((s,b)=>s+Number(b.creditTotal||0),0)) }}</td>
+                      <td>{{ settleBalances.reduce((s,b)=>s+Number(b.flowCount||0),0) }}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>时间</th><th>类型</th><th>往来单位</th><th>业务</th><th>金额</th><th>余额</th><th>关联单号</th><th>结算单</th><th>备注</th></tr></thead>
+                  <tbody>
+                    <tr v-for="l in ledgerList" :key="l.id">
+                      <td class="mono">{{ fmtTime(l.createdAt) }}</td>
+                      <td>{{ l.partyTypeText }}</td><td>{{ l.partyName }}</td><td>{{ l.changeTypeText }}</td>
+                      <td :class="l.amount>=0?'text-red':'text-green'">{{ l.amount>=0?'+':'' }}{{ money(l.amount) }}</td>
+                      <td class="bold">¥{{ money(l.balanceAfter) }}</td>
+                      <td class="mono">{{ l.relatedNo||'-' }}</td>
+                      <td class="mono">{{ l.statementNo||'-' }}</td>
+                      <td class="ellipsis">{{ l.remark||'-' }}</td>
+                    </tr>
+                    <tr v-if="!ledgerList.length && reqBusy('/settle/ledger')"><td colspan="9" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!ledgerList.length"><td colspan="9" class="empty">暂无往来流水</td></tr>
+                  </tbody>
+                  <tfoot v-if="ledgerList.length">
+                    <tr class="sum-row">
+                      <td colspan="4">本页合计 {{ ledgerList.length }} 笔</td>
+                      <td>¥{{ money(ledgerList.reduce((s,l)=>s+Number(l.amount||0),0)) }}</td>
+                      <td></td><td></td><td></td>
+                      <td>余额列是时点值，不做累加</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <Pager :busy="reqBusy('/settle/ledger')" :page="ledgerPage" :size="ledgerSize" :total="ledgerTotal"
+                     @update:page="v=>{ledgerPage=v;loadSettleLedger()}" @update:size="v=>{ledgerSize=v;ledgerPage=1;loadSettleLedger()}"/>
+            </div>
+          </section>

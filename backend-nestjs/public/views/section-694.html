@@ -1,0 +1,19 @@
+              <!-- 1.36.7：加 id，登录冲突里点「登录并改密码」进后台后直接滚到这一块 -->
+              <section class="pc-sec" id="pc-pwd-sec" v-if="pwdOpen">
+                <div class="pc-field">
+                  <label>原密码</label>
+                  <input type="password" v-model="pwdForm.oldPassword" autocomplete="current-password" placeholder="当前登录密码">
+                </div>
+                <div class="pc-field">
+                  <label>新密码</label>
+                  <input type="password" v-model="pwdForm.newPassword" autocomplete="new-password" placeholder="8-20 位，需含字母和数字">
+                </div>
+                <div class="pc-field">
+                  <label>确认新密码</label>
+                  <input type="password" v-model="pwdForm.confirmPassword" autocomplete="new-password" placeholder="再输入一次新密码">
+                </div>
+                <div class="pc-err" v-if="pwdError">{{ pwdError }}</div>
+                <div class="pc-actions">
+                  <button class="btn primary" :disabled="pwdSaving" @click="changeMyPassword">{{ pwdSaving ? '提交中…' : '确认修改' }}</button>
+                </div>
+              </section>

@@ -1,0 +1,66 @@
+          <section v-if="pageTabsOn.logCenter" v-show="page==='logCenter'" class="page">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">日志中心</div>
+                  <div class="panel-sub">登录退出、收银员动作、会员开卡/删档/充值、进销存单据、报表查看、系统升级与回滚、系统配置变更都在这里，按时间倒序；失败与越权单独一栏</div>
+                </div>
+                <div class="head-tools">
+                  <span class="lc-tip">共 <b>{{ lcTotal }}</b> 条</span>
+                  <button class="btn" :disabled="!lcRows.length" @click="exportLogCenter">导出当前结果</button>
+                </div>
+              </div>
+              <div class="lc-tabs">
+                <button v-for="t in lcTypes" :key="t.key" class="lc-tab" :class="{active: lcType===t.key}" :title="t.hint" @click="switchLogType(t.key)">
+                  {{ t.name }}<em v-if="lcCounts[t.key]">{{ lcCounts[t.key] }}</em>
+                </button>
+              </div>
+              <div class="panel-body">
+                <div class="toolbar-line">
+                  <div class="lc-range">
+                    <button v-for="r in lcRanges" :key="r.key" class="lc-range-btn" :class="{active: isLogRangeActive(r.key)}" :title="r.hint" @click="pickLogRange(r.key)">{{ r.name }}</button>
+                  </div>
+                  <date-pick v-model="lcFrom" v-model:range-end="lcTo" range class="tool-input"></date-pick>
+                  <select v-model="lcStore" class="tool-select" v-if="lcStores.length>1" title="门店">
+                    <option value="">全部门店</option>
+                    <option v-for="s in lcStores" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                  </select>
+                  <input v-model="lcKw" class="tool-input" placeholder="操作人 / 操作内容 / 单号 / 明细" @keyup.enter="loadLogCenter(1)">
+                  <button class="btn primary" @click="loadLogCenter(1)">查询</button>
+                  <button class="btn" @click="resetLogCenter">重置</button>
+                </div>
+                <div class="table-wrap lc-table-wrap">
+                <table class="data-table lc-table">
+                  <thead>
+                    <tr>
+                      <th class="nowrap">时间</th>
+                      <th class="nowrap">类型</th>
+                      <th class="nowrap">操作人</th>
+                      <th class="nowrap">门店</th>
+                      <th class="nowrap">操作内容</th>
+                      <th>明细</th>
+                      <th class="nowrap">终端</th>
+                      <th class="nowrap">IP</th>
+                      <th class="nowrap">结果</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="r in lcRows" :key="r.id">
+                      <td class="mono nowrap">{{ fmtTime(r.time) }}</td>
+                      <td class="nowrap"><span class="lc-badge" :class="'lc-b-'+r.logType">{{ r.moduleName }}</span></td>
+                      <td class="nowrap">{{ r.realName }}<span class="text-muted mono" v-if="r.username && r.username!=='-'">（{{ r.username }}）</span></td>
+                      <td class="nowrap">{{ r.storeName }}</td>
+                      <td class="lc-action">{{ r.action }}</td>
+                      <td class="lc-detail">{{ r.detail || '-' }}</td>
+                      <td class="nowrap text-muted">{{ r.terminal }}</td>
+                      <td class="mono nowrap">{{ r.ip }}</td>
+                      <td class="nowrap"><span class="badge" :class="r.success?'st-2':'st-4'">{{ r.success?'成功':'失败' }}</span></td>
+                    </tr>
+                    <tr v-if="!lcRows.length"><td colspan="9" class="empty">所选条件下没有日志</td></tr>
+                  </tbody>
+                </table>
+                </div>
+                <Pager :page="lcPage" :size="lcSize" :total="lcTotal" @update:page="loadLogCenter($event)" @update:size="lcSize=$event;loadLogCenter(1)"></Pager>
+              </div>
+            </div>
+          </section>

@@ -1,0 +1,262 @@
+          <section v-if="pageTabsOn.orders" v-show="page==='orders'" class="page">
+            <div class="panel ord-panel">
+              <div class="panel-head">
+                <h3>前台销售流水</h3>
+                <div class="head-tools">
+                  <span class="ord-sum">共 {{ orderTotal }} 单 · 实收 ¥{{ money(orders.reduce((s,o)=>s+Number(o.paidAmount||0),0)) }}</span>
+                </div>
+              </div>
+
+              <!-- 顶部检索参数（1.44.4）：默认收起，只留日期行 + 一行常用条件；点「更多条件」才展开全部 9 项 -->
+              <div class="ord-filter">
+                <div class="ord-f-row">
+                  <label class="ord-f-lab">操作日期</label>
+                  <div class="ord-f-date">
+                    <date-pick v-model="orderFilter.dateFrom" v-model:range-end="orderFilter.dateTo" range class="tool-input"></date-pick>
+                  </div>
+                  <div class="ord-f-quick">
+                    <button class="ord-chip" @click="orderRangePreset('today')">今天</button>
+                    <button class="ord-chip" @click="orderRangePreset('yesterday')">昨天</button>
+                    <button class="ord-chip" @click="orderRangePreset('week')">近 7 天</button>
+                    <button class="ord-chip" @click="orderRangePreset('month')">本月</button>
+                  </div>
+                  <div class="ord-f-rowacts">
+                    <button class="ord-chip ord-chip-more" @click="toggleOrderFilterMore">{{ orderFilterMore ? '收起条件' : '更多条件' }}</button>
+                    <button class="btn primary" @click="reloadOrders">查询</button>
+                    <button class="btn" @click="resetOrderFilter">重置</button>
+                  </div>
+                </div>
+                <!-- 收起时的一行常用条件：门店 / 来源 / 流水号，日常核单足够；其余条件收在展开区 -->
+                <div class="ord-f-grid ord-f-grid-mini" v-show="!orderFilterMore">
+                  <div class="ord-f-item">
+                    <label class="ord-f-lab">门店</label>
+                    <select v-model.number="orderFilter.storeId" class="tool-select">
+                      <option :value="0">全部门店</option>
+                      <option v-for="s in currentStoreOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                  <div class="ord-f-item">
+                    <label class="ord-f-lab">来源</label>
+                    <select v-model="orderFilter.source" class="tool-select" @change="reloadOrders">
+                      <option value="">全部来源</option>
+                      <option value="WINDOWS">Windows 收银台</option>
+                      <option value="ANDROID">安卓收款机</option>
+                      <option value="SELF">自助收款机</option>
+                      <option value="WEB">Web 收银台</option>
+                      <option value="MEITUAN">美团外卖</option>
+                      <option value="DOUYIN">抖音外卖</option>
+                      <option value="ELEME">饿了么</option>
+                      <option value="TAKEAWAY">外卖（其他）</option>
+                      <option value="POS">收银台（旧数据）</option>
+                    </select>
+                  </div>
+                  <div class="ord-f-item">
+                    <label class="ord-f-lab">流水号</label>
+                    <input v-model="orderFilter.keyword" placeholder="订单号/外部单号" class="tool-input" @keyup.enter="reloadOrders">
+                  </div>
+                </div>
+                <div class="ord-f-grid" v-show="orderFilterMore">
+                  <div class="ord-f-item">
+                    <label class="ord-f-lab">门店</label>
+                    <select v-model.number="orderFilter.storeId" class="tool-select">
+                      <option :value="0">全部门店</option>
+                      <option v-for="s in currentStoreOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                  <div class="ord-f-item">
+                    <label class="ord-f-lab">收银员</label>
+                    <select v-model.number="orderFilter.cashierId" class="tool-select">
+                      <option :value="0">全部收银员</option>
+                      <option v-for="c in orderCashiers" :key="c.id" :value="c.id">{{ c.name }}</option>
+                    </select>
+                  </div>
+                  <div class="ord-f-item">
+                    <label class="ord-f-lab">状态</label>
+                    <select v-model="orderFilter.status" class="tool-select">
+                      <option value="">全部状态</option>
+                      <option value="1">待支付</option>
+                      <option value="2">已支付</option>
+                      <option value="3">已退款</option>
+                      <option value="4">已取消</option>
+                    </select>
+                  </div>
+                  <div class="ord-f-item">
+                    <label class="ord-f-lab">付款方式</label>
+                    <select v-model="orderFilter.paymentMethod" class="tool-select">
+                      <option value="">全部方式</option>
+                      <option v-for="p in orderPayOptions" :key="p.value" :value="p.value">{{ p.name }}</option>
+                    </select>
+                  </div>
+                  <!-- 来源筛选：自助收款机无人值守，单必须能一键筛出来逐单核 -->
+                  <div class="ord-f-item">
+                    <label class="ord-f-lab">来源</label>
+                    <select v-model="orderFilter.source" class="tool-select" @change="reloadOrders">
+                      <option value="">全部来源</option>
+                      <option value="WINDOWS">Windows 收银台</option>
+                      <option value="ANDROID">安卓收款机</option>
+                      <option value="SELF">自助收款机</option>
+                      <option value="WEB">Web 收银台</option>
+                      <!-- 外卖平台代收的单也进流水，来源要能单独筛出来对账 -->
+                      <option value="MEITUAN">美团外卖</option>
+                      <option value="DOUYIN">抖音外卖</option>
+                      <option value="ELEME">饿了么</option>
+                      <option value="TAKEAWAY">外卖（其他）</option>
+                      <option value="POS">收银台（旧数据）</option>
+                    </select>
+                  </div>
+                  <!-- 网页平台细分（1.52.0）：只看得出「Web 收银台」时，手机端出问题没法定位是哪台设备，
+                       这一栏按下单时的细分平台筛，值就是落库的细分平台原文（手机单来源列显示成
+                       「Web 安卓收款机 / Web 苹果收款机」，筛这里仍按安卓 Chrome、iOS Safari 这类原文匹配） -->
+                  <div class="ord-f-item">
+                    <label class="ord-f-lab">网页平台</label>
+                    <select v-model="orderFilter.sourcePlatform" class="tool-select" @change="reloadOrders">
+                      <option value="">全部平台</option>
+                      <option value="安卓 Chrome">安卓 Chrome</option>
+                      <option value="安卓 微信内置">安卓 微信内置</option>
+                      <option value="安卓 支付宝内置">安卓 支付宝内置</option>
+                      <option value="iOS Safari">iOS Safari</option>
+                      <option value="iOS 微信内置">iOS 微信内置</option>
+                      <option value="iPad Safari">iPad Safari</option>
+                      <option value="Windows Chrome">Windows Chrome</option>
+                      <option value="Windows Edge">Windows Edge</option>
+                      <option value="macOS Safari">macOS Safari</option>
+                      <option value="鸿蒙 Chrome">鸿蒙 Chrome</option>
+                    </select>
+                  </div>
+                  <div class="ord-f-item">
+                    <label class="ord-f-lab">商品</label>
+                    <input v-model="orderFilter.product" placeholder="商品/条码" class="tool-input" @keyup.enter="reloadOrders">
+                  </div>
+                  <div class="ord-f-item">
+                    <label class="ord-f-lab">会员</label>
+                    <input v-model="orderFilter.member" placeholder="会员号/手机号/姓名/卡号" class="tool-input" @keyup.enter="reloadOrders">
+                  </div>
+                  <div class="ord-f-item">
+                    <label class="ord-f-lab">实收金额</label>
+                    <div class="ord-f-amt">
+                      <input v-model="orderFilter.amountMin" placeholder="最小" class="tool-input" @keyup.enter="reloadOrders">
+                      <span class="ord-f-tilde">~</span>
+                      <input v-model="orderFilter.amountMax" placeholder="最大" class="tool-input" @keyup.enter="reloadOrders">
+                    </div>
+                  </div>
+                  <div class="ord-f-item">
+                    <label class="ord-f-lab">流水号</label>
+                    <input v-model="orderFilter.keyword" placeholder="订单号/外部单号" class="tool-input" @keyup.enter="reloadOrders">
+                  </div>
+                </div>
+              </div>
+
+              <!-- 左：流水号列表 / 右：详情 -->
+              <div class="ord-split">
+                <div class="ord-side">
+                  <div class="ord-side-list">
+                    <div v-for="o in orders" :key="o.id" class="ord-row"
+                         :class="{ 'is-on': Number(o.id)===Number(orderSelectedId) }" @click="selectOrder(o)">
+                      <!-- 两行：上排 单号 + 支付状态 + 金额；下排 时间 · 门店 · 付款方式 · 来源（来源钉在最右） -->
+                      <div class="ord-row-t">
+                        <span class="ord-row-no mono">{{ o.orderNo }}</span>
+                        <span class="badge" :class="'st-'+o.status">{{ o.statusText }}</span>
+                        <span class="ord-row-amt">¥{{ money(o.paidAmount||0) }}</span>
+                      </div>
+                      <div class="ord-row-b">
+                        <span class="ord-row-time">{{ fmtShortTime(o.createdAt) }}</span>
+                        <span class="ord-row-store" v-if="o.storeName">{{ o.storeName }}</span>
+                        <span v-if="o.refundedAmount>0" class="ord-row-refund">已退 ¥{{ money(o.refundedAmount) }}</span>
+                        <span class="ord-row-pay">{{ channelName(o.paymentMethod) }}</span>
+                        <span class="ord-row-src" v-if="o.sourceText"
+                              :class="'src-' + String(o.source || 'pos').toLowerCase()">{{ o.sourceText }}</span>
+                      </div>
+                    </div>
+                    <div v-if="!orders.length" class="ord-empty">
+                      所选条件下没有流水，换个日期或放宽条件再查。
+                    </div>
+                  </div>
+                  <div class="ord-page">
+                    <button class="ord-pg" @click="goOrderPage(orderPage-1)" :disabled="orderPage<=1">上一页</button>
+                    <span class="ord-pg-n">{{ orderPage }} / {{ orderPages }}</span>
+                    <button class="ord-pg" @click="goOrderPage(orderPage+1)" :disabled="orderPage>=orderPages">下一页</button>
+                    <!-- 每页条数（1.44.4）：默认 50，选完回到第 1 页重查 -->
+                    <select class="ord-pg-size" v-model.number="orderSize" @change="setOrderSize(orderSize)">
+                      <option :value="20">每页 20 条</option>
+                      <option :value="50">每页 50 条</option>
+                      <option :value="100">每页 100 条</option>
+                    </select>
+                    <span class="ord-pg-total">共 {{ orderTotal }} 条</span>
+                  </div>
+                </div>
+
+                <div class="ord-main">
+                  <div v-if="orderDetailLoading" class="ord-main-empty">正在加载…</div>
+                  <div v-else-if="!orderDetail" class="ord-main-empty">在左侧点一条流水，这里显示单据详情</div>
+                  <div v-else class="ord-main-in">
+                    <div class="ord-d-head">
+                      <div class="ord-d-title">
+                        <span class="mono">{{ orderDetail.orderNo }}</span>
+                        <span class="badge" :class="'st-'+orderDetail.status">{{ orderDetail.statusText }}</span>
+                      </div>
+                      <div class="ord-d-acts">
+                        <button class="btn" @click="refundOrder(orderDetail)"
+                                :disabled="orderDetail.status!==2 || orderDetail.refundedAmount>=orderDetail.paidAmount">退款</button>
+                      </div>
+                    </div>
+
+                    <div class="ord-d-info">
+                      <div class="ord-i"><span>门店</span><b>{{ orderDetail.storeName || '-' }}</b></div>
+                      <div class="ord-i"><span>收银员</span><b>{{ orderDetail.cashierName || '-' }}</b></div>
+                      <div class="ord-i"><span>会员</span><b>{{ orderDetail.memberNo ? (orderDetail.memberNo + ' ' + (orderDetail.memberName||'') + ' ' + (orderDetail.memberPhone||'')) : '非会员' }}</b></div>
+                      <div class="ord-i"><span>下单时间</span><b>{{ fmtTime(orderDetail.createdAt) }}</b></div>
+                      <div class="ord-i"><span>支付时间</span><b>{{ orderDetail.paidAt ? fmtTime(orderDetail.paidAt) : '-' }}</b></div>
+                      <div class="ord-i"><span>付款方式</span><b>{{ channelName(orderDetail.paymentMethod) }}</b></div>
+                      <div class="ord-i"><span>来源</span><b class="ord-src-v">{{ orderDetail.sourceText || '-' }}</b></div>
+                      <!-- 1.54.2：网页收银的手机单来源列只写机型叫法（Web 安卓收款机 / Web 苹果收款机），
+                           具体是哪个浏览器、微信内置还是支付宝内置，在这一行看原文 -->
+                      <div class="ord-i" v-if="orderDetail.sourcePlatform"><span>细分平台</span><b>{{ orderDetail.sourcePlatform }}</b></div>
+                      <div class="ord-i" v-if="orderDetail.externalNo"><span>外部单号</span><b>{{ orderDetail.externalNo }}</b></div>
+                      <div class="ord-i" v-if="orderDetail.remark"><span>备注</span><b>{{ orderDetail.remark }}</b></div>
+                    </div>
+
+                    <!-- 1.44.4：头（单号/退款）与尾（支付明细/合计）固定，只有这块商品明细自己滚，别再整页拖鼠标 -->
+                    <div class="ord-d-scroll">
+                      <div class="ord-d-sub">商品明细</div>
+                      <table class="ord-items">
+                        <thead><tr><th>商品编码</th><th>商品</th><th class="ord-col-bar">条码</th><th class="ta-r">数量</th><th class="ta-r">单价</th><th class="ta-r ord-col-disc">折扣</th><th class="ta-r">金额</th></tr></thead>
+                        <tbody>
+                          <tr v-for="(it,i) in orderDetail.items" :key="i">
+                            <td class="mono ord-td-code">{{ it.productCode || '-' }}</td>
+                            <td>{{ it.productName }}<span v-if="it.gradeName" class="ord-grade">（{{ it.gradeName }}）</span></td>
+                            <td class="mono ord-td-bar ord-col-bar">{{ it.barcode || '-' }}</td>
+                            <td class="ta-r">{{ it.qty }}</td>
+                            <td class="ta-r">¥{{ money(it.unitPrice) }}</td>
+                            <td class="ta-r ord-col-disc">{{ it.discountRate<100 ? (it.discountRate/10).toFixed(1)+' 折' : '-' }}</td>
+                            <td class="ta-r">¥{{ money(it.subtotal) }}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div class="ord-d-bottom">
+                      <div class="ord-d-pay">
+                        <div class="ord-d-sub">支付明细</div>
+                        <div v-for="(p,i) in (orderDetail.payments||[])" :key="i" class="ord-pay-row">
+                          <span>{{ channelName(p.channel) }}</span>
+                          <b>¥{{ money(p.amount) }}</b>
+                        </div>
+                        <div v-if="!(orderDetail.payments||[]).length" class="ord-pay-row muted">无支付记录</div>
+                      </div>
+                      <div class="ord-d-sum">
+                        <div class="ord-s"><span>商品原价</span><b>¥{{ money(orderDetail.originalAmount) }}</b></div>
+                        <div class="ord-s"><span>优惠金额</span><b>-¥{{ money(orderDetail.discountAmount) }}</b></div>
+                        <div class="ord-s" v-if="orderDetail.promotionAmount>0"><span>促销优惠</span><b>-¥{{ money(orderDetail.promotionAmount) }}</b></div>
+                        <div class="ord-s" v-if="orderDetail.couponAmount>0"><span>券抵扣</span><b>-¥{{ money(orderDetail.couponAmount) }}</b></div>
+                        <div class="ord-s" v-if="orderDetail.pointsAmount>0"><span>积分抵扣</span><b>-¥{{ money(orderDetail.pointsAmount) }}</b></div>
+                        <div class="ord-s"><span>应收</span><b>¥{{ money(orderDetail.payableAmount) }}</b></div>
+                        <div class="ord-s"><span>实收</span><b class="ord-strong">¥{{ money((orderDetail.paidAmount||0) + (orderDetail.changeAmount||0)) }}</b></div>
+                        <div class="ord-s" v-if="orderDetail.changeAmount>0"><span>找零</span><b>¥{{ money(orderDetail.changeAmount) }}</b></div>
+                        <div class="ord-s" v-if="orderDetail.refundedAmount>0"><span>已退</span><b>¥{{ money(orderDetail.refundedAmount) }}</b></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>

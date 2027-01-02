@@ -1,0 +1,94 @@
+                    <section v-if="pageTabsOn.shiftList" v-show="page==='shiftList'" class="page wl-wide">
+            <div class="rpt-toolbar">
+              <span class="rpt-label">交班日期</span>
+              <date-pick v-model="shiftStart" v-model:range-end="shiftEnd" range class="tool-input"></date-pick>
+              <select v-model.number="shiftCashierId" class="tool-select">
+                <option :value="0">全部收银员</option>
+                <option v-for="c in shiftCashiers" :key="c.id" :value="c.id">{{ c.name }}</option>
+              </select>
+              <input v-model="shiftKeyword" placeholder="班次号 / 收银员" class="tool-input" @keyup.enter="reloadShift">
+              <button class="btn" @click="reloadShift">查询</button>
+              <span class="rpt-hint">交班在收银台完成，后台只做汇总对账</span>
+            </div>
+            <div class="stat-grid">
+              <div class="stat-card">
+                <div class="stat-icon blue">班</div>
+                <div class="stat-body"><span class="stat-label">交班笔数</span><strong class="stat-value">{{ shiftStat.shiftCount || 0 }}</strong></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon green">¥</div>
+                <div class="stat-body"><span class="stat-label">已交班收款</span><strong class="stat-value">¥{{ money(shiftStat.totalAmount) }}</strong></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon purple">现</div>
+                <div class="stat-body"><span class="stat-label">已交班现金</span><strong class="stat-value">¥{{ money(shiftStat.cashAmount) }}</strong></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon" :class="Math.abs(shiftStat.diff)>0.01?'red':'green'">差</div>
+                <div class="stat-body"><span class="stat-label">现金差异</span><strong class="stat-value">¥{{ money(shiftStat.diff) }}</strong></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>交班记录</h3><span class="rpt-hint">四个指标只统计已完成交班的班次；差异 = 交班点数 −（备用金 + 当班现金实收）；当班现金 = 销售现金净额 + 现金充值 − 现金退款</span></div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>班次号</th><th>收银员</th><th>开班 / 交班</th><th>备用金 / 当班现金</th><th>交班点数</th><th>差异</th><th>单数</th><th>收款合计</th><th>状态</th><th>备注</th></tr></thead>
+                  <tbody>
+                    <tr v-for="s in shiftRows" :key="s.id">
+                      <td class="mono">{{ s.shiftNo }}</td>
+                      <td class="bold">{{ s.cashierName || '-' }}</td>
+                      <td><span class="wl-two">{{ fmtTime(s.openTime) }}</span><span class="wl-two sub">{{ s.closeTime ? fmtTime(s.closeTime) : '未交班' }}</span></td>
+                      <td><span class="wl-two">备用 ¥{{ money(s.openAmount) }}</span><span class="wl-two sub">现金 ¥{{ money(s.cashAmount) }}<template v-if="s.rechargeCash > 0">（含充值 ¥{{ money(s.rechargeCash) }}）</template><template v-if="s.refundCash > 0">（减退款 ¥{{ money(s.refundCash) }}）</template></span></td>
+                      <td>{{ s.closeAmount==null ? '-' : '¥'+money(s.closeAmount) }}</td>
+                      <td :class="s.diff && Math.abs(s.diff)>0.01 ? 'text-danger bold' : ''">{{ s.diff==null ? '-' : '¥'+money(s.diff) }}</td>
+                      <td>{{ s.orderCount }}</td>
+                      <td class="bold">¥{{ money(s.totalAmount) }}</td>
+                      <td><span class="badge" :class="s.status===2?'st-2':'st-1'">{{ shiftStatusText(s.status) }}</span></td>
+                      <td class="ellipsis">{{ s.remark || '-' }}</td>
+                    </tr>
+                    <tr v-if="!shiftRows.length"><td colspan="10" class="empty">这个区间还没有交班记录（收银台关班后自动汇总到这里）</td></tr>
+                  </tbody>
+                  <tfoot v-if="shiftRows.length">
+                    <tr class="sum-row">
+                      <td colspan="3">本页合计 {{ shiftRows.length }} 个班次</td>
+                      <td>备用 ¥{{ money(shiftRows.reduce((s,r)=>s+Number(r.openAmount||0),0)) }} / 现金 ¥{{ money(shiftRows.reduce((s,r)=>s+Number(r.cashAmount||0),0)) }}</td>
+                      <td>{{ money(shiftRows.reduce((s,r)=>s+Number(r.closeAmount||0),0)) }}</td>
+                      <td>¥{{ money(shiftRows.reduce((s,r)=>s+Number(r.diff||0),0)) }}</td>
+                      <td>{{ shiftRows.reduce((s,r)=>s+Number(r.orderCount||0),0) }}</td>
+                      <td>¥{{ money(shiftRows.reduce((s,r)=>s+Number(r.totalAmount||0),0)) }}</td>
+                      <td></td><td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>按收银员对账</h3><span class="rpt-hint">从销售单倒推，不依赖是否交班；「未归班」表示这些单没挂到班次上</span></div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>日期</th><th>收银员</th><th>单数</th><th>收款合计</th><th>其中现金</th><th>退款</th><th>未归班单数</th></tr></thead>
+                  <tbody>
+                    <tr v-for="(c,i) in shiftByCashier" :key="i">
+                      <td>{{ c.date }}</td><td class="bold">{{ c.cashierName || '-' }}</td>
+                      <td>{{ c.orderCount }}</td>
+                      <td class="bold">¥{{ money(c.paidAmount) }}</td>
+                      <td>¥{{ money(c.cashAmount) }}</td>
+                      <td>¥{{ money(c.refundedAmount) }}</td>
+                      <td>{{ c.noShiftCount ? c.noShiftCount : '-' }}</td>
+                    </tr>
+                    <tr v-if="!shiftByCashier.length"><td colspan="7" class="empty">这个区间没有销售单</td></tr>
+                  </tbody>
+                  <tfoot v-if="shiftByCashier.length">
+                    <tr class="sum-row">
+                      <td colspan="2">合计 {{ shiftByCashier.length }} 人</td>
+                      <td>{{ shiftByCashier.reduce((s,c)=>s+Number(c.orderCount||0),0) }}</td>
+                      <td>¥{{ money(shiftByCashier.reduce((s,c)=>s+Number(c.paidAmount||0),0)) }}</td>
+                      <td>¥{{ money(shiftByCashier.reduce((s,c)=>s+Number(c.cashAmount||0),0)) }}</td>
+                      <td>¥{{ money(shiftByCashier.reduce((s,c)=>s+Number(c.refundedAmount||0),0)) }}</td>
+                      <td>{{ shiftByCashier.reduce((s,c)=>s+Number(c.noShiftCount||0),0) }}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          </section>

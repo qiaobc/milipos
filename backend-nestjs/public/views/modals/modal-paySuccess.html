@@ -1,0 +1,15 @@
+      <!-- 收款成功弹窗：关掉就回商品区并把焦点送回扫码框（1.51.2），
+           点遮罩和点「完成」都走同一个关闭函数，避免两条路行为不一致 -->
+      <div v-if="paySuccess" class="modal-mask ws-page" @click.self="closePosSuccess">
+        <div class="modal small success-modal">
+          <div class="success-icon">✓</div>
+          <h3>收款成功</h3>
+          <p class="success-amount">¥{{ money(paySuccess.payableAmount) }}</p>
+          <p>订单号：{{ paySuccess.orderNo }}</p>
+          <p>支付方式：{{ channelName(paySuccess.paymentMethod) }}</p>
+          <div class="success-acts">
+            <button class="btn" @click="printPosTicket()">打印小票</button>
+            <button class="btn primary" @click="closePosSuccess">完成</button>
+          </div>
+        </div>
+      </div>

@@ -1,0 +1,49 @@
+                    <section v-if="pageTabsOn.wholesaleReturns" v-show="page==='wholesaleReturns'" class="page wl-wide">
+            <div class="panel">
+              <div class="panel-head"><h3>批发退货</h3>
+                <div class="head-tools">
+                  <input v-model="wlReturnKeyword" placeholder="退货单号 / 原单号 / 客户" class="tool-input" @keyup.enter="reloadWlReturns">
+                  <button class="btn" @click="reloadWlReturns">查询</button>
+                  <button class="btn primary" @click="showWlReturnModal">+ 新增退货单</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>退货单号</th><th>引用原单</th><th>客户</th><th>退货金额</th><th>状态</th><th>建单时间</th><th>备注</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="r in wlReturns" :key="r.id">
+                      <td class="mono">{{ r.returnNo }}</td>
+                      <td class="mono">{{ r.relatedNo || '-' }}</td>
+                      <td class="bold">{{ r.customerName }}</td>
+                      <td class="bold">¥{{ money(r.totalAmount) }}</td>
+                      <td><span class="badge" :class="r.status===2?'st-2':(r.status===9?'st-4':'st-1')">{{ wlReturnStatusText(r.status) }}</span></td>
+                      <td class="time">{{ fmtTime(r.createdAt) }}</td>
+                      <td class="ellipsis">{{ r.remark || '-' }}</td>
+                      <td class="nowrap">
+                        <button v-if="r.status===1" class="link-btn" @click="confirmWlReturn(r)">确认入库</button>
+                        <button v-if="r.status===1" class="link-btn danger" @click="cancelWlReturn(r)">作废</button>
+                        <span v-if="r.status!==1" class="muted">-</span>
+                      </td>
+                    </tr>
+                    <tr v-if="!wlReturns.length && reqBusy('/wholesale/returns')"><td colspan="8" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!wlReturns.length"><td colspan="8" class="empty">暂无退货单</td></tr>
+                  </tbody>
+                  <!-- 表尾合计行（1.54.0）：本页退货金额合计 -->
+                  <tfoot v-if="wlReturns.length">
+                    <tr class="sum-row">
+                      <td>本页合计</td>
+                      <td>{{ wlReturns.length }} 张</td>
+                      <td></td>
+                      <td>¥{{ money(wlReturns.reduce((s,r)=>s+Number(r.totalAmount||0),0)) }}</td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <Pager :busy="reqBusy('/wholesale/returns')" :page="wlReturnPage" :size="wlReturnSize" :total="wlReturnTotal"
+                     @update:page="v=>{wlReturnPage=v;loadWlReturns()}" @update:size="v=>{wlReturnSize=v;wlReturnPage=1;loadWlReturns()}"/>
+            </div>
+          </section>

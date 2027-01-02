@@ -1,0 +1,53 @@
+          <section v-if="pageTabsOn.holidays" v-show="page==='holidays'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>节日备货档案</h3>
+                <div class="head-tools">
+                  <select v-model.number="holYear" @change="loadHolidays" style="width:110px">
+                    <option :value="2026">2026</option>
+                    <option :value="2027">2027</option>
+                    <option :value="2028">2028</option>
+                    <option :value="0">全部</option>
+                  </select>
+                  <button class="btn" @click="loadHolidays">刷新</button>
+                  <button class="btn primary" @click="showHolModal(null)">+ 新增节日</button>
+                </div>
+              </div>
+              <div class="biz-tip">
+                门店要货不再看库存上下限，一切按最近销量算。节日在这里维护：到了「备货开始日」门店要货页就会弹提醒，建议量自动乘系数；
+                档期结束后系统拿实际销量跟当时建议量对一遍，偏差超 15% 就把系数改过来，越用越准。
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table hol-tbl">
+                  <thead><tr>
+                    <th>节日</th><th>档期</th><th>备货开始</th><th class="num">档期天数</th>
+                    <th class="num">提前天数</th><th class="num">系数</th><th>提醒</th><th>状态</th><th>备注</th><th>操作</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="h in holList" :key="h.id">
+                      <td class="hol-name">{{ h.name }}</td>
+                      <td class="mono">{{ h.startDate }} ~ {{ h.endDate }}</td>
+                      <td class="mono">{{ h.prepStartDate }}</td>
+                      <td class="num">{{ h.durationDays }}</td>
+                      <td class="num">{{ h.leadDays }}</td>
+                      <td class="num">×{{ h.factor }}</td>
+                      <td>
+                        <span class="badge" :class="h.remindOn ? 'st-1' : 'st-3'">{{ h.remindOn ? '开' : '关' }}</span>
+                      </td>
+                      <td>
+                        <span class="hol-phase" :class="'p-' + h.phase">
+                          {{ h.phase === 'before' ? ('备货期 · 还有' + h.daysLeft + '天') : (h.phase === 'during' ? '档期中' : '已结束') }}
+                        </span>
+                        <span v-if="!h.enabled" class="muted">（已停用）</span>
+                      </td>
+                      <td class="ellipsis" :title="h.note">{{ h.note || '-' }}</td>
+                      <td class="nowrap">
+                        <button class="link-btn" @click="showHolModal(h)">编辑</button>
+                        <button class="link-btn danger" @click="delHol(h)">删除</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!holList.length"><td colspan="10" class="empty">这一年还没有节日，点右上角「+ 新增节日」</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>

@@ -1,0 +1,50 @@
+          <section v-if="pageTabsOn.memberCategories" v-show="page==='memberCategories'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>会员类别</h3>
+                <div class="head-tools">
+                  <input v-model="mcKeyword" placeholder="类别名称/编码" class="tool-input" @keyup.enter="loadMemberCategories">
+                  <button class="btn" @click="loadMemberCategories">查询</button>
+                  <button class="btn primary" @click="showMcModal()">+ 新增类别</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table mc-table">
+                  <thead><tr>
+                    <th>类别编码</th><th>类别名称</th><th class="c">会员类型</th><th class="c">优惠方式</th>
+                    <th class="c">会员日</th>
+                    <th class="c">适用范围</th><th class="c">累计积分</th><th class="c">支持储值</th>
+                    <th>卡类型</th><th class="c">会员数</th><th class="c">状态</th><th>备注</th><th>操作</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="c in mcRows" :key="c.id">
+                      <td class="mono">{{ c.code }}</td>
+                      <td class="bold">{{ c.name }}</td>
+                      <td class="c">{{ mcMemberTypeName(c.memberType) }}</td>
+                      <td class="c"><span class="mc-yes" :class="{off: !c.allowDiscount}">{{ mcDiscountText(c) }}</span></td>
+                      <td class="c">
+                        <span v-if="c.memberDayEnabled" class="mc-day-tag" :class="{today: c.memberDayToday && c.memberDayToday.active}">{{ mcDaySummary(c) }}</span>
+                        <span v-else class="muted">—</span>
+                      </td>
+                      <td class="c">{{ !c.allowDiscount ? '—' : (c.scopeType === 2 ? '指定 ' + c.scopeStoreIds.length + ' 家' : '所有机构') }}</td>
+                      <td class="c"><span class="mc-yes" :class="{off: !c.allowPoints}">{{ c.allowPoints ? '是' : '否' }}</span></td>
+                      <td class="c"><span class="mc-yes" :class="{off: !c.allowStoredValue}">{{ c.allowStoredValue ? '是' : '否' }}</span></td>
+                      <td><span v-for="k in c.cardTypes" :key="k" class="mc-card-tag">{{ mcCardName(k) }}</span><span v-if="!c.cardTypes.length" class="muted">—</span></td>
+                      <td class="c">{{ c.memberCount }}</td>
+                      <td class="c"><span class="badge" :class="c.status===1?'st-2':'st-4'">{{ c.status===1?'启用':'停用' }}</span></td>
+                      <td class="mc-remark">{{ c.remark || '—' }}</td>
+                      <td class="nowrap">
+                        <button class="link-btn" @click="showMcModal(c)">修改</button>
+                        <button class="link-btn" @click="toggleMcStatus(c)">{{ c.status===1 ? '停用' : '启用' }}</button>
+                        <button class="link-btn danger" @click="removeMemberCategory(c)">删除</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!mcRows.length && reqBusy('/member-categories')"><td colspan="13" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!mcRows.length"><td colspan="13" class="empty">暂无会员类别，点右上角「新增类别」建一个</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="panel-foot">
+                <span class="foot-hint">一个类别就是一套会员权益：优惠方式决定收银时自动用会员价（一/二/三档）还是整单打折，使用范围限定哪些门店生效。</span>
+              </div>
+            </div>
+          </section>

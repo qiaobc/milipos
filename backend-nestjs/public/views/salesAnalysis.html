@@ -1,0 +1,77 @@
+          <section v-if="pageTabsOn.salesAnalysis" v-show="page==='salesAnalysis'" class="page">
+            <div class="rpt-toolbar">
+              <span class="rpt-label">统计区间</span>
+              <date-pick v-model="reportRange.from" v-model:range-end="reportRange.to" range class="tool-input"></date-pick>
+              <select v-model="analysisBy" class="tool-select">
+                <option value="product">按商品</option>
+                <option value="category">按类别</option>
+                <option value="hour">按时段</option>
+              </select>
+              <select v-model.number="analysisLimit" class="tool-select" v-if="analysisBy!=='hour'">
+                <option :value="10">前 10</option>
+                <option :value="20">前 20</option>
+                <option :value="50">前 50</option>
+              </select>
+              <button class="btn" @click="loadSalesAnalysis">查询</button>
+            </div>
+            <div class="stat-grid two">
+              <div class="stat-card">
+                <div class="stat-icon green">¥</div>
+                <div class="stat-body"><span class="stat-label">销售金额</span><strong class="stat-value">¥{{ money(analysis.totalAmount) }}</strong></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon blue">↑</div>
+                <div class="stat-body"><span class="stat-label">毛利合计</span><strong class="stat-value">¥{{ money(analysis.totalProfit) }}</strong></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <h3>{{ analysisBy==='hour' ? '分时段销售' : (analysisBy==='category' ? '类别销售排行' : '商品销售排行') }}</h3>
+                <span class="rpt-hint">{{ analysis.from }} 至 {{ analysis.to }}</span>
+              </div>
+              <div class="panel-body no-pad rpt-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>#</th><th>{{ analysisBy==='category' ? '类别' : (analysisBy==='hour' ? '时段' : '商品') }}</th>
+                      <th>{{ analysisBy==='hour' ? '单数' : '销量' }}</th><th>金额</th>
+                      <th v-if="analysisBy!=='hour'">促销让利</th><th v-if="analysisBy!=='hour'">毛利</th>
+                      <th v-if="analysisBy!=='hour'">毛利率</th><th class="rpt-bar-col">占比</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(r,i) in analysis.rows" :key="r.name">
+                      <td>{{ i+1 }}</td>
+                      <td class="ellipsis" :title="r.name">{{ r.name }}</td>
+                      <td>{{ analysisBy==='hour' ? r.orderCount : r.qty }}</td>
+                      <td>¥{{ money(r.amount) }}</td>
+                      <td v-if="analysisBy!=='hour'">¥{{ money(r.promo) }}</td>
+                      <td v-if="analysisBy!=='hour'">¥{{ money(r.profit) }}</td>
+                      <td v-if="analysisBy!=='hour'">{{ r.margin }}%</td>
+                      <td class="rpt-bar-col">
+                        <div class="ratio-track"><div class="ratio-fill" :style="{width: analysisWidth(r.amount)}"></div></div>
+                      </td>
+                    </tr>
+                    <tr v-if="!analysis.rows.length"><td :colspan="analysisBy==='hour'?4:8" class="empty">该区间没有销售数据</td></tr>
+                  </tbody>
+                  <tfoot v-if="analysis.rows.length && analysisBy!=='hour'">
+                    <tr class="sum-row">
+                      <td colspan="2">本页合计 {{ analysis.rows.length }} 行</td>
+                      <td>{{ analysis.rows.reduce((s,r)=>s+Number(r.qty||0),0) }}</td>
+                      <td>¥{{ money(analysis.rows.reduce((s,r)=>s+Number(r.amount||0),0)) }}</td>
+                      <td>¥{{ money(analysis.rows.reduce((s,r)=>s+Number(r.promo||0),0)) }}</td>
+                      <td>¥{{ money(analysis.rows.reduce((s,r)=>s+Number(r.profit||0),0)) }}</td>
+                      <td></td><td></td>
+                    </tr>
+                  </tfoot>
+                  <tfoot v-if="analysis.rows.length && analysisBy==='hour'">
+                    <tr class="sum-row">
+                      <td colspan="2">本页合计 {{ analysis.rows.length }} 个时段</td>
+                      <td>{{ analysis.rows.reduce((s,r)=>s+Number(r.orderCount||0),0) }}</td>
+                      <td>¥{{ money(analysis.rows.reduce((s,r)=>s+Number(r.amount||0),0)) }}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          </section>

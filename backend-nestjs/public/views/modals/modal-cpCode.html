@@ -1,0 +1,89 @@
+      <div v-if="cpCodeModal" class="modal-mask ws-page" @click.self="cpCodeModal=false">
+        <div class="modal modal-wide cp-code-modal">
+          <div class="modal-head">
+            <h3>券号 · {{ cpCodeTarget ? cpCodeTarget.name : '' }}</h3>
+            <button class="modal-close" @click="cpCodeModal=false">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="cp-code-form">
+              <div class="cp-rule-item">
+                <label>生成数量</label>
+                <input v-model.number="cpCodeForm.count" type="number" min="1" max="2000">
+              </div>
+              <div class="cp-rule-item">
+                <label>券号位数</label>
+                <input v-model.number="cpCodeForm.codeLen" type="number" min="8" max="12">
+              </div>
+              <div class="cp-rule-item">
+                <label>核销密码</label>
+                <select v-model.number="cpCodeForm.needPassword" class="cp-select">
+                  <option :value="1">需要</option>
+                  <option :value="0">不需要</option>
+                </select>
+              </div>
+              <div class="cp-rule-item" v-if="Number(cpCodeForm.needPassword) === 1">
+                <label>密码位数</label>
+                <input v-model.number="cpCodeForm.passwordLen" type="number" min="3" max="8">
+              </div>
+              <div class="cp-rule-item cp-rule-btn">
+                <button class="btn primary" @click="genCouponCodes" :disabled="cpCodeBusy">{{ cpCodeBusy ? '生成中…' : '生成券号' }}</button>
+              </div>
+            </div>
+            <div class="mc-label-hint">券号是纯数字（8~12 位，默认 10 位）：纸质券要人工念、人工敲，带字母必然错位。券面会印 Code128 条码，有扫码枪直接扫；没扫码枪就照着数字输。</div>
+            <div class="cp-code-stat">
+              <span>共 <b>{{ cpCodeStat.total }}</b> 张</span>
+              <span>未核销 <b>{{ cpCodeStat.unused }}</b></span>
+              <span>已核销 <b>{{ cpCodeStat.used }}</b></span>
+              <span>已作废 <b>{{ cpCodeStat.voided }}</b></span>
+              <span>已过期 <b>{{ cpCodeStat.expired }}</b></span>
+              <span class="cp-code-ops">
+                <select v-model="cpCodeQuery.status" class="cp-select" @change="loadCouponCodes(1)">
+                  <option value="">全部状态</option>
+                  <option value="1">未核销</option>
+                  <option value="2">已核销</option>
+                  <option value="3">已作废</option>
+                  <option value="4">已过期</option>
+                </select>
+                <select v-model="cpCodeQuery.batchNo" class="cp-select" @change="loadCouponCodes(1)">
+                  <option value="">全部批次</option>
+                  <option v-for="b in cpCodeBatches" :key="b.batch_no" :value="b.batch_no">{{ b.batch_no }}（{{ b.n }} 张）</option>
+                </select>
+                <input v-model="cpCodeQuery.keyword" class="tool-input" placeholder="券号/订单号" @keyup.enter="loadCouponCodes(1)">
+                <button class="btn" @click="loadCouponCodes(1)">查询</button>
+                <button class="btn" @click="printCouponCodes('batch')" :disabled="!cpCodeStat.total">打印本批</button>
+                <button class="btn" @click="printCouponCodes('unused')" :disabled="!cpCodeStat.unused">打印未核销</button>
+              </span>
+            </div>
+            <table class="data-table cp-code-table">
+              <thead><tr>
+                <th>券号</th><th>密码</th><th class="c">状态</th>
+                <th>有效期至</th><th>核销订单</th><th>核销时间</th><th class="c">操作</th>
+              </tr></thead>
+              <tbody>
+                <tr v-for="k in cpCodeRows" :key="k.id">
+                  <td class="mono bold">{{ k.code }}</td>
+                  <td class="mono">{{ k.password || '—' }}</td>
+                  <td class="c"><span class="badge" :class="'st-' + cpCodeStatusClass(k.status)">{{ cpCodeStatusName(k.status) }}</span></td>
+                  <td>{{ k.expireAt || '—' }}</td>
+                  <td class="mono small">{{ k.orderNo || '—' }}</td>
+                  <td class="small" :title="k.usedAt">{{ k.usedAt ? k.usedAt.slice(5, 16) : '—' }}</td>
+                  <td class="nowrap">
+                    <button class="link-btn danger" v-if="Number(k.status) === 1" @click="voidCouponCode(k)">作废</button>
+                    <span v-else class="form-hint">—</span>
+                  </td>
+                </tr>
+                <tr v-if="!cpCodeRows.length"><td colspan="7" class="empty">还没有券号，先在右上角设置数量和密码后点「生成券号」</td></tr>
+              </tbody>
+            </table>
+            <div class="pager" v-if="cpCodeTotal > cpCodeQuery.size">
+              <button class="btn" :disabled="cpCodeQuery.page <= 1" @click="loadCouponCodes(cpCodeQuery.page - 1)">上一页</button>
+              <span class="pager-info">{{ cpCodeQuery.page }} / {{ Math.ceil(cpCodeTotal / cpCodeQuery.size) }}</span>
+              <button class="btn" :disabled="cpCodeQuery.page * cpCodeQuery.size >= cpCodeTotal" @click="loadCouponCodes(cpCodeQuery.page + 1)">下一页</button>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <span class="foot-hint left">券面打印按 A4 每页 8 张排版（2 列 × 4 行），含券号、Code128 条码、核销密码、有效期，可直接送印刷/裁剪。</span>
+            <button class="btn" @click="cpCodeModal=false">关闭</button>
+          </div>
+        </div>
+      </div>

@@ -1,0 +1,33 @@
+      <!--
+        改配送价弹窗（1.34.5）
+        口径：直营内部配送默认按成本价结算，需要在「待发货」状态按内部结算价走时，在这里逐行改配送价。
+        成本价只显示不可改——它决定库存成本与总部毛利，任何界面都不允许改。
+        发货之后（在途/已收货）不能改，按钮在列表里已经隐藏，后端也会再拦一次。
+      -->
+      <div v-if="distPriceModal" class="modal-mask ws-page" @click.self="distPriceModal=false">
+        <div class="modal modal-wide">
+          <div class="modal-head"><h3>配送价 · {{ distPrice.no }}</h3><button class="modal-close" @click="distPriceModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-hint">配送价默认等于成本价（直营内部不加价）。要按内部结算价走就改这一列，改完单据金额会按「配送价 × 发货数量」重算，并在单据备注里留一行谁在什么时候改的。</div>
+
+            <table class="data-table">
+              <thead><tr><th>商品</th><th>发货数量</th><th>成本价</th><th style="width:140px">配送价</th><th>行金额</th></tr></thead>
+              <tbody>
+                <tr v-for="it in distPrice.items" :key="it.id">
+                  <td>{{ it.productName }}</td>
+                  <td>{{ it.sendQty }}</td>
+                  <td class="muted">¥{{ money(it.costPrice) }}</td>
+                  <td><input v-model.number="it.price" type="number" min="0" step="0.01"></td>
+                  <td class="mono">¥{{ money((Number(it.price) || 0) * (Number(it.sendQty) || 0)) }}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="form-hint" style="margin-top:8px">
+              调整后单据金额 <b class="text-red">¥{{ money(distPriceTotal) }}</b>
+              <span class="muted">（原 ¥{{ money(distPrice.oldTotal) }}）</span>
+            </div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="distPriceModal=false">取消</button><button class="btn primary" @click="saveDistPrice">保存</button></div>
+        </div>
+      </div>

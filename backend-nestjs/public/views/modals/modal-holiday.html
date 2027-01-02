@@ -1,0 +1,39 @@
+      <div v-if="holModal" class="modal-mask ws-page" @click.self="holModal=false">
+        <div class="modal modal-wide">
+          <div class="modal-head"><h3>{{ holForm.id ? '编辑节日' : '新增节日' }}</h3><button class="modal-close" @click="holModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-grid">
+              <div class="form-group"><label>节日名称 *</label>
+                <input v-model="holForm.name" placeholder="如：中秋 / 店庆 / 春节" maxlength="20">
+              </div>
+              <div class="form-group"><label>提前备货天数</label>
+                <input type="number" min="0" max="120" v-model.number="holForm.leadDays">
+                <div class="muted" style="font-size:12px;margin-top:4px">从档期开始日往前推这么多天开始提醒要货</div>
+              </div>
+              <!-- 档期起止合成一个双联日历，避免两个单日控件各选一遍 -->
+              <div class="form-group"><label>档期起止 *</label><date-pick v-model="holForm.startDate" v-model:range-end="holForm.endDate" range></date-pick></div>
+              <div class="form-group"><label>备货系数</label>
+                <input type="number" min="0.5" max="9.99" step="0.05" v-model.number="holForm.factor">
+                <div class="muted" style="font-size:12px;margin-top:4px">建议量 = 日均销量 × 覆盖天数 × 系数，1.3 表示加三成</div>
+              </div>
+              <div class="form-group"><label>备注</label>
+                <input v-model="holForm.note" placeholder="如：礼盒、酒水加量" maxlength="200">
+              </div>
+              <div class="form-group"><label>要货页提醒</label>
+                <label class="chk"><input type="checkbox" v-model="holForm.remindOn"> 到备货期弹提醒</label>
+              </div>
+              <div class="form-group"><label>启用</label>
+                <label class="chk"><input type="checkbox" v-model="holForm.enabled"> 参与建议量放大</label>
+              </div>
+            </div>
+            <div class="biz-tip">
+              档期结束后 3 天，系统会拿这段时间的实际净销量跟备货期的建议量对账：偏差在 15% 以内不动系数；
+              超过就把系数按比例改过来（比如建议 100 实卖 130，系数 1.3 会调到 1.69），下次同个节日更准。
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="holModal=false">取消</button>
+            <button class="btn primary" @click="saveHol">保存</button>
+          </div>
+        </div>
+      </div>

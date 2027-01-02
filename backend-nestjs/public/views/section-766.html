@@ -1,0 +1,24 @@
+              <section class="pc-sec">
+                <div class="pc-sec-title">其他工具</div>
+                <div class="pc-tools">
+                  <button class="pc-tool" @click="printTestReceipt"><b>打印测试小票</b><span>验证小票打印机与纸宽</span></button>
+                  <button class="pc-tool" @click="closeProfile(); posCalModal = true"><b>小票打印校准</b><span>字太小 / 打得偏右时在这里调</span></button>
+                  <button class="pc-tool" @click="clearLocalCache"><b>清理本地缓存</b><span>清页面缓存，保留登录状态</span></button>
+                  <button class="pc-tool" :class="{ on: sysInfoOpen }" @click="toggleSysInfo"><b>系统信息</b><span>版本、接口地址、运行环境</span></button>
+                  <!-- 1.36.6：解压工具缺包也留位（按钮置灰 + 说明），不整块消失 -->
+                  <a v-if="zipToolPkg" class="pc-tool" :href="zipToolPkg.url" :download="zipToolPkg.fileName" title="电脑没有解压软件时先装这个，装好后右键 zip 包解压到当前文件夹"><b>360压缩</b><span>解压工具 · {{ zipToolPkg.sizeText }}</span></a>
+                  <button v-else class="pc-tool" disabled title="管理员把 360zip_setup.exe 放到 server/public/download 后这里就能点"><b>360压缩</b><span>暂未放置安装包</span></button>
+                </div>
+                <div class="pc-sysinfo" v-if="sysInfoOpen">
+                  <div class="pc-si-row"><span>系统名称</span><b>{{ sysInfo.name || '-' }}</b></div>
+                  <div class="pc-si-row"><span>系统版本</span><b>v{{ sysInfo.version || '-' }}<em class="mono" v-if="sysInfo.build"> ({{ sysInfo.build }})</em></b></div>
+                  <div class="pc-si-row"><span>接口地址</span><b class="mono">{{ sysInfo.api }}</b></div>
+                  <div class="pc-si-row"><span>服务运行时长</span><b>{{ fmtUptime(sysInfo.uptimeSeconds) }}</b></div>
+                  <!-- 1.44.14：服务进程运行时长之外，再把机器的开机运行时长和开机时间点摆出来，方便看机器多久没重启 -->
+                  <div class="pc-si-row"><span>服务器运行时长</span><b>{{ fmtUptime(sysInfo.serverUptimeSeconds) }}</b></div>
+                  <div class="pc-si-row"><span>服务器开机时间</span><b class="mono">{{ sysInfo.serverBootTime || '-' }}</b></div>
+                  <div class="pc-si-row"><span>服务时间</span><b class="mono">{{ sysInfo.serverTime || '-' }}</b></div>
+                  <div class="pc-si-row"><span>所属门店</span><b>{{ userInfo.storeName || '总部（全部门店）' }}</b></div>
+                  <div class="pc-si-row"><span>浏览器</span><b class="pc-si-ua">{{ sysInfo.browser || '-' }}</b></div>
+                </div>
+              </section>

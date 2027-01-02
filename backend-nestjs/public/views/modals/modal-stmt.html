@@ -1,0 +1,60 @@
+      <div v-if="stmtModal" class="modal-mask ws-page" @click.self="stmtModal=false">
+        <div class="modal modal-wide">
+          <div class="modal-head"><h3>生成{{ stmtDraft.partyType===1 ? '供应商' : '门店' }}结算单</h3><button class="modal-close" @click="stmtModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-grid">
+              <div class="form-group"><label>门店 *</label>
+                <select v-model.number="stmtDraft.storeId" @change="stmtOnStoreChange">
+                  <option :value="null">请选择门店</option>
+                  <option v-for="s in stmtStoreOptions()" :key="'sts'+s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                </select>
+              </div>
+              <div class="form-group"><label>{{ stmtDraft.partyType===1 ? '供应商' : '往来门店' }} *</label>
+                <select v-model.number="stmtDraft.partyId" @change="stmtDraft.preview=null">
+                  <option :value="null">请选择</option>
+                  <option v-for="p in stmtPartyOptions()" :key="p.id" :value="p.id">{{ p.name }}</option>
+                </select>
+              </div>
+              <!-- 结算期间合成一个双联日历，起止一次选完 -->
+              <div class="form-group"><label>结算期间</label><date-pick v-model="stmtDraft.periodStart" v-model:range-end="stmtDraft.periodEnd" range default-today ></date-pick></div>
+              <div class="form-group"><label>扣款金额</label><input v-model.number="stmtDraft.deductAmount" type="number" min="0" step="0.01" @input="stmtDeductEdited"></div>
+            </div>
+            <div class="form-hint">只汇总该门店、该期间内尚未被结算单覆盖的往来流水。试算后勾上这次要结的单据（可全选），没勾的下次还能继续结算，已结算过的不会重复计算。</div>
+            <div style="margin:12px 0"><button class="btn" @click="previewStatement">试算</button></div>
+            <div v-if="stmtDraft.preview">
+              <div class="form-section-title">试算结果　<span class="muted" style="font-weight:400">已勾 {{ stmtPickInfo.count }} / {{ stmtDraft.preview.items.length }} 笔</span></div>
+              <div class="form-grid">
+                <div class="form-group"><label>已勾应付合计</label><input :value="'¥' + money(stmtPickInfo.total)" disabled></div>
+                <div class="form-group"><label>扣款</label><input :value="'¥' + money(stmtDraft.preview.deductAmount)" disabled></div>
+                <div class="form-group"><label>本次实结金额</label><input :value="'¥' + money(stmtPickInfo.settle)" disabled></div>
+                <div class="form-group"><label>未勾选（留下次）</label><input :value="(stmtDraft.preview.items.length - stmtPickInfo.count) + ' 笔'" disabled></div>
+              </div>
+              <table class="data-table">
+                <thead><tr>
+                  <th style="width:46px;text-align:center">
+                    <input type="checkbox" :checked="stmtAllPicked" @change="stmtToggleAll($event.target.checked)">
+                  </th>
+                  <th>业务日期</th><th>关联单号</th><th style="text-align:right">金额</th><th>说明</th>
+                </tr></thead>
+                <tbody>
+                  <tr v-for="(i,idx) in stmtDraft.preview.items" :key="idx">
+                    <td style="text-align:center"><input type="checkbox" :value="i.id" v-model="stmtDraft.picked"></td>
+                    <td class="mono">{{ i.bizDate }}</td><td class="mono">{{ i.relatedNo }}</td>
+                    <td :class="i.amount>=0?'text-red':'text-green'" style="text-align:right">{{ money(i.amount) }}</td>
+                    <td>{{ i.remark }}</td>
+                  </tr>
+                  <tr v-if="!stmtDraft.preview.items.length"><td colspan="5" class="empty">没有可结算的流水</td></tr>
+                </tbody>
+                <tfoot v-if="stmtDraft.preview.items.length"><tr>
+                  <td colspan="3" class="bold">合计（已勾 {{ stmtPickInfo.count }} 笔）</td>
+                  <td class="bold" style="text-align:right">¥{{ money(stmtPickInfo.total) }}</td>
+                  <td></td>
+                </tr></tfoot>
+              </table>
+            </div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="stmtModal=false">取消</button>
+            <button class="btn primary" :disabled="!stmtDraft.preview || !stmtPickInfo.count" @click="submitStatement">确认生成</button>
+          </div>
+        </div>
+      </div>

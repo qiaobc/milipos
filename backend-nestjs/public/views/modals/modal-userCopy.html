@@ -1,0 +1,19 @@
+      <div v-if="userCopyModal" class="modal-mask ws-page confirm-mask" @click.self="userCopyModal=false">
+        <div class="modal confirm-dialog">
+          <div class="modal-head"><h3>权限复制</h3><button class="modal-close" @click="userCopyModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-group">
+              <label>从哪个用户复制</label>
+              <select v-model.number="userCopySourceId" class="setting-input" style="width:100%">
+                <option :value="0">请选择用户</option>
+                <option v-for="u in userOptionUsers" :key="u.id" :value="u.id">{{ u.realName || u.username }}（{{ u.userCode }}）</option>
+              </select>
+            </div>
+            <div class="form-hint">复制的范围：角色、人员类型、屏蔽价格、数据权限、收银员权限、三条价格控制比例。账号与密码不变。</div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="userCopyModal=false">取消</button>
+            <button class="btn primary" @click="applyUserCopy">复制到表单</button>
+          </div>
+        </div>
+      </div>

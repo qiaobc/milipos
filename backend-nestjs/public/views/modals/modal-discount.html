@@ -1,0 +1,14 @@
+      <div v-if="discountModal" class="modal-mask ws-page" @click.self="discountModal=false">
+        <div class="modal small">
+          <div class="modal-head"><h3>整单优惠</h3><button class="modal-close" @click="discountModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-group"><label>折扣率（88 表示 8.8 折，100 表示不打折）</label>
+              <input v-model.number="discountForm.rate" type="number" min="1" max="100" step="1" class="setting-input"></div>
+            <div class="form-hint">当前角色限制：{{ limitText }}</div>
+            <div class="form-group"><label>抹零金额（元）</label>
+              <input v-model.number="discountForm.rounding" type="number" min="0" step="0.01" class="setting-input"></div>
+            <div class="form-hint">抹零需要「抹零」权限；商品小计 ¥{{ money(cartSubtotal) }}</div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="discountModal=false">取消</button><button class="btn primary" @click="submitDiscount">应用</button></div>
+        </div>
+      </div>

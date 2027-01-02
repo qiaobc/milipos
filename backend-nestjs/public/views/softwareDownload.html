@@ -1,0 +1,60 @@
+                    <section v-if="pageTabsOn.softwareDownload" v-show="page==='softwareDownload'" class="page">
+            <div class="panel">
+              <div class="panel-head">
+                <h3>常用软件下载</h3>
+                <div class="head-tools">
+                  <span class="head-hint">服务器地址 <b class="mono">{{ swServerAddr }}</b></span>
+                  <button class="btn" :disabled="swLoading" @click="loadSoftwareCenter">{{ swLoading ? '读取中…' : '刷新列表' }}</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <p class="sw-tip">手机、平板、电脑都从这里下安装包。安装时「服务器地址」填 <b class="mono">{{ swServerAddr }}</b>；管理员把新版本丢进服务器 public/download 目录，这里会自动显示最新的包和版本号。</p>
+                <!-- 1.44.4：按「销售端 / 系统工具 / 外部工具」分组显示，空组不出现；组内缺包仍按「待上传」占位 -->
+                <div class="sw-groups" v-if="swList.length">
+                  <div class="sw-group" v-for="g in swGroups" :key="g.key">
+                    <div class="sw-group-h">
+                      <b class="sw-group-name">{{ g.name }}</b>
+                      <span class="sw-group-note">{{ g.note }}</span>
+                    </div>
+                    <div class="sw-grid">
+                      <div class="sw-card" v-for="p in g.items" :key="p.key">
+                        <div class="sw-top">
+                          <span class="sw-ico">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                              <g v-if="p.icon==='android'"><rect x="7" y="2.4" width="10" height="19.2" rx="2.4"></rect><path d="M10.6 5.2h2.8"></path><path d="M11 18.4h2"></path></g>
+                              <g v-else-if="p.icon==='win'"><rect x="3" y="4.4" width="18" height="11.4" rx="1.8"></rect><path d="M8 20h8"></path><path d="M12 15.8V20"></path></g>
+                              <g v-else-if="p.icon==='scale'"><path d="M4 8h12l4 4-4 4H4z"></path><path d="M7.4 12h.01"></path><path d="M10.8 12h.01"></path></g>
+                              <g v-else-if="p.icon==='remote'"><rect x="3" y="4.4" width="18" height="11.6" rx="1.8"></rect><path d="M8 20.4h8"></path><path d="M12 16v4.4"></path><path d="M9.4 8.6l5.2 2.2-2.3.8-.8 2.3z"></path></g>
+                              <g v-else><path d="M3.6 7.4h11L20.2 12l-5.6 4.6h-11z"></path><path d="M8 12h.01"></path><path d="M11.4 10.2h.01"></path><path d="M11.4 13.8h.01"></path></g>
+                            </svg>
+                          </span>
+                          <div class="sw-name-wrap">
+                            <div class="sw-name">{{ p.name }}</div>
+                            <div class="sw-tag">{{ p.note }}</div>
+                          </div>
+                        </div>
+                        <div class="sw-meta" v-if="p.pkg">
+                          <span class="sw-ver" v-if="p.pkg.version">v{{ p.pkg.version }}</span>
+                          <span>{{ p.pkg.sizeText }}</span>
+                          <span>更新于 {{ p.pkg.updatedAt }}</span>
+                        </div>
+                        <div class="sw-meta" v-else>
+                          <span class="sw-ver">待上传</span>
+                          <span>管理员还没把安装包放进 public/download</span>
+                        </div>
+                        <p class="sw-desc">{{ p.desc }}</p>
+                        <a v-if="p.pkg" class="btn primary sw-dl" :href="p.pkg.url" :download="p.pkg.fileName">下载安装包</a>
+                        <button v-else class="btn sw-dl" disabled>安装包待上传</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="pc-empty" v-else-if="!swLoading">暂无可下载的安装包：请管理员把安装包放到服务器 public/download 目录</div>
+                <div class="sw-foot">
+                  <span>后台版本 <b class="mono">v{{ appVerMain || appVersion }}</b><template v-if="appVerBuild"><span class="muted"> · 构建 {{ appVerBuild }}</span></template></span>
+                  <span>Windows 端需 Win10/11 + .NET 8 桌面运行时 + WebView2 运行时</span>
+                  <span>安卓端装不上时先在系统设置里允许「安装未知应用」</span>
+                </div>
+              </div>
+            </div>
+          </section>

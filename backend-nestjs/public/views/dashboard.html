@@ -1,0 +1,264 @@
+          <section v-if="pageTabsOn.dashboard" v-show="page==='dashboard'" class="page hm-page">
+            <!-- 顶部筛选：门店在顶栏，这里只管时间口径 -->
+            <div class="hm-bar">
+              <div class="hm-seg">
+                <button v-for="r in HOME_RANGES" :key="r.key" type="button" class="hm-seg-btn" :class="{on: homeRange===r.key}" @click="setHomeRange(r.key)">{{ r.name }}</button>
+              </div>
+              <template v-if="homeRange==='custom'">
+                <date-pick v-model="homeStart" v-model:range-end="homeEnd" range class="tool-input hm-date"></date-pick>
+              </template>
+              <button class="btn" type="button" @click="loadHome()">查询</button>
+              <span class="hm-range-text" v-if="home.from">{{ home.from }} ~ {{ home.to }}</span>
+              <span class="hm-flex"></span>
+              <button class="hm-eye" type="button" :class="{on: hideHome}" :title="hideHome ? '显示全部数据' : '隐藏全部数据（截图分享用）'" @click="toggleHideHome">
+                <svg v-if="!hideHome" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"></path><path d="M10.6 6.2A10 10 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.9"></path><path d="M6.4 7.6A17.6 17.6 0 0 0 2 12s3.6 6 10 6a10 10 0 0 0 3.6-.7"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path></svg>
+              </button>
+              <button class="btn-ghost" type="button" @click="loadHome();loadHomeTop()">刷新</button>
+            </div>
+
+            <div v-if="hideHome" class="hm-mask-tip">数据已隐藏（截图分享用）：名称、金额、渠道全部打码，点右上角小眼睛恢复显示。</div>
+
+            <div class="hm-row hm-row-main">
+              <div class="hm-card hm-sales">
+                <div class="hm-head">
+                  <h3>{{ hmLabel('销售总金额') }}</h3>
+                  <span class="hm-hint">{{ hmLabel('已扣退款') }}</span>
+                  <span class="hm-flex"></span>
+                  <span class="hm-badge" :class="hideHome ? 'masked' : (home.compare.netAmountPct>=0?'up':'down')">
+                    {{ hmDelta(home.compare.netAmountPct, '%') }}
+                  </span>
+                </div>
+                <div class="hm-amount">
+                  <span class="hm-cur" v-if="!hideHome">¥</span><b>{{ hmMoney(home.sales.netAmount) }}</b>
+                </div>
+                <div class="hm-sublist">
+                  <div class="hm-sub"><span>{{ hmLabel('商品原价') }}</span><b>¥{{ hmMoney(home.sales.originalAmount) }}</b></div>
+                  <div class="hm-sub"><span>{{ hmLabel('优惠金额') }}</span><b>¥{{ hmMoney(home.sales.discountAmount) }}</b></div>
+                  <div class="hm-sub"><span>{{ hmLabel('退款金额') }}</span><b>¥{{ hmMoney(home.sales.refundAmount) }}</b></div>
+                  <div class="hm-sub"><span>{{ hmLabel('实收金额') }}</span><b>¥{{ hmMoney(home.sales.paidAmount) }}</b></div>
+                </div>
+                <div class="hm-tri">
+                  <div class="hm-tri-cell tone-mint">
+                    <span>{{ hmLabel('客单数（笔）') }}</span><b>{{ hmNum(home.sales.orderCount) }}</b>
+                    <i :class="hideHome ? '' : (home.compare.orderCountPct>=0?'up':'down')">{{ hmDelta(home.compare.orderCountPct, '%') }}</i>
+                  </div>
+                  <div class="hm-tri-cell tone-sand">
+                    <span>{{ hmLabel('客单价（元）') }}</span><b>{{ hmMoney(home.sales.avgTicket) }}</b>
+                    <i :class="hideHome ? '' : (home.compare.avgTicketPct>=0?'up':'down')">{{ hmDelta(home.compare.avgTicketPct, '%') }}</i>
+                  </div>
+                  <div class="hm-tri-cell tone-sky">
+                    <span>{{ hmLabel('毛利率') }}</span><b>{{ hideHome ? '***' : home.sales.grossRate + '%' }}</b>
+                    <i :class="hideHome ? '' : (home.compare.grossRatePct>=0?'up':'down')">{{ hmDelta(home.compare.grossRatePct, 'pt') }}</i>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hm-card hm-member">
+                <div class="hm-head"><h3>{{ hmLabel('零售 / 会员数据') }}</h3></div>
+                <div class="hm-grid6">
+                  <div class="hm-cell"><span>{{ hmLabel('零售销售金额') }}</span><b>¥{{ hmMoney(home.sales.netAmount) }}</b></div>
+                  <div class="hm-cell"><span>{{ hmLabel('零售毛利率') }}</span><b>{{ hideHome ? '***' : home.sales.grossRate + '%' }}</b></div>
+                  <div class="hm-cell"><span>{{ hmLabel('新增会员数') }}</span><b>{{ hmNum(home.member.newCount) }}</b></div>
+                  <div class="hm-cell"><span>{{ hmLabel('批发销售金额') }}</span><b>¥{{ hmMoney(home.wholesale.amount) }}</b></div>
+                  <div class="hm-cell"><span>{{ hmLabel('批发毛利率') }}</span><b>{{ hideHome ? '***' : home.wholesale.grossRate + '%' }}</b></div>
+                  <div class="hm-cell"><span>{{ hmLabel('累计会员数') }}</span><b>{{ hmNum(home.member.totalCount) }}</b></div>
+                </div>
+                <div class="hm-member-foot">
+                  <div><span>{{ hmLabel('会员消费') }}</span><b>¥{{ hmMoney(home.member.consumeAmount) }}</b></div>
+                  <div><span>{{ hmLabel('新增储值') }}</span><b>¥{{ hmMoney(home.member.rechargeAmount) }}</b></div>
+                  <div><span>{{ hmLabel('储值余额') }}</span><b>¥{{ hmMoney(home.member.balanceTotal) }}</b></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="hm-row hm-row-two">
+              <div class="hm-card">
+                <div class="hm-head"><h3>{{ hmLabel('消息提醒') }}</h3><span class="hm-hint">{{ hmLabel('点数字直达对应功能') }}</span></div>
+                <div class="hm-grid4">
+                  <button v-for="a in homeAlertItems" :key="a.key" type="button" class="hm-item" @click="goHomeAlert(a)">
+                    <span class="hm-item-name">{{ hmLabel(a.name) }}</span>
+                    <span class="hm-num" :class="[a.tone, {zero: !a.count}]">{{ hmNum(a.count, 99) }}</span>
+                  </button>
+                </div>
+              </div>
+              <div class="hm-card">
+                <div class="hm-head"><h3>{{ hmLabel('待审核') }}</h3><span class="hm-hint">{{ hideHome ? '共 *** 单' : '共 ' + hmNum(home.pending.total) + ' 单' }}</span></div>
+                <div class="hm-grid4">
+                  <button v-for="p in homePendingItems" :key="p.key" type="button" class="hm-item" @click="goHomePending(p)">
+                    <span class="hm-item-name">{{ hmLabel(p.name) }}</span>
+                    <span class="hm-num blue" :class="{zero: !p.count}">{{ hmNum(p.count, 99) }}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="hm-row hm-row-top">
+              <div class="hm-card hm-top">
+                <div class="hm-head">
+                  <h3>{{ hmLabel('销售额 TOP10') }}</h3>
+                  <div class="hm-tabs">
+                    <button v-for="t in HOME_TOP_DIMS" :key="t.key" type="button" class="hm-tab" :class="{on: homeTopDim===t.key}" @click="setHomeTopDim(t.key)">{{ hmLabel(t.name) }}</button>
+                  </div>
+                  <span class="hm-flex"></span>
+                  <select v-model.number="homeTopDays" class="tool-select" @change="loadHomeTop()">
+                    <option :value="7">最近 7 天</option>
+                    <option :value="30">最近 30 天</option>
+                  </select>
+                </div>
+                <div class="hm-top-list" v-if="homeTopDim!=='channel'">
+                  <div v-for="(t, i) in homeTop" :key="i" class="hm-top-item">
+                    <span class="hm-rank" :class="{top3: i<3}">{{ i + 1 }}</span>
+                    <span class="hm-top-name" :title="hideHome ? '' : t.name">{{ hmLabel(t.name) }}</span>
+                    <span class="hm-top-track"><i :style="{ width: hideHome ? '100%' : homeTopWidth(t.amount) }"></i></span>
+                    <b class="hm-top-amt">¥{{ hmMoney(t.amount) }}</b>
+                  </div>
+                  <div v-if="!homeTop.length && reqBusy('/dashboard/top')" class="empty hm-top-empty is-loading"><span class="tbl-spin"></span>正在加载…</div>
+                      <div v-else-if="!homeTop.length" class="empty hm-top-empty">该区间暂无销售数据</div>
+                </div>
+                <!-- 付款方式：环形饼图，点扇区或右侧图例看该渠道的具体占比 -->
+                <div class="hm-pie" v-else>
+                  <div class="hm-pie-chart">
+                    <svg viewBox="0 0 180 180" class="hm-pie-svg">
+                      <!-- 颜色是 CSS 表达式（主题色派生），SVG 属性不认 var()，所以走 style -->
+                      <circle v-if="homePayPie.length===1" cx="90" cy="90" r="60" fill="none"
+                              :style="{ stroke: homePayPie[0].color }" stroke-width="28" class="hm-pie-seg"
+                              @click="pickPaySlice(homePayPie[0].key)"></circle>
+                      <template v-else>
+                        <path v-for="s in homePayPie" :key="s.key" :d="s.path" :style="{ fill: hideHome ? 'var(--muted-2)' : s.color }"
+                              class="hm-pie-seg" :class="{on: homePayPick===s.key, dim: homePayPick && homePayPick!==s.key}"
+                              @click="pickPaySlice(s.key)">
+                          <title v-if="!hideHome">{{ s.name }}　¥{{ hmMoney(s.amount) }}　{{ s.pct.toFixed(1) }}%</title>
+                        </path>
+                      </template>
+                    </svg>
+                    <div class="hm-pie-center">
+                      <span class="hm-pie-c-name">{{ hmLabel(homePayPicked ? homePayPicked.name : '合计') }}</span>
+                      <b class="hm-pie-c-pct">{{ hideHome ? '***' : (homePayPicked ? homePayPicked.pct.toFixed(1) + '%' : '100%') }}</b>
+                      <span class="hm-pie-c-amt">¥{{ hmMoney(homePayPicked ? homePayPicked.amount : homePayTotal) }}</span>
+                    </div>
+                  </div>
+                  <div class="hm-pie-legend">
+                    <button v-for="s in homePayPie" :key="s.key" type="button" class="hm-pie-leg"
+                            :class="{on: homePayPick===s.key}" @click="pickPaySlice(s.key)">
+                      <i class="dot" :style="{background: hideHome ? 'var(--muted-2)' : s.color}"></i>
+                      <span class="hm-pie-leg-name">{{ hmLabel(s.name) }}</span>
+                      <span class="hm-pie-leg-track"><i :style="{width: hideHome ? '100%' : s.pct+'%', background: hideHome ? 'var(--muted-2)' : s.color}"></i></span>
+                      <b class="hm-pie-leg-pct">{{ hideHome ? '***' : s.pct.toFixed(1) + '%' }}</b>
+                      <span class="hm-pie-leg-amt">¥{{ hmMoney(s.amount) }}</span>
+                      <span class="hm-pie-leg-qty">{{ hmQty(s.qty) }}</span>
+                    </button>
+                    <div v-if="!homePayPie.length && reqBusy('/dashboard/payment-mix')" class="empty hm-top-empty is-loading"><span class="tbl-spin"></span>正在加载…</div>
+                      <div v-else-if="!homePayPie.length" class="empty hm-top-empty">该区间暂无支付数据</div>
+                    <div class="hm-pie-note" v-if="homePayPicked">
+                      {{ hmLabel(homePayPicked.name) }}：收款 ¥{{ hmMoney(homePayPicked.amount) }}，占 {{ hideHome ? '***' : homePayPicked.pct.toFixed(1) + '%' }}，共 {{ hmQty(homePayPicked.qty) }}
+                    </div>
+                    <div class="hm-pie-note" v-else-if="homePayPie.length">点扇区或上面的付款方式，看该渠道的具体占比</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hm-card hm-mini">
+                <div class="hm-head"><h3>{{ hmLabel('近 7 日营业额') }}</h3></div>
+                <div class="chart-bar hm-mini-bar">
+                  <div v-for="d in trend" :key="d.date" class="bar-col">
+                    <div class="bar-value">{{ hideHome ? '***' : (d.amount>0 ? '¥'+money(d.amount) : '') }}</div>
+                    <div class="bar" :style="{height: hideHome ? '26%' : barHeight(d.amount)}"></div>
+                    <div class="bar-label">{{ hideHome ? '' : d.date }}</div>
+                  </div>
+                </div>
+                <div class="hm-mini-sep"></div>
+                <div class="hm-head"><h3>{{ hmLabel('支付方式') }}</h3></div>
+                <div class="hm-pay">
+                  <div v-for="p in paymentMix" :key="p.channel + '|' + (p.wallet || '')" class="hm-pay-row">
+                    <span class="dot" :style="{background: hideHome ? 'var(--muted-2)' : payMixColor(p)}"></span>
+                    <span class="hm-pay-name">{{ hmLabel(p.label || payMixName(p)) }}</span>
+                    <span class="hm-pay-track"><i :style="{width: hideHome ? '100%' : payWidth(p.amount), background: hideHome ? 'var(--muted-2)' : payMixColor(p)}"></i></span>
+                    <b>¥{{ hmMoney(p.amount) }}</b>
+                  </div>
+                  <div v-if="!paymentMix.length && reqBusy('/dashboard/payment-mix')" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</div>
+                      <div v-else-if="!paymentMix.length" class="empty">暂无支付数据</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 首页提醒：临期商品 / 会员生日 -->
+            <div class="panel rem-panel">
+              <div class="panel-head">
+                <h3>提醒事项</h3>
+                <div class="head-tools">
+                  <div class="rem-tabs">
+                    <button class="rem-tab" :class="{active: reminderTab==='expiring'}" @click="reminderTab='expiring'">
+                      临期商品 <b>{{ hmNum(reminders.expiringCount||0) }}</b>
+                    </button>
+                    <button class="rem-tab" :class="{active: reminderTab==='birthday'}" @click="reminderTab='birthday'">
+                      会员生日 <b>{{ hmNum(reminders.birthdayCount||0) }}</b>
+                    </button>
+                  </div>
+                  <select v-model.number="reminderDays" class="tool-select" @change="reloadReminders">
+                    <option :value="7">未来 7 天</option>
+                    <option :value="30">未来 30 天</option>
+                    <option :value="60">未来 60 天</option>
+                    <option :value="90">未来 90 天</option>
+                  </select>
+                  <button class="btn" @click="reloadReminders">刷新</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <div v-if="reminderTab==='expiring'">
+                  <div class="rem-summary">
+                    <span>临期 <b>{{ hmNum(reminders.expiringCount||0) }}</b> 项</span>
+                    <span>7 天内 <b class="warn">{{ hmNum(reminders.expiringSoonCount||0) }}</b></span>
+                    <span>已过期 <b class="danger">{{ hmNum(reminders.expiredCount||0) }}</b></span>
+                    <span class="rem-tip">按入库登记的有效期统计，未登记有效期时用商品保质期推算</span>
+                  </div>
+                  <table class="data-table">
+                    <thead><tr><th>商品名称</th><th>条码</th><th>批次</th><th>仓库</th><th>入库数量</th><th>有效期至</th><th>剩余</th></tr></thead>
+                    <tbody>
+                      <tr v-for="(x, i) in (reminders.expiring||[])" :key="i">
+                        <td>{{ x.productName }}<span v-if="x.spec" class="rem-sub">{{ x.spec }}</span></td>
+                        <td class="mono">{{ x.barcode||'-' }}</td>
+                        <td class="mono" :title="'入库单 ' + (x.receiptNo||'-')">{{ x.batchNo||'-' }}</td>
+                        <td>{{ x.warehouseName||'-' }}</td>
+                        <td>{{ hmNum(x.qty) }}</td>
+                        <td>{{ x.expireDate||'-' }}</td>
+                        <td><span class="badge" :class="reminderClass(x.daysLeft)">{{ reminderBadge(x.daysLeft) }}</span></td>
+                      </tr>
+                      <tr v-if="!(reminders.expiring||[]).length && reqBusy('/dashboard/reminders')">
+                        <td colspan="7" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td>
+                      </tr>
+                      <tr v-else-if="!(reminders.expiring||[]).length">
+                        <td colspan="7" class="empty">暂无临期商品，入库时填了有效期就会自动提醒</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div v-else>
+                  <div class="rem-summary">
+                    <span>待过生日 <b>{{ hmNum(reminders.birthdayCount||0) }}</b> 位</span>
+                    <span>今天生日 <b class="warn">{{ hmNum(reminders.birthdayTodayCount||0) }}</b> 位</span>
+                    <span class="rem-tip">按会员档案生日的「月-日」计算，跨年自动滚动</span>
+                  </div>
+                  <table class="data-table">
+                    <thead><tr><th>会员</th><th>手机号</th><th>生日</th><th>积分</th><th>储值余额</th><th>剩余</th></tr></thead>
+                    <tbody>
+                      <tr v-for="m in (reminders.birthdays||[])" :key="m.id">
+                        <td>{{ m.name }}<span v-if="m.levelName" class="rem-sub">{{ m.levelName }}</span></td>
+                        <td class="mono">{{ m.phone||'-' }}</td>
+                        <td>{{ m.birthday }}</td>
+                        <td>{{ hmNum(m.points) }}</td>
+                        <td>¥{{ hmMoney(m.balance) }}</td>
+                        <td><span class="badge" :class="reminderClass(m.daysLeft)">{{ reminderBadge(m.daysLeft) }}</span></td>
+                      </tr>
+                      <tr v-if="!(reminders.birthdays||[]).length && reqBusy('/dashboard/reminders')">
+                        <td colspan="6" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td>
+                      </tr>
+                      <tr v-else-if="!(reminders.birthdays||[]).length">
+                        <td colspan="6" class="empty">暂无会员生日提醒，请在会员档案里补生日</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>

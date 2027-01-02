@@ -1,0 +1,272 @@
+      <div v-if="receiptModal" class="modal-mask doc-ws" :class="{collapsed: sidebarCollapsed}" @click.self="receiptModal=false">
+        <div class="modal doc-modal-lg">
+          <div class="modal-head">
+            <h3>
+              <span>{{ receiptForm.id ? '验收入库单 ' + receiptForm.receiptNo : '新增验收入库单' }}</span>
+              <span class="doc-state" :class="Number(receiptForm.status)===2?'ok':'wait'">{{ Number(receiptForm.status)===2?'已审核':'未审核' }}</span>
+            </h3>
+            <button class="modal-close" @click="receiptModal=false">×</button>
+          </div>
+
+          <div class="doc-toolbar">
+            <template v-if="!receiptForm.id">
+              <button class="doc-btn primary" @click="submitReceipt(false)">保存</button>
+              <button class="doc-btn primary" @click="submitReceipt(true)">保存并审核</button>
+            </template>
+            <template v-else>
+              <button class="doc-btn primary" v-if="!receiptEditing" @click="editCurrentReceipt">修改</button>
+              <button class="doc-btn primary" v-if="receiptEditing" @click="submitReceipt(false)">保存</button>
+              <button class="doc-btn" v-if="Number(receiptForm.status)!==2" @click="auditCurrentReceipt">审核</button>
+              <button class="doc-btn" v-if="Number(receiptForm.status)===2" @click="unauditCurrentReceipt">反审核</button>
+              <button class="doc-btn" @click="printCurrentReceipt">打印</button>
+              <button class="doc-btn" :disabled="Number(receiptForm.status)===2" :title="Number(receiptForm.status)===2?'已审核单据不能删除，需先反审核':''" @click="deleteCurrentReceipt">删除</button>
+              <button class="doc-btn" v-if="Number(receiptForm.status)!==2 && !Number(receiptForm.voidStatus)" title="作废：库存与应付写红冲流水，单据保留可查" @click="voidCurrentReceipt">作废</button>
+            </template>
+            <button class="doc-btn" @click="copyCurrentReceipt">复制</button>
+            <button class="doc-btn" @click="navigateReceipt(-1)">上一条</button>
+            <button class="doc-btn" @click="navigateReceipt(1)">下一条</button>
+            <span class="doc-bar-space"></span>
+            <button class="doc-btn" @click="receiptModal=false">关闭</button>
+          </div>
+
+          <div class="modal-body doc-body">
+            <div class="rc-grid">
+              <div class="rc-col">
+                <div class="rc-field rc-combo">
+                  <label class="req">验收机构</label>
+                  <div class="rc-combo-box">
+                    <input v-model.trim="receiptForm.storeKeyword" :readonly="!receiptEditing" autocomplete="off"
+                           placeholder="输入门店名称/编码检索，回车确认"
+                           @input="onReceiptStoreInput" @keyup.enter="resolveReceiptStore()" @keydown.esc="receiptForm.storeKeyword = receiptStoreNameOf(receiptForm.storeId)"
+                           @focus="onReceiptStoreFocus" @blur="onReceiptStoreBlur">
+                    <svg class="rc-combo-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
+                    <div v-if="receiptStoreSuggestOpen && receiptEditing && receiptStoreMatches.length" class="rc-combo-list">
+                      <div class="rc-combo-item" v-for="s in receiptStoreMatches" :key="s.id" @mousedown.prevent="applyReceiptStore(s)">
+                        <span>{{ s.displayName || s.name }}</span>
+                        <em>编码 {{ s.code || s.id }}</em>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="rc-field"><label class="req">收货仓</label>
+                  <div class="lf-wrap">
+                    <input class="lf-in" v-model="receiptWarehouseKw" :disabled="!receiptEditing"
+                           placeholder="输编码/名称" title="输入仓库编码或名称，回车或 Tab 自动定位"
+                           @keyup.enter="pickReceiptWarehouse" @keydown.tab.prevent="pickReceiptWarehouse">
+                    <select v-model="receiptForm.warehouseId" :disabled="!receiptEditing" @change="onReceiptWarehouseChange">
+                      <option v-for="w in receiptWarehouseOptions" :key="w.id" :value="w.id">{{ w.code ? '[' + w.code + '] ' : '' }}{{ w.name }}</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="rc-field"><label>收货日期</label><date-pick  v-model="receiptForm.receiveDate" default-today :readonly="!receiptEditing" @change="onReceiptReceiveDateChange"></date-pick></div>
+                <div class="rc-field"><label>付款日期</label><date-pick  v-model="receiptForm.payDate" default-today :readonly="!receiptEditing"></date-pick></div>
+                <div class="rc-field"><label>备注</label><input v-model="receiptForm.remark" :readonly="!receiptEditing" placeholder="选填"></div>
+              </div>
+              <div class="rc-col">
+                <div class="rc-field"><label class="req">供应商</label>
+                  <div class="lf-wrap">
+                    <input class="lf-in" v-model="receiptSupplierKw" :disabled="!receiptEditing"
+                           placeholder="输编码/名称" title="输入供应商编码或名称，回车或 Tab 自动定位"
+                           @keyup.enter="pickDocSupplier('receipt')" @keydown.tab.prevent="pickDocSupplier('receipt')">
+                    <select v-model="receiptForm.supplierId" :disabled="!receiptEditing">
+                      <option v-if="!hqSuppliers.length && !storeOwnSuppliers.length" value="">暂无供应商，请先建档</option>
+                      <optgroup label="总部供应商（全部门店可用）" v-if="hqSuppliers.length">
+                        <option v-for="s in hqSuppliers" :key="s.id" :value="s.id">{{ s.code ? '[' + s.code + '] ' : '' }}{{ s.displayName || s.name }}</option>
+                      </optgroup>
+                      <optgroup :label="storeOwnSupplierLabel" v-if="storeOwnSuppliers.length">
+                        <option v-for="s in storeOwnSuppliers" :key="s.id" :value="s.id">{{ s.code ? '[' + s.code + '] ' : '' }}{{ s.displayName || s.name }}</option>
+                      </optgroup>
+                    </select>
+                  </div>
+                </div>
+                <div class="rc-field"><label>订单编号</label><input v-model="receiptForm.orderNo" :readonly="!receiptEditing" placeholder="来源采购订单，选填"></div>
+                <div class="rc-field"><label>业务员</label><input v-model="receiptForm.buyer" :readonly="!receiptEditing" placeholder="选填"></div>
+                <div class="rc-field"><label>有效期号</label><input v-model="receiptForm.validityNo" :readonly="!receiptEditing" placeholder="选填"></div>
+                <div class="rc-field"><label>制单人</label><input :value="receiptForm.operatorName || '当前登录人'" readonly class="rc-readonly"></div>
+                <div class="rc-field"><label>供应商地址</label><input :value="receiptForm.supplierAddress || '-'" readonly class="rc-readonly"></div>
+              </div>
+              <div class="rc-col">
+                <div class="rc-field"><label>单据编号</label><input :value="receiptForm.receiptNo || '保存后自动生成'" readonly class="rc-readonly"></div>
+                <div class="rc-field"><label>制单日期</label><input :value="receiptForm.createdAt ? fmtTime(receiptForm.createdAt) : '保存时自动生成'" readonly class="rc-readonly"></div>
+                <div class="rc-field"><label>审核人</label><input :value="receiptForm.auditBy || '-'" readonly class="rc-readonly"></div>
+                <div class="rc-field"><label>审核日期</label><input :value="receiptForm.auditAt ? fmtTime(receiptForm.auditAt) : '-'" readonly class="rc-readonly"></div>
+                <div class="rc-field"><label>供应商电话</label><input :value="receiptForm.supplierPhone || '-'" readonly class="rc-readonly"></div>
+              </div>
+            </div>
+
+            <div class="rc-fee-row">
+              <span class="rc-fee-label">采购费用分摊模式</span>
+              <label class="rc-radio"><input type="radio" :value="0" v-model.number="receiptForm.feeShareMode" :disabled="!receiptEditing">不分摊</label>
+              <label class="rc-radio"><input type="radio" :value="1" v-model.number="receiptForm.feeShareMode" :disabled="!receiptEditing">按金额分摊</label>
+              <label class="rc-radio"><input type="radio" :value="2" v-model.number="receiptForm.feeShareMode" :disabled="!receiptEditing">按数量分摊</label>
+              <span class="rc-fee-div"></span>
+              <span class="rc-fee-label">抹零</span>
+              <input type="number" min="0" step="0.01" class="rc-fee-input" v-model.number="receiptForm.roundOff" :readonly="!receiptEditing">
+              <span class="rc-fee-div"></span>
+              <span class="rc-fee-label">采购费用</span>
+              <input type="number" min="0" step="0.01" class="rc-fee-input" v-model.number="receiptForm.purchaseFee" :readonly="!receiptEditing">
+              <button class="doc-btn" v-if="receiptEditing" @click="openFeePanel">录入</button>
+              <span class="rc-fee-hint">抹零只减少结算金额，不改单据金额与成本</span>
+            </div>
+
+            <div v-if="receiptFeePanel" class="rc-fee-panel">
+              <div class="rc-fee-title">采购费用细细（合计自动写入采购费用）</div>
+              <div class="rc-fee-line" v-for="(f,fi) in receiptFeeItems" :key="fi">
+                <input v-model="f.name" placeholder="费用名称，如运费">
+                <input type="number" min="0" step="0.01" v-model.number="f.amount" placeholder="金额">
+                <button class="link-btn danger" @click="removeFeeItem(fi)">删除</button>
+              </div>
+              <div class="rc-fee-actions">
+                <button class="doc-btn" @click="addFeeItem">+ 增加费用项</button>
+                <span class="rc-fee-total">合计 ¥{{ money(receiptFeeSum) }}</span>
+                <button class="doc-btn primary" @click="applyFeePanel">确定</button>
+              </div>
+            </div>
+
+            <div class="rc-subbar">
+              <div class="rc-search-group">
+                <input class="rc-search-input" v-model="receiptProductKeyword" :disabled="!receiptEditing"
+                       placeholder="扫码 / 输入条码、编码、名称或首字母（如 xbc），回车快速录入"
+                       @keyup.enter="searchReceiptProducts">
+                <button class="doc-btn primary" v-if="receiptEditing" @click="searchReceiptProducts">查找并添加</button>
+                <button class="doc-btn" v-if="receiptEditing" @click="openProdPicker('receipt', '')">批量选择商品</button>
+                <button class="doc-btn" v-if="receiptEditing" @click="addBlankRow('receipt')">＋ 添加空行</button>
+                <button class="doc-btn" v-if="receiptEditing" @click="openRcBatch" title="整单或当前页统一改数量 / 单价 / 零售价">批量修改</button>
+              </div>
+              <span class="doc-bar-space"></span>
+              <span class="rc-subhint">细细空行可直接输入条码 / 名称 / 首字母检索（条码命中自动录入本行）；也可用商品选择器批量加入，优先覆盖空行、不足自动追加；保存时空行自动清理</span>
+            </div>
+
+            <!-- 批量修改：整单或当前页统一改一个字段，省掉逐行敲数字（1.49.0） -->
+            <div class="rc-batch-bar" v-if="rcBatchOpen">
+              <span class="rc-batch-title">批量修改</span>
+              <select v-model="rcBatchField">
+                <option v-for="f in RC_BATCH_FIELDS" :key="f.key" :value="f.key">{{ f.name }}</option>
+              </select>
+              <input type="number" min="0" step="0.01" v-model.number="rcBatchValue" placeholder="改成">
+              <select v-model="rcBatchScope">
+                <option value="all">整单所有行</option>
+                <option value="page">仅当前页</option>
+              </select>
+              <button class="doc-btn primary" @click="applyRcBatch">确定</button>
+              <button class="doc-btn" @click="closeRcBatch">取消</button>
+              <span class="rc-batch-hint">只改已录入商品的行，空行与未录入行不动</span>
+            </div>
+
+            <div class="rc-table-wrap">
+              <table class="rc-table rc-table-doc">
+                <thead><tr>
+                  <th class="w-idx">序号</th><th class="w-act">操作</th><th class="w-code">商品编码</th>
+                  <th class="w-unit">单位</th><th class="w-bar">国际条码</th><th class="w-name">商品名称</th>
+                  <th class="w-spec">规格</th><th class="w-num">收货数量</th><th class="w-num">皮重</th><th class="w-num">净重</th>
+                  <th class="w-date" title="录入生产日期后，按商品档案里的保质期天数自动算出「有效期至」">生产日期</th>
+                  <th class="w-date" title="生产日期 + 商品保质期自动算；商品没设保质期时可手填">有效期至</th>
+                  <th class="w-num">库存数</th>
+                  <th class="w-amt">金额</th><th class="w-num" title="按最小单位折算的库存数量">库存单位数</th><th class="w-num">单价</th>
+                  <th class="w-num">进价</th><th class="w-num">零售价</th><th class="w-num">会员价</th>
+                  <th class="w-num">特价</th><th class="w-amt">零售金额</th><th class="w-num">税率%</th>
+                  <th class="w-amt">未税金额</th>
+                </tr></thead>
+                <tbody>
+                  <tr v-for="(it, pidx) in rcPagedItems" :key="it._rowKey || pidx" :class="{ 'rc-blank-row': !it.productId, 'doc-row-danger': rcLineDanger(it), 'doc-row-warn': rcLineWarn(it) }">
+                    <td class="num">{{ (rcItemPage - 1) * rcItemSize + pidx + 1 }}</td>
+                    <td class="nowrap">
+                      <template v-if="receiptEditing">
+                        <button class="link-btn" v-if="it.productId" @click="copyReceiptItem(it)">复制</button>
+                        <button class="link-btn danger" @click="removeReceiptItem(it)">删除</button>
+                      </template>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td class="mono">{{ rprod(it).sku || '-' }}</td>
+                    <td>
+                      <select v-if="receiptEditing && it.productId" v-model="it.packageId" @change="onReceiptUnitChange(it)">
+                        <option v-for="pk in receiptPkgList(it)" :key="pk.id" :value="pk.id">{{ pk.name }}</option>
+                      </select>
+                      <span v-else-if="it.productId">{{ receiptPkgName(it) }}</span>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td class="mono">{{ rprod(it).barcode || it.barcode || '-' }}</td>
+                    <td>
+                      <button v-if="receiptEditing && !it.productId" class="pp-row-btn" type="button" @click="openProdPickForRow('receipt', it)">＋ 选择商品</button>
+                      <span v-else class="rc-prod-name" :title="it.productName || rprod(it).name">{{ it.productName || rprod(it).name || '-' }}</span>
+                    </td>
+                    <td>{{ rprod(it).spec || it.spec || '-' }}</td>
+                    <td>
+                      <input v-if="receiptEditing && it.productId" type="number" min="0" step="0.001" class="rc-in num" v-model.number="it.qty">
+                      <span v-else-if="it.productId" class="num">{{ it.qty }}</span>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td>
+                      <input v-if="it.isFresh && it.productId" type="number" min="0" step="0.001" class="rc-in num" v-model.number="it.tareWeight" :readonly="!receiptEditing" placeholder="0">
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td class="num bold">{{ it.productId && it.isFresh ? num3(receiptLineNet(it)) : '-' }}</td>
+                    <td :title="it.productId ? (receiptShelfLife(it) ? '保质期 ' + receiptShelfLife(it) + ' 天：录生产日期即自动算到期日' : '商品档案未设保质期，到期日可手填') : ''">
+                      <date-pick v-if="receiptEditing && it.productId" v-model="it.productionDate" placeholder="选填"
+                                 @change="v=>{ it.productionDate = v; onReceiptProductionChange(it); }"></date-pick>
+                      <span v-else-if="it.productId">{{ it.productionDate || '-' }}</span>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td>
+                      <date-pick v-if="receiptEditing && it.productId" v-model="it.expireDate"
+                                 :placeholder="receiptShelfLife(it) ? '自动' : '选填'"></date-pick>
+                      <span v-else-if="it.productId">{{ it.expireDate || '-' }}</span>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td class="num txt-muted">{{ !it.productId ? '-' : (it.stockQty != null ? it.stockQty : 0) }}</td>
+                    <td class="num bold">{{ it.productId ? money(receiptLineAmount(it)) : '-' }}</td>
+                    <td class="num">{{ it.productId ? receiptStockQty(it) : '-' }}</td>
+                    <td>
+                      <input v-if="receiptEditing && it.productId" type="number" min="0" step="0.01" class="rc-in num" v-model.number="it.price">
+                      <span v-else-if="it.productId" class="num">{{ money2(it.price) }}</span>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td class="num">{{ it.productId ? money2(receiptCostPrice(it)) : '-' }}</td>
+                    <td>
+                      <input v-if="receiptEditing && it.productId" type="number" min="0" step="0.01" class="rc-in num" v-model.number="it.retailPrice">
+                      <span v-else-if="it.productId" class="num">{{ money2(it.retailPrice) }}</span>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td>
+                      <input v-if="receiptEditing && it.productId" type="number" min="0" step="0.01" class="rc-in num" v-model.number="it.memberPrice">
+                      <span v-else-if="it.productId" class="num">{{ money2(it.memberPrice) }}</span>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td>
+                      <input v-if="receiptEditing && it.productId" type="number" min="0" step="0.01" class="rc-in num" v-model.number="it.specialPrice">
+                      <span v-else-if="it.productId" class="num">{{ money2(it.specialPrice) }}</span>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td class="num">{{ it.productId ? money(receiptRetailAmount(it)) : '-' }}</td>
+                    <td>
+                      <input v-if="receiptEditing && it.productId" type="number" min="0" step="0.01" class="rc-in num" v-model.number="it.taxRate">
+                      <span v-else-if="it.productId" class="num">{{ it.taxRate }}</span>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td class="num">{{ it.productId ? money(receiptNetAmount(it)) : '-' }}</td>
+                  </tr>
+                  <tr v-if="!receiptForm.items.length" class="empty-row">
+                    <td colspan="23" class="empty">输入条码 / 编码 / 名称 / 首字母后回车即可快速添加商品，或点「商品选择器」挑选细细</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="rc-list-foot" v-if="receiptForm.items.length">
+              <span class="rc-list-count">已录入 {{ filledCount(receiptForm.items) }} 条明细<span v-if="blankCount(receiptForm.items)" class="rc-blank-hint"> · 另有 {{ blankCount(receiptForm.items) }} 个空行（保存时不保存）</span> · 每页 {{ rcItemSize }} 条</span>
+              <Pager :page="rcItemPage" :size="rcItemSize" :total="receiptForm.items.length"
+                     @update:page="setRcItemPage" @update:size="setRcItemSize"></Pager>
+            </div>
+          </div>
+
+          <div class="modal-foot rc-foot">
+            <span>商品金额 <b>¥{{ money(receiptTotalAmount) }}</b></span>
+            <span>采购费用 <b>¥{{ money(receiptForm.purchaseFee) }}</b></span>
+            <span>抹零 <b>¥{{ money(receiptForm.roundOff) }}</b></span>
+            <span class="rc-grand">应付合计 <b>¥{{ money(receiptPayable) }}</b></span>
+            <span class="doc-bar-space"></span>
+            <button class="doc-btn" @click="receiptModal=false">关闭</button>
+            <button class="doc-btn primary" v-if="receiptEditing" @click="submitReceipt(false)">保存</button>
+            <button class="doc-btn primary" v-if="receiptEditing" @click="submitReceipt(true)">保存并审核</button>
+          </div>
+        </div>
+      </div>

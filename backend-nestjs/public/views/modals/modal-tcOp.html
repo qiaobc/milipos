@@ -1,0 +1,39 @@
+      <div v-if="tcOpModal" class="modal-mask ws-page" @click.self="tcOpModal=false">
+        <div class="modal">
+          <div class="modal-head"><h3>{{ tcOpTitle }}</h3><button class="modal-close" @click="tcOpModal=false">×</button></div>
+          <div class="modal-body">
+            <div v-if="tcOpCard" class="tc-verify-hd">
+              <div class="tc-verify-name">{{ tcOpCard.templateName }}</div>
+              <div class="tc-verify-sub">卡号 {{ tcOpCard.cardNo }}　{{ tcOpCard.memberName }}　剩余 {{ tcOpCard.remainTimes }} 次　到期 {{ tcOpCard.validTo || '永久' }}</div>
+            </div>
+            <div class="mc-form">
+              <div class="form-group" v-if="tcOpType === 'delay'">
+                <label>延期天数 *</label>
+                <input v-model.number="tcOpForm.days" type="number" min="1" step="1" placeholder="如 30">
+              </div>
+              <div class="form-group" v-if="tcOpType === 'adjust' && tcOpCard && tcOpCard.cardType !== 3">
+                <label>调整哪个项目 *</label>
+                <select v-model.number="tcOpForm.productId">
+                  <option :value="0">请选择项目</option>
+                  <option v-for="it in tcOpItems" :key="it.productId" :value="it.productId">{{ it.productName }}（剩 {{ it.remainTimes }} 次）</option>
+                </select>
+              </div>
+              <div class="form-group" v-if="tcOpType === 'adjust'">
+                <label>调整次数 *</label>
+                <input v-model.number="tcOpForm.delta" type="number" step="1" placeholder="正数加次数，负数减次数">
+              </div>
+              <div class="form-group span-2">
+                <label>{{ tcOpType === 'freeze' ? '冻结原因 *' : '原因' }}</label>
+                <input v-model="tcOpForm.reason" maxlength="200" placeholder="写清原因，会记进流水">
+              </div>
+            </div>
+            <div class="form-hint" v-if="tcOpType === 'delay'">延期从当前到期日往后算；已经过期的卡延期后自动恢复正常。</div>
+            <div class="form-hint" v-if="tcOpType === 'adjust'">调整会同时改卡总额度和项目余量，并留一条「调整次数」流水。</div>
+            <div class="form-hint" v-if="tcOpType === 'freeze'">冻结后该卡不能核销，顾客可到店解冻；冻结不影响次数与有效期。</div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="tcOpModal=false">取消</button>
+            <button class="btn primary" @click="submitTcOp">确认</button>
+          </div>
+        </div>
+      </div>

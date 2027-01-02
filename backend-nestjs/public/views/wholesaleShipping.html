@@ -1,0 +1,43 @@
+                    <section v-if="pageTabsOn.wholesaleShipping" v-show="page==='wholesaleShipping'" class="page wl-wide">
+            <div class="panel">
+              <div class="panel-head"><h3>待出库批发单</h3>
+                <div class="head-tools">
+                  <input v-model="wlShipKeyword" placeholder="批发单号 / 客户" class="tool-input" @keyup.enter="reloadWlShipping">
+                  <button class="btn" @click="reloadWlShipping">查询</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <p class="rpt-hint" style="padding:12px 18px">开单只占单不扣库存，<strong>点「确认出库」才扣库存并写销售出库流水</strong>，所以作废待出库单不用回滚库存。</p>
+                <table class="data-table">
+                  <thead><tr><th>批发单号</th><th>客户</th><th>等级</th><th>数量</th><th>批发金额</th><th>状态</th><th>开单时间</th><th>备注</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="o in wlShipOrders" :key="o.id">
+                      <td class="mono">{{ o.orderNo }}</td>
+                      <td class="bold">{{ o.customerName }}</td>
+                      <td>{{ o.levelName || '-' }}</td>
+                      <td>{{ money2(o.totalQty) }}</td>
+                      <td class="bold">¥{{ money(o.totalAmount) }}</td>
+                      <td><span class="badge" :class="wlOrderStatusCls(o.status)">{{ wlOrderStatusText(o.status) }}</span></td>
+                      <td class="time">{{ fmtTime(o.createdAt) }}</td>
+                      <td class="ellipsis">{{ o.remark || '-' }}</td>
+                      <td class="nowrap">
+                        <button class="link-btn" @click="showWlDetail(o)">明细</button>
+                        <button class="link-btn" @click="shipWlOrder(o)">确认出库</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!wlShipOrders.length"><td colspan="9" class="empty">没有待出库的批发单</td></tr>
+                  </tbody>
+                  <tfoot v-if="wlShipOrders.length">
+                    <tr class="sum-row">
+                      <td colspan="3">本页合计 {{ wlShipOrders.length }} 单</td>
+                      <td>{{ money2(wlShipOrders.reduce((s,o)=>s+Number(o.totalQty||0),0)) }}</td>
+                      <td>¥{{ money(wlShipOrders.reduce((s,o)=>s+Number(o.totalAmount||0),0)) }}</td>
+                      <td></td><td></td><td></td><td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <Pager :page="wlShipPage" :size="wlShipSize" :total="wlShipTotal"
+                     @update:page="v=>{wlShipPage=v;loadWlShipping()}" @update:size="v=>{wlShipSize=v;wlShipPage=1;loadWlShipping()}"/>
+            </div>
+          </section>

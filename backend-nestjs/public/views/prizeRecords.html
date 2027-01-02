@@ -1,0 +1,60 @@
+          <section v-if="pageTabsOn.prizeRecords" v-show="page==='prizeRecords'" class="page">
+            <div class="panel">
+              <div class="panel-head">
+                <h3>兑奖台账</h3>
+                <div class="head-tools">
+                  <span class="text-muted" style="font-size:12px;margin-right:8px">收银台兑奖出库自动记账；勾选「留存瓶盖」的商品按 1 瓶 1 盖记数，交班时核收</span>
+                  <button class="btn" @click="prSearch">刷新</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="rr-stats">
+                  <div class="rr-stat"><span class="rr-num">{{ prSummary.qty }}</span><span class="rr-lb">兑奖瓶数</span></div>
+                  <div class="rr-stat"><span class="rr-num">{{ Number(prSummary.amount||0).toFixed(2) }}</span><span class="rr-lb">兑奖收入（加价部分）</span></div>
+                  <div class="rr-stat"><span class="rr-num rr-bad">{{ prSummary.capPending }}</span><span class="rr-lb">待交供应商瓶盖</span></div>
+                  <div class="rr-stat"><span class="rr-num">{{ prSummary.capSettled }}</span><span class="rr-lb">已交供应商瓶盖</span></div>
+                </div>
+
+                <div class="toolbar-line">
+                  <date-pick v-model="prFilter.from" v-model:range-end="prFilter.to" range class="tool-input"></date-pick>
+                  <input v-model="prFilter.kw" placeholder="商品名 / 条码 / 单号" class="tool-input" @keyup.enter="prSearch">
+                  <select v-model="prFilter.capStatus" class="tool-select" @change="prSearch">
+                    <option value="">全部瓶盖状态</option>
+                    <option value="1">待上交</option>
+                    <option value="2">已交供应商</option>
+                    <option value="3">损耗</option>
+                  </select>
+                  <button class="btn" @click="prSearch">查询</button>
+                  <button class="btn" @click="prResetFilter">重置</button>
+                </div>
+
+                <div class="rr-table-wrap">
+                  <table class="data-table rr-table">
+                    <thead><tr>
+                      <th class="nowrap">兑奖时间</th><th>商品</th><th class="nowrap">条码</th>
+                      <th class="nowrap">兑奖方式</th><th class="nowrap">数量</th><th class="nowrap">实付</th>
+                      <th class="nowrap">瓶盖</th><th class="nowrap">瓶盖状态</th>
+                      <th class="nowrap">门店 / 收银员</th><th class="nowrap">单号</th><th>供应商</th>
+                    </tr></thead>
+                    <tbody>
+                      <tr v-for="r in prList" :key="r.id">
+                        <td class="mono nowrap">{{ r.createdAt ? String(r.createdAt).replace('T',' ').slice(0,16) : '-' }}</td>
+                        <td>{{ r.productName }}</td>
+                        <td class="mono nowrap">{{ r.barcode }}</td>
+                        <td class="nowrap">{{ r.ruleLabel || '-' }}</td>
+                        <td class="mono nowrap">{{ r.qty }}</td>
+                        <td class="mono nowrap">{{ Number(r.amount||0).toFixed(2) }}</td>
+                        <td class="mono nowrap">{{ r.keepCap ? r.capQty : '-' }}</td>
+                        <td class="nowrap"><span class="badge" :class="r.capStatus===1?'st-3':(r.capStatus===2?'st-2':'st-4')">{{ r.capStatusLabel }}</span></td>
+                        <td class="nowrap">{{ r.storeName }}<span class="text-muted"> / {{ r.cashierName || '-' }}</span></td>
+                        <td class="mono nowrap">{{ r.orderNo }}</td>
+                        <td>{{ r.supplierName || '-' }}</td>
+                      </tr>
+                      <tr v-if="!prList.length"><td colspan="11" class="empty">该时间段没有兑奖记录</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <Pager :page="prPage" :size="prSize" :total="prTotal" @update:page="loadPrizeRecords($event)" @update:size="prSize=$event;loadPrizeRecords(1)"></Pager>
+              </div>
+            </div>
+          </section>

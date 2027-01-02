@@ -1,0 +1,181 @@
+<!-- 页面：商品档案（page=products）
+     内容：左侧按分类/品牌等维度选目录，右侧商品列表（筛选、列设置、导入导出），可新增编辑、上下架、批量操作。
+     逻辑：public/vendor/app.js —— loadProducts / showProductModal / toggleProductStatus / removeProduct。 -->
+          <section v-if="pageTabsOn.products" v-show="page==='products'" class="page archive-page">
+            <div class="panel">
+              <div class="panel-head archive-head">
+                <button class="btn-add" @click="showProductModal()">+ 新增商品</button>
+                <h3>商品档案</h3>
+                <span class="archive-count">共 {{ productTotal }} 个商品</span>
+                <span class="archive-hint">双击行或点击条码可编辑</span>
+                <div class="head-tools">
+                  <button class="btn" @click="filterExpanded=!filterExpanded">{{ filterExpanded?'隐藏查询条件':'显示查询条件' }}</button>
+                  <button class="btn" @click="openProductCols">列设置</button>
+                  <button class="btn" @click="openIo('products')">导入</button>
+                  <button class="btn" @click="exportIo('products')">导出</button>
+                  <button class="btn" @click="resetProductFilter">重置</button>
+                  <button class="btn primary" @click="loadProducts">查询</button>
+                </div>
+              </div>
+
+              <div class="filter-panel" v-show="filterExpanded">
+                <div class="filter-grid">
+                  <div class="filter-item"><label>库存门店</label>
+                    <select v-model="pf.storeId">
+                      <option value="">全部门店（每店一行库存）</option>
+                      <option v-for="s in currentStoreOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                  <div class="filter-item"><label>建档日期</label>
+                    <div class="date-range"><date-pick v-model="pf.dateFrom" v-model:range-end="pf.dateTo" range></date-pick></div>
+                  </div>
+                  <div class="filter-item"><label>商品名称</label><input v-model="pf.name" placeholder="按名称模糊查询"></div>
+                  <div class="filter-item"><label>国际条码</label><input v-model="pf.barcode" placeholder="条码/辅料"></div>
+                  <div class="filter-item"><label>助记码</label><input v-model="pf.mnemonic" placeholder="拼音首字母"></div>
+                  <div class="filter-item"><label>商品类别</label>
+                    <select v-model="pf.categoryId"><option value="">全部</option><option v-for="c in categoryOptions" :key="c.id" :value="c.id">{{ c.path }}</option></select>
+                  </div>
+                  <div class="filter-item"><label>商品品牌</label>
+                    <select v-model="pf.brandId"><option value="">全部</option><option v-for="b in brandsAll" :key="b.id" :value="b.id">{{ b.name }}</option></select>
+                  </div>
+                  <div class="filter-item"><label>供应商</label>
+                    <select v-model="pf.supplierId"><option value="">全部</option><option v-for="s in suppliersAll" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option></select>
+                  </div>
+                  <div class="filter-item"><label>商品状态</label>
+                    <select v-model="pf.status"><option value="">全部</option><option value="1">新品</option><option value="2">正常</option><option value="3">停购</option><option value="4">停售</option><option value="5">淘汰</option><option value="4,5">停售+淘汰</option></select>
+                  </div>
+                  <div class="filter-item"><label>经营方式</label>
+                    <select v-model="pf.businessType"><option value="">全部</option><option value="1">购销</option><option value="2">代销</option><option value="3">联营</option><option value="4">租赁</option></select>
+                  </div>
+                  <div class="filter-item"><label>计价方式</label>
+                    <select v-model="pf.priceType"><option value="">全部</option><option value="1">普通</option><option value="2">称重</option><option value="3">计件</option></select>
+                  </div>
+                  <div class="filter-item"><label>生鲜标志</label>
+                    <select v-model="pf.freshFlag"><option value="">全部</option><option value="1">生鲜商品</option><option value="0">非生鲜</option></select>
+                  </div>
+                  <div class="filter-item"><label>显示标识</label>
+                    <select v-model="pf.displayFlag"><option value="">全部</option><option value="1">显示</option><option value="0">隐藏</option></select>
+                  </div>
+                  <div class="filter-item"><label>积分标识</label>
+                    <select v-model="pf.pointsFlag"><option value="">全部</option><option value="1">积分</option><option value="0">不积分</option></select>
+                  </div>
+                  <div class="filter-item"><label>商品属性</label>
+                    <div class="seg">
+                      <button v-for="a in attrOptions" :key="a.value" :class="{active:pf.attr===a.value}" @click="pf.attr = pf.attr===a.value?'':a.value">{{ a.label }}</button>
+                    </div>
+                  </div>
+                  <!-- 自定义字段筛选（1.32）：启用中的字段都出条件，是/否与下拉给选择框，其余给输入框（包含匹配，输一部分也能查） -->
+                  <div class="filter-item" v-for="d in cfFilterDefs('product')" :key="'pcf-'+d.code">
+                    <label>{{ d.name }}</label>
+                    <select v-if="d.fieldType==='switch'" v-model="cfFilter.product[d.code]">
+                      <option value="">全部</option><option value="1">是</option><option value="0">否</option>
+                    </select>
+                    <select v-else-if="d.fieldType==='select'" v-model="cfFilter.product[d.code]">
+                      <option value="">全部</option><option v-for="o in cfOptions(d)" :key="o" :value="o">{{ o }}</option>
+                    </select>
+                    <input v-else v-model="cfFilter.product[d.code]" :type="d.fieldType==='number'?'number':'text'"
+                           :placeholder="d.fieldType==='date'?'如 2026-12-31':'按'+d.name+'查'">
+                  </div>
+                </div>
+              </div>
+
+              <div class="archive-body">
+                <aside class="archive-side">
+                  <div class="side-switch">
+                    <select v-model="sideTab" @change="onSideTabChange">
+                      <option value="category">商品类别</option>
+                      <option value="brand">商品品牌</option>
+                      <option value="supplier">供应商</option>
+                    </select>
+                  </div>
+                  <div class="side-search"><input v-model="sideKeyword" :placeholder="sideTab==='category'?'筛选类别':(sideTab==='brand'?'筛选品牌':'筛选供应商')"></div>
+                  <div class="side-list">
+                    <template v-if="sideTab==='category'">
+                      <div v-for="n in sideCategoryRows" :key="'c'+n.id">
+                        <div class="side-node" :class="{active:sideSelected.type==='category'&&sideSelected.id===n.id, 'tree-leaf':isCategoryLeaf(n)}"
+                             :title="categoryPath(n.id)" :style="{paddingLeft:(6+(n.level-1)*14)+'px'}" @click="selectSide('category',n.id)">
+                          <button v-if="!isCategoryLeaf(n)" class="tree-toggle" @click.stop="toggleCategoryExpand(n.id)">{{ categoryExpanded[n.id] ? '−' : '+' }}</button>
+                          <span v-else class="tree-toggle-spacer"></span>
+                          <span class="node-name" :class="{'leaf-name':isCategoryLeaf(n)}">{{ n.name }}</span>
+                          <span v-if="isCategoryLeaf(n)" class="leaf-dot" title="末级类别"></span>
+                          <span class="node-count">{{ n.productCount }}</span>
+                        </div>
+                      </div>
+                    </template>
+                    <template v-else>
+                      <div class="side-node" :class="{active:sideSelected.type===sideTab&&sideSelected.id===0}" @click="selectSide(sideTab,0)">
+                        <span class="node-name">全部{{ sideTab==='brand'?'品牌':'供应商' }}</span>
+                      </div>
+                      <div v-for="n in sidePlainList" :key="sideTab+n.id" class="side-node"
+                           :class="{active:sideSelected.type===sideTab&&sideSelected.id===n.id}" @click="selectSide(sideTab,n.id)">
+                        <span class="node-name">{{ n.name }}</span><span class="node-count">{{ n.productCount }}</span>
+                      </div>
+                    </template>
+                  </div>
+                </aside>
+
+                <div class="archive-main">
+                  <div class="archive-table-wrap">
+                    <table class="archive-table">
+                      <thead><tr>
+                        <!-- 列设置（1.48.0）：表头标题、列宽、顺序都取 pcolCols，用户在「列设置」里自己定 -->
+                        <th v-for="c in pcolCols" :key="c.key" :style="{width: c.w + 'px'}">{{ c.title }}</th>
+                        <!-- 自定义字段列：只显示勾了「列表显示」的启用字段 -->
+                        <th v-for="d in cfListDefs('product')" :key="'cfh-'+d.code">{{ d.name }}</th>
+                        <th class="pcol-fixed">操作</th>
+                      </tr></thead>
+                      <tbody>
+                        <tr v-for="p in products" :key="p.id" @dblclick="showProductModal(p)">
+                          <td v-for="c in pcolCols" :key="c.key" :class="pcCellClass(c.key)">
+                            <template v-if="c.key==='sku'">{{ p.sku }}</template>
+                            <template v-else-if="c.key==='barcode'"><span class="barcode-link" @click="showProductModal(p)">{{ p.barcode || '-' }}</span></template>
+                            <template v-else-if="c.key==='name'">{{ p.name }}
+                              <span v-if="p.gradeCount > 0" class="tag tag-grade" title="生鲜分级：主商品带等级条码，库存记主商品">分级 {{ p.gradeCount }}</span>
+                              <span v-for="t in parseTags(p.tags)" :key="t" class="tag" :class="tagClass(t)">{{ t }}</span>
+                            </template>
+                            <template v-else-if="c.key==='stock'">
+                              <template v-if="Number(pf.storeId) > 0">
+                                <div class="stock-line">
+                                  <span class="stock-store">{{ storeNameById(pf.storeId) }}</span>
+                                  <span class="stock-qty">{{ num3(storeQtyOf(p, pf.storeId)) }}</span>
+                                </div>
+                              </template>
+                              <template v-else>
+                                <div class="stock-line" v-for="st in (p.stocks || [])" :key="st.storeId">
+                                  <span class="stock-store">{{ st.storeName }}</span><span class="stock-qty">{{ num3(st.qty) }}</span>
+                                </div>
+                                <div class="stock-line" v-if="!(p.stocks || []).length"><span class="stock-store">暂无库存</span></div>
+                              </template>
+                            </template>
+                            <template v-else-if="c.key==='createdAt'">{{ fmtDate(p.createdAt) }}</template>
+                            <template v-else-if="c.key==='status'"><span class="badge" :class="'ps-badge-'+(p.status||2)">{{ statusLabel(p.status) }}</span></template>
+                            <template v-else-if="c.key==='purchaseFactor'">{{ p.purchaseFactor }}</template>
+                            <template v-else-if="c.key==='deliveryFactor'">{{ p.deliveryFactor }}</template>
+                            <template v-else-if="c.key==='wholesaleFactor'">{{ p.wholesaleFactor }}</template>
+                            <template v-else-if="c.key==='categoryCode'">{{ p.categoryCode || '-' }}</template>
+                            <template v-else-if="c.key==='categoryName'">{{ p.categoryName || '-' }}</template>
+                            <template v-else-if="c.key==='brandCode'">{{ p.brandCode || '-' }}</template>
+                            <template v-else-if="c.key==='supplierName'">{{ p.supplierName || '-' }}</template>
+                          </td>
+                          <!-- 自定义字段值：是/否翻中文，空显示「—」 -->
+                          <td v-for="d in cfListDefs('product')" :key="'cfv-'+d.code">{{ cfDisplay(d, p.ext ? p.ext[d.code] : '') }}</td>
+                          <td class="nowrap">
+                            <button class="link-btn" @click="showProductModal(p)">编辑</button>
+                            <button class="link-btn" @click="toggleProductStatus(p)">{{ statusActionText(p.status) }}</button>
+                            <button class="link-btn danger" @click="removeProduct(p)">删除</button>
+                          </td>
+                        </tr>
+                        <tr v-if="!products.length && reqBusy('/products')"><td :colspan="pcolCols.length + cfListDefs('product').length + 1" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                        <tr v-else-if="!products.length"><td :colspan="pcolCols.length + cfListDefs('product').length + 1" class="empty">暂无商品</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="archive-foot">
+                    <span class="foot-info">共 {{ productTotal }} 个商品，当前显示 {{ products.length }} 条</span>
+                    <Pager :busy="reqBusy('/products')" :page="productPage" :size="productSize" :total="productTotal"
+                           @update:page="v=>loadProducts(v)" @update:size="v=>{productSize=v;loadProducts(1)}"/>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>

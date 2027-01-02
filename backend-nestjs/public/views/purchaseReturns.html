@@ -1,0 +1,164 @@
+<!-- 页面：采购退货单（page=purchaseReturns）
+     内容：按条件筛选退货单；新增退货、引用原入库单、批量审核、导出与批量打印。
+     逻辑：public/vendor/app.js —— openReturnModal / openReturnPick / auditSelectedReturns / reloadPurchaseReturns。 -->
+          <section v-if="pageTabsOn.purchaseReturns" v-show="page==='purchaseReturns'" class="page">
+            <div class="doc-wrap">
+              <div class="doc-bar">
+                <div class="doc-bar-left">
+                  <button class="doc-btn primary doc-btn-add" @click="openReturnModal" title="新增采购退货单">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+                    <span>新增</span>
+                  </button>
+                  <span class="doc-bar-sep"></span>
+                  <button class="doc-btn" @click="auditSelectedReturns">批量审核</button>
+                  <button class="doc-btn" @click="openReturnPick">引用入库单</button>
+                  <span class="doc-bar-sep"></span>
+                  <button class="doc-btn" @click="retFilterOpen=!retFilterOpen">{{ retFilterOpen ? '隐藏查询条件' : '显示查询条件' }}</button>
+                  <button class="doc-btn" @click="reloadPurchaseReturns" title="按当前条件重新查询列表">刷新列表</button>
+                </div>
+                <div class="doc-bar-right">
+                  <button class="doc-btn" @click="exportPurchaseReturns">导出</button>
+                  <button class="doc-btn" @click="printSelectedReturns">批量打印</button>
+                  <div class="doc-colset">
+                    <button class="doc-btn" @click="retColOpen=!retColOpen">列设置</button>
+                    <div v-if="retColOpen" class="doc-colpanel">
+                      <label v-for="c in RETURN_COLUMNS" :key="c.key">
+                        <input type="checkbox" v-model="retColShow[c.key]"> {{ c.label }}
+                      </label>
+                    </div>
+                  </div>
+                  <button class="doc-btn" @click="go('purchaseReceive')">关闭</button>
+                </div>
+              </div>
+
+              <div v-show="retFilterOpen" class="doc-filter">
+                <div class="df-row">
+                  <div class="df-f"><label class="req">查询日期</label>
+                    <div class="df-range"><date-pick v-model="retDateFrom" v-model:range-end="retDateTo" range></date-pick></div>
+                  </div>
+                  <div class="df-f"><label>单据编号</label><input v-model="retNo" placeholder="输入后回车查询" @keyup.enter="reloadPurchaseReturns"></div>
+                  <div class="df-f"><label>退货仓</label>
+                    <select v-model="retWarehouseId">
+                      <option value="">全部</option>
+                      <option v-for="w in retWarehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="df-row">
+                  <div class="df-f"><label>供应商</label>
+                    <select v-model="retSupplierId">
+                      <option value="">全部</option>
+                      <option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>制单人</label><input v-model="retOperator" placeholder="姓名/账号" @keyup.enter="reloadPurchaseReturns"></div>
+                  <div class="df-f"><label>审核人</label><input v-model="retAuditBy" placeholder="姓名/账号" @keyup.enter="reloadPurchaseReturns"></div>
+                </div>
+                <div class="df-row">
+                  <div class="df-f"><label>审核状态</label>
+                    <div class="df-radios">
+                      <label><input type="radio" :value="1" v-model.number="retAuditStatus">待审核</label>
+                      <label><input type="radio" :value="2" v-model.number="retAuditStatus">已生效</label>
+                      <label><input type="radio" :value="0" v-model.number="retAuditStatus">全部</label>
+                    </div>
+                  </div>
+                  <div class="df-f"><label>日期模式</label>
+                    <div class="df-radios">
+                      <label><input type="radio" value="create" v-model="retDateMode">制单日期</label>
+                      <label><input type="radio" value="audit" v-model="retDateMode">审核日期</label>
+                      <label><input type="radio" value="return" v-model="retDateMode">退货日期</label>
+                    </div>
+                  </div>
+                  <div class="df-f"><label>退货商品</label><input v-model="retProductName" placeholder="商品名称/编码/条码" @keyup.enter="reloadPurchaseReturns"></div>
+                </div>
+                <div class="df-row">
+                  <div class="df-f"><label>关联单号</label><input v-model="retRelatedNo" placeholder="引用的入库单号" @keyup.enter="reloadPurchaseReturns"></div>
+                  <div class="df-f df-wide"><label>备注</label><input v-model="retRemarkFilter" placeholder="备注关键字" @keyup.enter="reloadPurchaseReturns"></div>
+                  <div class="df-f df-acts">
+                    <button class="doc-btn primary" @click="reloadPurchaseReturns">查询</button>
+                    <button class="doc-btn" @click="resetReturnFilter">重置</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="doc-list">
+                <table class="doc-table">
+                  <thead>
+                    <tr>
+                      <th class="ck"><input type="checkbox" :checked="retAllChecked" @change="toggleAllReturns"></th>
+                      <th v-show="retColShow.returnNo" class="w-no">单据编号</th>
+                      <th v-show="retColShow.auditStatus" class="w-st">审核状态</th>
+                      <!-- 1.33.5：审核后才冲减库存与应付，这一列让「待审核但还没动账」看得见 -->
+                      <th v-show="retColShow.stockPosted" class="w-st">库存/应付</th>
+                      <th v-show="retColShow.supplierCode" class="w-scode">供应商编码</th>
+                      <th v-show="retColShow.supplierName">供应商</th>
+                      <th v-show="retColShow.warehouseName">退货仓</th>
+                      <th v-show="retColShow.operatorName" class="w-op">制单人</th>
+                      <th v-show="retColShow.createdAt" class="w-time">制单日期</th>
+                      <th v-show="retColShow.returnDate" class="w-date">退货日期</th>
+                      <th v-show="retColShow.totalAmount" class="w-amt num">单据金额</th>
+                      <th v-show="retColShow.auditBy" class="w-op">审核人</th>
+                      <th v-show="retColShow.auditAt" class="w-time">审核日期</th>
+                      <th v-show="retColShow.relatedNo" class="w-no">关联单号</th>
+                      <th v-show="retColShow.remark">备注</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="r in retRows" :key="r.id" @click="openReturnDetail(r)" :class="{sel: retChecked.includes(r.id)}">
+                      <td class="ck" @click.stop><input type="checkbox" :checked="retChecked.includes(r.id)" @change="toggleReturnCheck(r.id)"></td>
+                      <td v-show="retColShow.returnNo" class="mono">{{ r.returnNo }}</td>
+                      <td v-show="retColShow.auditStatus">
+                        <span class="doc-flag" :class="Number(r.status)===2?'ok':'wait'">
+                          <i></i>{{ Number(r.status)===2 ? '已生效' : '待审核' }}
+                        </span>
+                      </td>
+                      <td v-show="retColShow.stockPosted">
+                        <span class="doc-flag" :class="Number(r.stockPosted)===1?'ok':'wait'">
+                          <i></i>{{ Number(r.stockPosted)===1 ? '已冲减' : '未冲减' }}
+                        </span>
+                      </td>
+                      <td v-show="retColShow.supplierCode" class="mono">{{ r.supplierCode||'-' }}</td>
+                      <td v-show="retColShow.supplierName" :title="r.supplierName">{{ r.supplierName||'-' }}</td>
+                      <td v-show="retColShow.warehouseName">{{ r.warehouseName||'-' }}</td>
+                      <td v-show="retColShow.operatorName">{{ r.operatorName||'-' }}</td>
+                      <td v-show="retColShow.createdAt">{{ fmtTime(r.createdAt) }}</td>
+                      <td v-show="retColShow.returnDate">{{ r.returnDate||'-' }}</td>
+                      <td v-show="retColShow.totalAmount" class="num">{{ money(r.totalAmount) }}</td>
+                      <td v-show="retColShow.auditBy">{{ r.auditBy||'-' }}</td>
+                      <td v-show="retColShow.auditAt">{{ r.auditAt?fmtTime(r.auditAt):'-' }}</td>
+                      <td v-show="retColShow.relatedNo" class="mono">{{ r.relatedNo||'-' }}</td>
+                      <td v-show="retColShow.remark" :title="r.remark">{{ r.remark||'' }}</td>
+                    </tr>
+                    <tr v-if="!retRows.length"><td :colspan="15" class="empty">当前条件下没有单据，点「新增」建立采购退货单，或调整查询条件</td></tr>
+                  </tbody>
+                  <!-- 表尾合计行（1.54.0）：只算当前页，各单元格的 v-show 与表头列显隐保持一致，隐藏列时不会错位 -->
+                  <tfoot v-if="retRows.length">
+                    <tr class="sum-row">
+                      <td></td>
+                      <td v-show="retColShow.returnNo">本页合计</td>
+                      <td v-show="retColShow.auditStatus">{{ retRows.length }} 张</td>
+                      <td v-show="retColShow.stockPosted"></td>
+                      <td v-show="retColShow.supplierCode"></td>
+                      <td v-show="retColShow.supplierName"></td>
+                      <td v-show="retColShow.warehouseName"></td>
+                      <td v-show="retColShow.operatorName"></td>
+                      <td v-show="retColShow.createdAt"></td>
+                      <td v-show="retColShow.returnDate"></td>
+                      <td v-show="retColShow.totalAmount" class="num">¥{{ money(retRows.reduce((s,r)=>s+Number(r.totalAmount||0),0)) }}</td>
+                      <td v-show="retColShow.auditBy"></td>
+                      <td v-show="retColShow.auditAt"></td>
+                      <td v-show="retColShow.relatedNo"></td>
+                      <td v-show="retColShow.remark"></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              <div class="doc-foot">
+                <span>退货金额合计 <b>¥{{ money(retSummary.amountSum) }}</b> · 数量合计 <b>{{ retSummary.qtySum }}</b></span>
+                <span class="doc-hint">点击单据行查看详情（只读查询）；新增单据请点左上角「＋ 新增」</span>
+                <Pager :page="retPage" :size="retSize" :total="retTotal" :selected="retChecked.length" unit="张"
+                       @update:page="v=>{retPage=v;loadPurchaseReturns()}" @update:size="v=>{retSize=v;retPage=1;loadPurchaseReturns()}"></Pager>
+              </div>
+            </div>
+          </section>

@@ -1,0 +1,25 @@
+      <div v-if="confirmState.open" class="modal-mask ws-page confirm-mask" @click.self="resolveConfirm(false)">
+        <div class="modal confirm-dialog" role="alertdialog" aria-modal="true" aria-label="操作确认">
+          <div class="modal-head">
+            <h3>{{ confirmState.title }}</h3>
+            <button class="modal-close" type="button" @click="resolveConfirm(false)">×</button>
+          </div>
+          <div class="modal-body">
+            <p class="confirm-msg">{{ confirmState.message }}</p>
+            <div class="cf-pwd" v-if="confirmState.needPassword">
+              <label class="cf-lb">当前登录账号密码</label>
+              <input class="input cf-input" type="password" v-model="confirmState.password" autocomplete="current-password"
+                     placeholder="请输入密码确认身份" @keyup.enter="confirmEnabled && resolveConfirm(true)" />
+              <div class="cf-tip">密码不对不会执行任何操作，可重新输入。</div>
+            </div>
+            <label class="cf-ack" v-if="confirmState.sqlRisk">
+              <input type="checkbox" v-model="confirmState.ackSql" />
+              <span>我已知晓：这次升级执行过 SQL，回滚只还原程序文件，数据库结构、数据不会退回</span>
+            </label>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" type="button" @click="resolveConfirm(false)">{{ confirmState.cancelText }}</button>
+            <button class="btn primary confirm-ok" type="button" :disabled="!confirmEnabled" @click="resolveConfirm(true)">{{ confirmState.confirmText }}</button>
+          </div>
+        </div>
+      </div>

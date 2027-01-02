@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Codeup">
+  <!-- 阿里云云效 Codeup 标识（自绘）：橙底圆角块 + 白色分支符号，和 Gitee/GitHub 的尺寸对齐 -->
+  <rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#FF6A00"/>
+  <circle cx="8.6" cy="7.4" r="2.1" fill="#fff"/>
+  <circle cx="8.6" cy="16.6" r="2.1" fill="#fff"/>
+  <circle cx="15.6" cy="10.2" r="2.1" fill="#fff"/>
+  <path d="M8.6 9.5v5" stroke="#fff" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+  <path d="M15.6 12.3c0 2.9-2 3.9-4.6 4.3" stroke="#fff" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+</svg>

@@ -1,0 +1,29 @@
+{
+  "versions": [
+    {
+      "version": "1.54.13",
+      "sha": "5b172475f33ae16acbf36214fc72516cafb36edd",
+      "date": "2027-01-02"
+    },
+    {
+      "version": "1.54.14",
+      "sha": "b203ba8a54269dfc6f356f5f9f9e2a1fe76fe696",
+      "date": "2027-01-02"
+    },
+    {
+      "version": "1.54.15",
+      "sha": "50bf83c6ce1883da2cd395ccb1519d0047e57cd8",
+      "date": "2027-01-02"
+    },
+    {
+      "version": "1.54.16",
+      "sha": "522aec21c081a3a57a829d7f8588647fe12660c0",
+      "date": "2027-01-02"
+    },
+    {
+      "version": "1.54.17",
+      "sha": "d9d27f04ce018992e52d8fe295ef09bfc5423d12",
+      "date": "2027-01-02"
+    }
+  ]
+}

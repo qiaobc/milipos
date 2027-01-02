@@ -1,0 +1,46 @@
+          <section v-if="pageTabsOn.productSettings" v-show="page==='productSettings'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>商品设置（全局规则）</h3>
+                <div class="head-tools"><button class="btn primary" @click="saveProductSettings">保存设置</button></div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table setting-table">
+                  <thead><tr><th>规则项</th><th>说明</th><th>设置</th></tr></thead>
+                  <tbody>
+                    <template v-for="it in settingsItems" :key="it.key">
+                      <tr>
+                        <td><strong>{{ it.name }}</strong><br><span class="setting-group">{{ it.group }}</span></td>
+                        <td class="setting-remark">{{ it.remark }}</td>
+                        <td>
+                          <label v-if="it.type==='switch'" class="switch-line">
+                            <input type="checkbox" v-model="settingsForm[it.key]"> {{ settingsForm[it.key] ? '开启' : '关闭' }}
+                          </label>
+                          <input v-else-if="it.type==='number'" v-model.number="settingsForm[it.key]" type="number" class="tool-input setting-input" :min="it.min" :max="it.max">
+                          <select v-else-if="it.type==='select'" v-model="settingsForm[it.key]" class="tool-input setting-input">
+                            <option v-for="o in it.options" :key="o.value" :value="String(o.value)">{{ o.label }}</option>
+                          </select>
+                        </td>
+                      </tr>
+                    </template>
+                    <tr v-if="!settingsItems.length && reqBusy('/product-settings')"><td colspan="3" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!settingsItems.length"><td colspan="3" class="empty">暂无设置项</td></tr>
+                  </tbody>
+                </table>
+                <div class="scale-preview" v-if="settingsItems.some(it=>it.group==='生鲜码 / 电子秤')">
+                  <div class="scale-preview-head">
+                    <strong>秤码试算</strong>
+                    <span>前缀 <b>{{ settingsForm.productScaleBarcodePrefix || '22' }}</b>　商品码取 <b>00001</b>（当季小白菜），照这个码在秤上打一张，扫一下就知道规则对不对。</span>
+                  </div>
+                  <ul class="scale-code-list">
+                    <li v-for="s in scaleSampleCodes" :key="s.code">
+                      <code>{{ s.code }}</code><span>{{ s.displayName || s.name }}</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <div class="panel-foot">
+                <button class="btn primary" @click="saveProductSettings">保存设置</button>
+                <span class="foot-hint">规则保存后立即影响商品档案与类别校验。</span>
+              </div>
+            </div>
+          </section>

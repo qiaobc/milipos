@@ -1,0 +1,32 @@
+      <div v-if="supplierBizDialog" class="modal-mask biz-check-mask" @click.self="supplierBizDialog=false">
+        <div class="modal biz-check-modal">
+          <div class="modal-head"><h3>经营方式变更核验</h3><button class="modal-close" @click="supplierBizDialog=false">×</button></div>
+          <div class="modal-body" v-if="supplierBizCheck">
+            <div class="biz-head">供应商「{{ supplierBizCheck.supplierName }}」当前经营方式：<b>{{ supplierBizCheck.currentTypeText }}</b></div>
+            <table class="pkg-table biz-check-table">
+              <thead><tr><th style="width:110px">核验项</th><th style="width:80px">数量</th><th>结果</th></tr></thead>
+              <tbody>
+                <tr v-for="it in supplierBizCheck.items" :key="it.key">
+                  <td>{{ it.label }}</td>
+                  <td class="mono">{{ it.count }}</td>
+                  <td>
+                    <span class="biz-pass" v-if="it.pass">通过 · {{ it.text }}</span>
+                    <span class="biz-fail" v-else>未通过 · {{ it.text }}<em>{{ it.hint }}</em></span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="biz-sum" :class="supplierBizCheck.canChange ? 'ok' : 'no'">
+              {{ supplierBizCheck.canChange ? '核验通过，可以变更经营方式：改完下拉框记得点「保存」' : '核验未通过，先把上面未通过的项处理干净再来' }}
+            </div>
+            <div class="biz-tip" v-if="supplierBizHasLinkedProduct">
+              关联商品不想一个个改？点右下角「去转供应商单」，勾选这批商品、选好新供应商，保存后审核生效，商品就整批换家了。
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="supplierBizDialog=false">关闭</button>
+            <button class="btn" v-if="supplierBizHasLinkedProduct" @click="gotoProductTransfer">去转供应商单</button>
+            <button class="btn primary" :disabled="!supplierBizCheck || !supplierBizCheck.canChange" @click="applySupplierBizUnlock">解锁经营方式</button>
+          </div>
+        </div>
+      </div>

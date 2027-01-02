@@ -1,0 +1,37 @@
+          <section v-if="pageTabsOn.warehouses" v-show="page==='warehouses'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>仓库信息</h3>
+                <div class="head-tools">
+                  <input v-model="warehouseKeyword" placeholder="仓库名称/编码/负责人" class="tool-input" @keyup.enter="loadWarehouses(1)">
+                  <select v-model="warehouseStoreFilter" class="tool-select">
+                    <option value="">全部门店</option><option value="0">总部</option>
+                    <option v-for="s in storeOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                  </select>
+                  <select v-model="warehouseCategoryFilter" class="tool-select">
+                    <option value="">全部类型</option><option v-for="c in warehouseCategoryOptions" :key="c.name" :value="c.name">{{ c.name }}</option>
+                  </select>
+                  <button class="btn" @click="loadWarehouses(1)">查询</button>
+                  <button class="btn" @click="openIo('warehouses')">导入</button>
+                  <button class="btn" @click="exportIo('warehouses')">导出</button>
+                  <button class="btn primary" @click="showWarehouseModal()">+ 新增仓库</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>仓库编码</th><th>仓库名称</th><th>所属门店</th><th>仓库类型</th><th>面积(㎡)</th><th>负责人</th><th>联系电话</th><th>状态</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="w in warehouseRows" :key="w.id">
+                      <td class="mono">{{ w.code }}</td><td class="bold">{{ w.name }}</td><td>{{ w.storeName }}</td>
+                      <td><span class="badge" :class="w.category==='冷仓'?'st-3':'st-1'">{{ w.category }}</span></td>
+                      <td>{{ w.area||'-' }}</td><td>{{ w.manager||'-' }}</td><td class="mono">{{ w.phone||'-' }}</td>
+                      <td><span class="badge" :class="w.status===1?'st-2':'st-4'">{{ w.status===1?'启用':'停用' }}</span></td>
+                      <td class="nowrap"><button class="link-btn" @click="showWarehouseModal(w)">修改</button><button class="link-btn danger" @click="removeWarehouse(w)">删除</button></td>
+                    </tr>
+                    <tr v-if="!warehouseRows.length && reqBusy('/warehouses')"><td colspan="9" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!warehouseRows.length"><td colspan="9" class="empty">暂无仓库，点击右上角新增</td></tr>
+                  </tbody>
+                </table>
+                <Pager :busy="reqBusy('/warehouses')" :page="warehousePage" :size="warehouseSize" :total="warehouseTotal" @update:page="loadWarehouses($event)" @update:size="warehouseSize=$event;loadWarehouses(1)"></Pager>
+              </div>
+            </div>
+          </section>

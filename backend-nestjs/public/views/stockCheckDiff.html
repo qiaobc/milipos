@@ -1,0 +1,95 @@
+          <section v-if="pageTabsOn.stockCheckDiff" v-show="page==='stockCheckDiff'" class="page">
+            <div class="doc-wrap">
+              <div class="doc-bar">
+                <div class="doc-bar-left">
+                  <button class="doc-btn primary" @click="reloadCheckDiff">查询</button>
+                  <button class="doc-btn primary" @click="ckdFilterOpen=!ckdFilterOpen">{{ ckdFilterOpen ? '隐藏查询条件' : '显示查询条件' }}</button>
+                </div>
+                <div class="doc-bar-right">
+                  <button class="doc-btn" @click="printCheckDiff">打印差异单</button>
+                  <button class="doc-btn" @click="exportCheckDiff">导出</button>
+                  <button class="doc-btn" @click="go('stockChecks')">盘点单</button>
+                </div>
+              </div>
+
+              <div v-show="ckdFilterOpen" class="doc-filter">
+                <div class="df-row">
+                  <div class="df-f"><label class="req">盘点日期</label>
+                    <div class="df-range"><date-pick v-model="ckdDateFrom" v-model:range-end="ckdDateTo" range></date-pick></div>
+                  </div>
+                  <div class="df-f"><label>盘点仓库</label>
+                    <select v-model="ckdWarehouseId" @change="reloadCheckDiff">
+                      <option value="">全部</option>
+                      <option v-for="w in ckWarehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f df-wide"><label>商品 / 单号</label>
+                    <input v-model="ckdKeyword" placeholder="盘点单号、商品名称、条码，回车查询" @keyup.enter="reloadCheckDiff">
+                  </div>
+                </div>
+                <div class="df-row">
+                  <div class="df-f"><label>差异显示</label>
+                    <div class="df-radios">
+                      <label><input type="radio" :value="true" v-model="ckdOnlyDiff" @change="reloadCheckDiff">只看有差异</label>
+                      <label><input type="radio" :value="false" v-model="ckdOnlyDiff" @change="reloadCheckDiff">全部明细</label>
+                    </div>
+                  </div>
+                  <div class="df-f"></div>
+                  <div class="df-f df-acts">
+                    <button class="doc-btn primary" @click="reloadCheckDiff">查询</button>
+                    <button class="doc-btn" @click="resetCheckDiffFilter">重置</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="doc-list">
+                <table class="doc-table ckd-list">
+                  <thead>
+                    <tr>
+                      <th class="w-no">盘点单号 / 日期</th>
+                      <th class="w-wh">仓库</th>
+                      <th>商品名称 / 条码</th>
+                      <th class="w-spec">规格 / 单位</th>
+                      <th class="num">账面</th>
+                      <th class="num">实盘</th>
+                      <th class="num">差异</th>
+                      <th class="num">进价</th>
+                      <th class="w-amt num">盈亏金额</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="r in ckdRows" :key="r.id" @click="openCheckDetail({id:r.checkId})"
+                        :title="r.auditTime ? '审核时间 ' + fmtTime(r.auditTime) : ''">
+                      <td>
+                        <div class="mono">{{ r.checkNo }}</div>
+                        <div class="ckd-sub">{{ r.checkDate }}</div>
+                      </td>
+                      <td>{{ r.warehouseName || '-' }}</td>
+                      <td>
+                        <div class="ckd-name">{{ r.productName }}</div>
+                        <div class="ckd-sub mono">{{ r.barcode || r.productCode || '-' }}</div>
+                      </td>
+                      <td>{{ r.spec || '-' }}<span class="ckd-sub"> / {{ r.unitName || '-' }}</span></td>
+                      <td class="num">{{ qtyText(r.bookQty) }}</td>
+                      <td class="num">{{ qtyText(r.actualQty) }}</td>
+                      <td class="num" :class="Number(r.diffQty)>0?'txt-ok':(Number(r.diffQty)<0?'txt-bad':'')">
+                        {{ Number(r.diffQty)>0 ? '+' : '' }}{{ qtyText(r.diffQty) }}
+                      </td>
+                      <td class="num">{{ money(r.costPrice) }}</td>
+                      <td class="num" :class="Number(r.diffAmount)>0?'txt-ok':(Number(r.diffAmount)<0?'txt-bad':'')">{{ money(r.diffAmount) }}</td>
+                    </tr>
+                    <tr v-if="!ckdRows.length"><td colspan="9" class="empty">当前条件下没有盘点差异，点「盘点单」新增盘点并填实盘数量后审核即可产生差异</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="doc-foot ckd-foot">
+                <span class="ckd-sum">差异 <b>{{ ckdTotal }}</b> 条 ·
+                  盈 <b class="txt-ok">{{ qtyText(ckdSummary.gainQty) }}/{{ money(ckdSummary.gainAmount) }}</b> ·
+                  亏 <b class="txt-bad">{{ qtyText(Math.abs(Number(ckdSummary.lossQty||0))) }}/{{ money(Math.abs(Number(ckdSummary.lossAmount||0))) }}</b> ·
+                  净 <b :class="Number(ckdSummary.netAmount)>0?'txt-ok':(Number(ckdSummary.netAmount)<0?'txt-bad':'')">{{ money(ckdSummary.netAmount) }}</b></span>
+                <Pager :page="ckdPage" :size="ckdSize" :total="ckdTotal"
+                       @update:page="v=>{ckdPage=v;loadCheckDiff()}" @update:size="v=>{ckdSize=v;reloadCheckDiff()}"></Pager>
+              </div>
+            </div>
+          </section>

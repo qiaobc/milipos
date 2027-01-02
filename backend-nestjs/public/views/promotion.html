@@ -1,0 +1,94 @@
+          <section v-if="pageTabsOn.promotion" v-show="page==='promotion'" class="page">
+            <div class="panel">
+              <div class="panel-head promo-list-head">
+                <button class="btn-add" @click="openPromotion()">+ 新增</button>
+                <h3>促销单</h3>
+                <span class="archive-count">共 {{ promoTotal }} 张</span>
+                <span class="archive-hint">默认浏览最近的促销单，双击单据可打开查看</span>
+                <div class="head-tools">
+                  <button class="btn" @click="promoFilterExpanded=!promoFilterExpanded">{{ promoFilterExpanded?'隐藏查询条件':'显示查询条件' }}</button>
+                  <button class="btn" @click="resetPromoFilter">重置</button>
+                  <button class="btn primary" @click="loadPromotions(1)">查询</button>
+                </div>
+              </div>
+
+              <div class="filter-panel" v-show="promoFilterExpanded">
+                <div class="filter-grid">
+                  <div class="filter-item"><label>查询日期</label>
+                    <div class="date-range"><date-pick v-model="promoFilter.dateFrom" v-model:range-end="promoFilter.dateTo" range></date-pick></div>
+                  </div>
+                  <div class="filter-item"><label>单据编号</label><input v-model="promoFilter.code" placeholder="PX0001..."></div>
+                  <div class="filter-item"><label>促销模式</label>
+                    <select v-model="promoFilter.mode">
+                      <option value="">全部</option>
+                      <option v-for="m in promoModes" :key="m.code" :value="m.code">{{ m.name }}</option>
+                    </select>
+                  </div>
+                  <div class="filter-item"><label>制单人</label><input v-model="promoFilter.creator" placeholder="制单人姓名"></div>
+                  <div class="filter-item"><label>审核状态</label>
+                    <div class="radio-line">
+                      <label><input type="radio" value="" v-model="promoFilter.auditStatus">全部</label>
+                      <label><input type="radio" value="0" v-model="promoFilter.auditStatus">未审核</label>
+                      <label><input type="radio" value="1" v-model="promoFilter.auditStatus">已审核</label>
+                    </div>
+                  </div>
+                  <div class="filter-item"><label>生效状态</label>
+                    <select v-model="promoFilter.effective">
+                      <option value="">全部</option>
+                      <option value="active">生效中</option>
+                      <option value="pending">未开始</option>
+                      <option value="expired">已结束</option>
+                      <option value="unaudit">未审核</option>
+                    </select>
+                  </div>
+                  <div class="filter-item"><label>起始日期</label>
+                    <div class="date-range"><date-pick v-model="promoFilter.startFrom" v-model:range-end="promoFilter.startTo" range></date-pick></div>
+                  </div>
+                  <div class="filter-item"><label>门店</label>
+                    <select v-model.number="promoFilter.storeId">
+                      <option :value="0">全部</option>
+                      <option v-for="s in storeOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel-body no-pad">
+                <table class="data-table promo-list-table">
+                  <thead><tr>
+                    <th>单据编号</th><th>审核状态</th><th>促销模式</th><th>促销方式</th><th>商品数</th>
+                    <th>机构</th><th>制单人</th><th>制单日期</th><th>起始日期</th><th>结束日期</th><th>生效状态</th><th>操作</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="r in promotions" :key="r.id" @dblclick="openPromotion(r)">
+                      <td class="mono">{{ r.code }}</td>
+                      <td>
+                        <span class="badge" :class="r.status===1?'ok':'wait'">
+                          <i class="audit-dot" :class="r.status===1?'on':''"></i>{{ r.status===1?'已审核':'未审核' }}
+                        </span>
+                      </td>
+                      <td>{{ r.modeName }}</td>
+                      <td>{{ r.schemeName }}</td>
+                      <td>{{ r.itemCount }}</td>
+                      <td>{{ r.storeName }}</td>
+                      <td>{{ r.creator }}</td>
+                      <td class="time">{{ fmtTime(r.createdAt) }}</td>
+                      <td>{{ r.startDate }}</td>
+                      <td>{{ r.endDate }}</td>
+                      <td><span class="badge" :class="'eff-'+(r.effective==='生效中'?'on':(r.effective==='未审核'?'wait':'off'))">{{ r.effective }}</span></td>
+                      <td class="op-cell">
+                        <button class="link-btn" @click="openPromotion(r)">查看</button>
+                        <button class="link-btn" v-if="r.status===0" @click="openPromotion(r, true)">修改</button>
+                        <button class="link-btn" v-if="r.status===0" @click="auditPromotion(r,'audit')">审核</button>
+                        <button class="link-btn" v-else @click="auditPromotion(r,'cancel')">反审核</button>
+                        <button class="link-btn danger" v-if="r.status===0" @click="deletePromotion(r)">删除</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!promotions.length"><td colspan="12" class="empty">还没有促销单，点左上角「+ 新增」建第一张</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <Pager :page="promoPage" :size="promoSize" :total="promoTotal"
+                     @update:page="v=>loadPromotions(v)" @update:size="v=>{promoSize=v;loadPromotions(1)}"/>
+            </div>
+          </section>

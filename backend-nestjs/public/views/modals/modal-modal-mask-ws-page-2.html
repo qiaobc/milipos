@@ -1,0 +1,28 @@
+      <div v-if="wlDetailModal && wlDetail" class="modal-mask ws-page" @click.self="wlDetailModal=false">
+        <div class="modal modal-wide">
+          <div class="modal-head"><h3>批发单 {{ wlDetail.orderNo }}</h3><button class="modal-close" @click="wlDetailModal=false">×</button></div>
+          <div class="modal-body">
+            <p>客户：<strong>{{ wlDetail.customerName }}</strong>　等级：{{ wlDetail.levelName || '-' }}　状态：{{ wlOrderStatusText(wlDetail.status) }}</p>
+            <p>联系人：{{ wlDetail.contact || '-' }}　电话：{{ wlDetail.phone || '-' }}　开单：{{ fmtTime(wlDetail.createdAt) }}　出库：{{ wlDetail.shippedAt ? fmtTime(wlDetail.shippedAt) : '-' }}</p>
+            <table class="data-table" style="margin-top:10px">
+              <thead><tr><th>商品</th><th>数量</th><th>批发价</th><th>成本价</th><th>金额</th></tr></thead>
+              <tbody>
+                <tr v-for="(i,idx) in wlDetail.items" :key="idx">
+                  <td class="bold">{{ i.productName }}</td>
+                  <td>{{ money2(i.qty) }}</td>
+                  <td>¥{{ money(i.price) }}</td>
+                  <td>¥{{ money(i.costPrice) }}</td>
+                  <td>¥{{ money(i.amount) }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="draft-total"><span>已退 ¥{{ money(wlDetail.returnAmount) }}　批发金额</span><strong>¥{{ money(wlDetail.totalAmount) }}</strong></div>
+            <p v-if="wlDetail.remark">备注：{{ wlDetail.remark }}</p>
+          </div>
+          <div class="modal-foot">
+            <button v-if="wlDetail.status===1" class="btn primary" @click="wlDetailModal=false;shipWlOrder(wlDetail)">确认出库</button>
+            <button v-if="wlDetail.status===1" class="btn" @click="wlDetailModal=false;cancelWlOrder(wlDetail)">作废</button>
+            <button class="btn" @click="wlDetailModal=false">关闭</button>
+          </div>
+        </div>
+      </div>

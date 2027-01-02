@@ -1,0 +1,18 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+      ★ 这本字典是**故意留空**的，别往里加颜色。
+
+      它只干一件事：在 App.Resources.MergedDictionaries 里占住 **[1]** 这个位置，
+      让 AccentManager 知道往哪儿放主题色叠加层（见 AccentManager.cs）。
+      WPF 里后添加的字典覆盖先添加的同名键，所以顺序必须是：
+
+          [0] 明暗色板 Dark.xaml / Light.xaml   ← 换整本
+          [1] 本空字典 → 主题色叠加层           ← 换整本（默认米粒橙时保持空）
+          [2] Controls.xaml 控件样式            ← 常驻不动
+
+      ⚠️ 别把 Controls.xaml 挪到 [1] 前头：控件样式里那些 {DynamicResource 品牌色}
+         会被本层正确覆盖，顺序反了主题色就压不住。
+    -->
+</ResourceDictionary>

@@ -1,0 +1,406 @@
+<Window
+        xmlns:local="clr-namespace:MiLiCashier" x:Class="MiLiCashier.ProductCreateDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="商品建档" Height="740" Width="980"
+        MinWidth="880" MinHeight="520"
+        WindowStartupLocation="CenterOwner" FontFamily="Microsoft YaHei"
+        ResizeMode="CanResize" Loaded="Window_Loaded" Background="{DynamicResource BgApp}"
+        WindowStyle="None"
+        Style="{StaticResource DlgWindow}">
+    <!-- v1.0.52：照行业主流「商品档案」重排 —— 字段按 基本信息 / 价格信息 / 营业与采购 /
+         辅助信息 分组，必填项红星用**红字**（Danger）；窗口可缩放，小屏自动限高 + 内容滚动。 -->
+    <Window.Resources>
+        <Style x:Key="Lbl" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="Foreground" Value="{DynamicResource TxtDim}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+        </Style>
+        <Style x:Key="Box" TargetType="TextBox" BasedOn="{StaticResource FieldBox}">
+            <!-- 尺寸/字号按建档窗的密度微调；底色、圆角、聚焦描边一律继承全局 FieldBox。
+                 ★ 不能只写 Background/BorderBrush 就完事：WPF 默认文本框模板在暗色底上
+                   仍会画出白底，必须换掉模板（这正是 v101 前"弹窗白框"的来源之一）。 -->
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Padding" Value="8,0"/>
+        </Style>
+        <Style x:Key="Cmb" TargetType="ComboBox" BasedOn="{StaticResource FieldCombo}">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Height" Value="34"/>
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Foreground" Value="{DynamicResource TxtOff}"/>
+            <Setter Property="Margin" Value="2,3,0,0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <!-- 只读展示值（定价毛利率、维护记录） -->
+        <Style x:Key="RoText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Foreground" Value="{DynamicResource Amber}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Height" Value="34"/>
+        </Style>
+        <Style x:Key="SecTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14.5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TxtMain}"/>
+            <Setter Property="Margin" Value="9,0,0,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6"
+                      GlassFrameThickness="0" CornerRadius="0"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <DockPanel Background="{DynamicResource BgApp}">
+        <local:DlgChrome DockPanel.Dock="Top" Title="商品建档"/>
+        <Grid Margin="24,16,24,16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 标题 + 说明 -->
+            <StackPanel Grid.Row="0">
+                <StackPanel Orientation="Horizontal">
+                    <Border Background="{DynamicResource Brand}" CornerRadius="6" Width="28" Height="28" VerticalAlignment="Center">
+                        <TextBlock Text="+" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource TxtOnBrand}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="商品建档" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource TxtMain}"
+                               Margin="11,0,0,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="字段与后台「商品管理 → 商品档案」同一套，建档后会同步到后台"
+                               FontSize="12.5" Foreground="{DynamicResource TxtOff}" Margin="14,6,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock FontSize="13" Foreground="{DynamicResource TxtDim}" Margin="0,9,0,0" TextWrapping="Wrap">
+                    <Run Text="这个条码在本机商品档案里没有。填一下基本信息就能卖 —— "/><Run
+                        Text="红色星号 *" Foreground="{DynamicResource Danger}" FontWeight="Bold"/><Run
+                        Text=" 是必填（条码、商品名称、商品类别、零售价），其余都可以留空，以后到后台补。"/></TextBlock>
+            </StackPanel>
+
+            <!-- ================= 表单（可滚动） ================= -->
+            <ScrollViewer x:Name="FormScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0" Padding="0,0,4,0">
+                <StackPanel>
+
+                    <!-- ===== 基本信息 ===== -->
+                    <Border Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource LineC}" BorderThickness="1"
+                            CornerRadius="10" Padding="18,14" Margin="0,0,0,12">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Border Width="3" Height="14" Background="{DynamicResource Brand}" CornerRadius="2" VerticalAlignment="Center"/>
+                                <TextBlock Text="基本信息" Style="{StaticResource SecTitle}"/>
+                            </StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="26"/>
+                                    <ColumnDefinition Width="96"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- 0：条码* / 商品名称* -->
+                                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource Lbl}">
+                                    <Run Text="条码"/><Run Text=" *" Foreground="{DynamicResource Danger}" FontWeight="Bold"/></TextBlock>
+                                <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,10">
+                                    <TextBox x:Name="BarcodeBox" Style="{StaticResource Box}" TextChanged="Field_TextChanged"/>
+                                    <TextBlock x:Name="BarcodeHint" Style="{StaticResource Hint}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Row="0" Grid.Column="3" Style="{StaticResource Lbl}">
+                                    <Run Text="商品名称"/><Run Text=" *" Foreground="{DynamicResource Danger}" FontWeight="Bold"/></TextBlock>
+                                <StackPanel Grid.Row="0" Grid.Column="4" Margin="0,0,0,10">
+                                    <TextBox x:Name="NameBox" Style="{StaticResource Box}" MaxLength="80" TextChanged="Field_TextChanged"/>
+                                    <TextBlock x:Name="NameHint" Style="{StaticResource Hint}" Text="正在从商品库读取名称…"/>
+                                </StackPanel>
+
+                                <!-- 1：自编码 / 商品简称 -->
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="自编码" Style="{StaticResource Lbl}"/>
+                                <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,10">
+                                    <TextBox x:Name="SkuBox" Style="{StaticResource Box}" MaxLength="32" HorizontalContentAlignment="Left"
+                                             TextChanged="Field_TextChanged"/>
+                                    <TextBlock x:Name="SkuHint" Style="{StaticResource Hint}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Row="1" Grid.Column="3" Text="商品简称" Style="{StaticResource Lbl}"/>
+                                <StackPanel Grid.Row="1" Grid.Column="4" Margin="0,0,0,10">
+                                    <TextBox x:Name="ShortBox" Style="{StaticResource Box}" MaxLength="40" HorizontalContentAlignment="Left"/>
+                                    <TextBlock Style="{StaticResource Hint}" Text="留空自动取名称前 8 字；小票/购物车默认显示简称"/>
+                                </StackPanel>
+
+                                <!-- 2：助记码 / 英文名称 -->
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="助记码" Style="{StaticResource Lbl}"/>
+                                <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,0,0,10">
+                                    <TextBox x:Name="MnemonicBox" Style="{StaticResource Box}" MaxLength="20" HorizontalContentAlignment="Left"/>
+                                    <TextBlock Style="{StaticResource Hint}" Text="名称拼音首字母，如 椰树矿泉水 → yskqs；主界面搜索认它"/>
+                                </StackPanel>
+                                <TextBlock Grid.Row="2" Grid.Column="3" Text="英文名称" Style="{StaticResource Lbl}"/>
+                                <TextBox x:Name="EnNameBox" Grid.Row="2" Grid.Column="4" Style="{StaticResource Box}"
+                                         MaxLength="80" HorizontalContentAlignment="Left" Margin="0,0,0,10"/>
+
+                                <!-- 3：商品类别* / 品牌 -->
+                                <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource Lbl}">
+                                    <Run Text="商品类别"/><Run Text=" *" Foreground="{DynamicResource Danger}" FontWeight="Bold"/></TextBlock>
+                                <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,0,0,10">
+                                    <ComboBox x:Name="CatCombo" Style="{StaticResource Cmb}" SelectionChanged="CatCombo_SelectionChanged"/>
+                                    <TextBlock x:Name="CatHint" Style="{StaticResource Hint}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Row="3" Grid.Column="3" Text="品牌" Style="{StaticResource Lbl}"/>
+                                <TextBox x:Name="BrandBox" Grid.Row="3" Grid.Column="4" Style="{StaticResource Box}"
+                                         MaxLength="40" HorizontalContentAlignment="Left" Margin="0,0,0,10"/>
+
+                                <!-- 4：单位 / 规格 -->
+                                <TextBlock Grid.Row="4" Grid.Column="0" Text="单位" Style="{StaticResource Lbl}"/>
+                                <TextBox x:Name="UnitBox" Grid.Row="4" Grid.Column="1" Style="{StaticResource Box}"
+                                         MaxLength="10" HorizontalContentAlignment="Left" Margin="0,0,0,10"/>
+                                <TextBlock Grid.Row="4" Grid.Column="3" Text="规格" Style="{StaticResource Lbl}"/>
+                                <TextBox x:Name="SpecBox" Grid.Row="4" Grid.Column="4" Style="{StaticResource Box}"
+                                         MaxLength="40" HorizontalContentAlignment="Left" Margin="0,0,0,10"/>
+
+                                <!-- 5：包装单位 / 产地 -->
+                                <TextBlock Grid.Row="5" Grid.Column="0" Text="包装单位" Style="{StaticResource Lbl}"/>
+                                <StackPanel Grid.Row="5" Grid.Column="1">
+                                    <TextBox x:Name="PackUnitBox" Style="{StaticResource Box}" MaxLength="10" HorizontalContentAlignment="Left"/>
+                                    <TextBlock Style="{StaticResource Hint}" Text="整件单位，如 箱；零卖仍按「单位」算"/>
+                                </StackPanel>
+                                <TextBlock Grid.Row="5" Grid.Column="3" Text="产地" Style="{StaticResource Lbl}"/>
+                                <TextBox x:Name="OriginBox" Grid.Row="5" Grid.Column="4" Style="{StaticResource Box}"
+                                         MaxLength="60" HorizontalContentAlignment="Left"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ===== 价格信息 ===== -->
+                    <Border Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource LineC}" BorderThickness="1"
+                            CornerRadius="10" Padding="18,14" Margin="0,0,0,12">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Border Width="3" Height="14" Background="{DynamicResource Brand}" CornerRadius="2" VerticalAlignment="Center"/>
+                                <TextBlock Text="价格信息" Style="{StaticResource SecTitle}"/>
+                            </StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="26"/>
+                                    <ColumnDefinition Width="96"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- 0：零售价* / 进货价 -->
+                                <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource Lbl}">
+                                    <Run Text="零售价"/><Run Text=" *" Foreground="{DynamicResource Danger}" FontWeight="Bold"/></TextBlock>
+                                <Grid Grid.Row="0" Grid.Column="1" Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="SaleBox" Style="{StaticResource Box}" TextChanged="Field_TextChanged"/>
+                                    <TextBlock Grid.Column="1" Text="元" Style="{StaticResource Lbl}" Margin="8,0,0,0"/>
+                                </Grid>
+                                <TextBlock Grid.Row="0" Grid.Column="3" Text="进货价" Style="{StaticResource Lbl}"/>
+                                <Grid Grid.Row="0" Grid.Column="4" Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="CostBox" Style="{StaticResource Box}" TextChanged="Field_TextChanged"/>
+                                    <TextBlock Grid.Column="1" Text="元" Style="{StaticResource Lbl}" Margin="8,0,0,0"/>
+                                </Grid>
+
+                                <!-- 1：会员价 / 批发价 -->
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="会员价" Style="{StaticResource Lbl}"/>
+                                <Grid Grid.Row="1" Grid.Column="1" Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="MemberBox" Style="{StaticResource Box}" TextChanged="Field_TextChanged"/>
+                                    <TextBlock Grid.Column="1" Text="元" Style="{StaticResource Lbl}" Margin="8,0,0,0"/>
+                                </Grid>
+                                <TextBlock Grid.Row="1" Grid.Column="3" Text="批发价" Style="{StaticResource Lbl}"/>
+                                <Grid Grid.Row="1" Grid.Column="4" Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="WholeBox" Style="{StaticResource Box}" TextChanged="Field_TextChanged"/>
+                                    <TextBlock Grid.Column="1" Text="元" Style="{StaticResource Lbl}" Margin="8,0,0,0"/>
+                                </Grid>
+
+                                <!-- 2：最低售价 / 定价毛利率（只读） -->
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="最低售价" Style="{StaticResource Lbl}"/>
+                                <StackPanel Grid.Row="2" Grid.Column="1">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="MinBox" Style="{StaticResource Box}"/>
+                                        <TextBlock Grid.Column="1" Text="元" Style="{StaticResource Lbl}" Margin="8,0,0,0"/>
+                                    </Grid>
+                                    <TextBlock Style="{StaticResource Hint}" Text="改价不得低于它；0 = 不限（本版仅留档，不拦改价）"/>
+                                </StackPanel>
+                                <TextBlock Grid.Row="2" Grid.Column="3" Text="定价毛利率" Style="{StaticResource Lbl}"/>
+                                <StackPanel Grid.Row="2" Grid.Column="4">
+                                    <TextBlock x:Name="MarginText" Style="{StaticResource RoText}" Text="—"/>
+                                    <TextBlock Style="{StaticResource Hint}" Text="按零售价与进货价自动算，不用填"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ===== 营业与采购 ===== -->
+                    <Border Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource LineC}" BorderThickness="1"
+                            CornerRadius="10" Padding="18,14" Margin="0,0,0,12">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Border Width="3" Height="14" Background="{DynamicResource Brand}" CornerRadius="2" VerticalAlignment="Center"/>
+                                <TextBlock Text="营业与采购" Style="{StaticResource SecTitle}"/>
+                            </StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="26"/>
+                                    <ColumnDefinition Width="96"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- 0：经营方式 / 计价方式 -->
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="经营方式" Style="{StaticResource Lbl}"/>
+                                <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,10">
+                                    <ComboBox x:Name="BizModeCombo" Style="{StaticResource Cmb}" SelectedIndex="0">
+                                        <ComboBoxItem Content="购销（买断自营）" Tag="purchase"/>
+                                        <ComboBoxItem Content="联营（按扣点分成）" Tag="joint"/>
+                                        <ComboBoxItem Content="代销（卖出后结算）" Tag="consign"/>
+                                    </ComboBox>
+                                </StackPanel>
+                                <TextBlock Grid.Row="0" Grid.Column="3" Text="计价方式" Style="{StaticResource Lbl}"/>
+                                <StackPanel Grid.Row="0" Grid.Column="4" Margin="0,0,0,10">
+                                    <ComboBox x:Name="PriceModeCombo" Style="{StaticResource Cmb}" SelectedIndex="0">
+                                        <ComboBoxItem Content="普通（按件）" Tag="normal"/>
+                                        <ComboBoxItem Content="计量（称重）" Tag="weight"/>
+                                        <ComboBoxItem Content="计件" Tag="piece"/>
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <!-- 1：进项税率 / 采购因子 -->
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="进项税率" Style="{StaticResource Lbl}"/>
+                                <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="TaxBox" Style="{StaticResource Box}"/>
+                                        <TextBlock Grid.Column="1" Text="%" Style="{StaticResource Lbl}" Margin="8,0,0,0"/>
+                                    </Grid>
+                                    <TextBlock Style="{StaticResource Hint}" Text="如 13、13.5；支持小数，可留空"/>
+                                </StackPanel>
+                                <TextBlock Grid.Row="1" Grid.Column="3" Text="采购因子" Style="{StaticResource Lbl}"/>
+                                <StackPanel Grid.Row="1" Grid.Column="4" Margin="0,0,0,10">
+                                    <TextBox x:Name="BuyFactorBox" Style="{StaticResource Box}" HorizontalContentAlignment="Left"/>
+                                    <TextBlock Style="{StaticResource Hint}" Text="订货换算倍数，默认 1"/>
+                                </StackPanel>
+
+                                <!-- 2：一排勾选 -->
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="销售限制" Style="{StaticResource Lbl}"/>
+                                <WrapPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="4" Margin="0,4,0,0">
+                                    <CheckBox x:Name="ChkBulk" Style="{StaticResource Chk}" Content="散装（称重）" Margin="0,0,18,8"/>
+                                    <CheckBox x:Name="ChkFresh" Style="{StaticResource Chk}" Content="生鲜" Margin="0,0,18,8"/>
+                                    <CheckBox x:Name="ChkHot" Style="{StaticResource Chk}" Content="爆款" Margin="0,0,18,8"/>
+                                    <CheckBox x:Name="ChkDiscount" Style="{StaticResource Chk}" Content="可打折" IsChecked="True" Margin="0,0,18,8"/>
+                                    <CheckBox x:Name="ChkBargain" Style="{StaticResource Chk}" Content="可议价" IsChecked="True" Margin="0,0,18,8"/>
+                                    <CheckBox x:Name="ChkReturn" Style="{StaticResource Chk}" Content="可退换" IsChecked="True" Margin="0,0,18,8"/>
+                                </WrapPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ===== 辅助信息 ===== -->
+                    <Border Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource LineC}" BorderThickness="1"
+                            CornerRadius="10" Padding="18,14">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Border Width="3" Height="14" Background="{DynamicResource Brand}" CornerRadius="2" VerticalAlignment="Center"/>
+                                <TextBlock Text="辅助信息" Style="{StaticResource SecTitle}"/>
+                            </StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="商品成分" Style="{StaticResource Lbl}"/>
+                                <StackPanel Grid.Row="0" Grid.Column="1">
+                                    <TextBox x:Name="CompositionBox" Style="{StaticResource Box}" MaxLength="255"
+                                             HorizontalContentAlignment="Left"/>
+                                    <TextBlock Style="{StaticResource Hint}" Text="如 小麦粉、饮用水、食用盐；可留空"/>
+                                </StackPanel>
+                                <!-- 维护记录（只读，照行业主流后台内页底部那排） -->
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="维护记录" Style="{StaticResource Lbl}" Margin="0,12,10,0"/>
+                                <TextBlock x:Name="MetaText" Grid.Row="1" Grid.Column="1" FontSize="12.5"
+                                           Foreground="{DynamicResource TxtOff}" Margin="2,16,0,0" TextWrapping="Wrap"
+                                           Text="建档人 — · 建档时间 —"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 校验提示：v1.0.97 从滚动区里搬出来 —— 以前放在表单最底部，
+                         类别没选/价格没填时报的错误滚到屏幕外，收银员点「建档并录入本单」
+                         看到的是"什么都没发生"，现场原话：「建档无效」。
+                         现在固定在按钮上方，没话时 Collapsed 不占地方（v108 同款做法）。 -->
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================= 底部按钮 ================= -->
+            <Grid Grid.Row="2" Margin="0,14,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock x:Name="ErrorText" Grid.Row="0" FontSize="13.5" Foreground="{DynamicResource Danger}"
+                           TextWrapping="Wrap" Margin="2,0,0,10" MinHeight="20" Visibility="Collapsed"/>
+                <!-- 小字提示单独一行：与按钮挤一行时只剩百来个像素，会折成两三行（v100 截图抓到的） -->
+                <TextBlock x:Name="FootHint" Grid.Row="1" FontSize="12.5" Foreground="{DynamicResource TxtOff}"
+                           TextWrapping="Wrap" Margin="0,0,0,12"
+                           Text="点「建档并录入本单」以后，这件货直接进本单，接着收款就行。"/>
+                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource BtnGhost}" x:Name="CancelBtn" Content="取消（Esc）" Width="130" Height="50"
+                            FontSize="15" Foreground="{DynamicResource BtnGhostFg}"
+                            Cursor="Hand" Click="CancelBtn_Click"/>
+                    <Button Style="{StaticResource BtnPrimary}" x:Name="OkBtn" Content="建档并录入本单" Width="196" Height="50"
+                            FontSize="16" FontWeight="Bold" Cursor="Hand" Margin="12,0,0,0" Click="OkBtn_Click"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>

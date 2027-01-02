@@ -1,0 +1,150 @@
+      <div v-if="tcTplModal" class="modal-mask ws-page" @click.self="tcTplModal=false">
+        <div class="modal modal-wide">
+          <div class="modal-head"><h3>{{ tcTplForm.id ? '修改次卡模板' : '新增次卡模板' }}</h3><button class="modal-close" @click="tcTplModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-sec">
+              <div class="form-sec-title">一、基本信息</div>
+              <div class="mc-form">
+                <div class="form-group">
+                  <label>次卡名称 *</label>
+                  <input v-model="tcTplForm.cardName" placeholder="如 洗剪吹 10 次卡" maxlength="50">
+                </div>
+                <div class="form-group">
+                  <label>次卡类型 *</label>
+                  <select v-model.number="tcTplForm.cardType">
+                    <option :value="1">单项卡（只做一个项目）</option>
+                    <option :value="2">套餐卡（多个项目各若干次）</option>
+                    <option :value="3">通用卡（不限项目，只限总次数）</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>售价（元）*</label>
+                  <input v-model.number="tcTplForm.salePrice" type="number" min="0" step="0.01" placeholder="0 表示免费赠送">
+                </div>
+                <div class="form-group">
+                  <label>单次折算</label>
+                  <input :value="tcUnitPrice" readonly class="readonly-input">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-sec" v-if="tcTplForm.cardType !== 3">
+              <div class="form-sec-title">二、服务项目与次数<span class="form-sec-note">次卡只能绑定不管理库存的服务类商品</span></div>
+              <div class="tc-prod-line">
+                <input v-model="tcProdKeyword" placeholder="搜服务项目名称/条码" class="tool-input" @keyup.enter="searchTcProducts">
+                <button class="btn" @click="searchTcProducts">查询</button>
+              </div>
+              <div v-if="tcProdRows.length" class="tc-prod-pick">
+                <div v-for="p in tcProdRows" :key="p.id" class="tc-prod-item" @click="addTcTplItem(p)">
+                  <span class="tc-prod-name">{{ p.name }}</span>
+                  <span class="tc-prod-meta">{{ p.barcode || p.sku }}　售价 ¥{{ money(p.salePrice) }}</span>
+                  <span class="tc-prod-add">+ 加入</span>
+                </div>
+              </div>
+              <table class="data-table tc-item-table">
+                <thead><tr><th>服务项目</th><th style="width:130px">次数</th><th style="width:80px">操作</th></tr></thead>
+                <tbody>
+                  <tr v-for="(it, i) in tcTplForm.items" :key="it.productId">
+                    <td>{{ it.productName }}</td>
+                    <td><input v-model.number="it.times" type="number" min="1" step="1" class="tool-input"></td>
+                    <td><button class="link-btn" @click="tcTplForm.items.splice(i, 1)">移除</button></td>
+                  </tr>
+                  <tr v-if="!tcTplForm.items.length"><td colspan="3" class="empty">还没有选服务项目，先在上方搜索并加入</td></tr>
+                </tbody>
+              </table>
+              <div class="form-hint">总次数 = 各项目次数之和，当前 {{ tcTplTotalTimes }} 次。</div>
+            </div>
+
+            <div class="form-sec" v-else>
+              <div class="form-sec-title">二、总次数</div>
+              <div class="mc-form">
+                <div class="form-group">
+                  <label>总次数 *</label>
+                  <input v-model.number="tcTplForm.totalTimes" type="number" min="1" step="1">
+                </div>
+              </div>
+              <div class="form-hint">通用卡不绑定具体项目，核销时按次扣减，适合"任选项目 10 次"的场景。</div>
+            </div>
+
+            <div class="form-sec">
+              <div class="form-sec-title">三、有效期与使用规则</div>
+              <div class="mc-form">
+                <div class="form-group">
+                  <label>有效期类型 *</label>
+                  <select v-model.number="tcTplForm.expiryType">
+                    <option :value="1">购买后 N 天</option>
+                    <option :value="2">固定区间</option>
+                    <option :value="3">永久有效</option>
+                  </select>
+                </div>
+                <div class="form-group" v-if="tcTplForm.expiryType === 1">
+                  <label>有效天数 *</label>
+                  <input v-model.number="tcTplForm.expiryDays" type="number" min="1" step="1" placeholder="如 365">
+                </div>
+                <!-- 生效~到期合成一个双联日历，一次选完有效期 -->
+                <div class="form-group" v-if="tcTplForm.expiryType === 2">
+                  <label>生效至到期 *</label>
+                  <date-pick v-model="tcTplForm.validFrom" v-model:range-end="tcTplForm.validTo" range default-today ></date-pick>
+                </div>
+                <div class="form-group">
+                  <label>每日可用上限</label>
+                  <input v-model.number="tcTplForm.dailyLimit" type="number" min="0" step="1" placeholder="0 = 不限">
+                </div>
+                <div class="form-group">
+                  <label>使用间隔（天）</label>
+                  <input v-model.number="tcTplForm.useInterval" type="number" min="0" step="1" placeholder="0 = 不限，2 = 每 2 天 1 次">
+                </div>
+              </div>
+              <div class="mc-chk-line">
+                <label class="mc-chk"><input type="checkbox" v-model="tcTplForm.isRenewable"><span>允许续卡</span></label>
+                <label class="mc-chk"><input type="checkbox" v-model="tcTplForm.isRefundable"><span>允许退款（原路退回）</span></label>
+                <label class="mc-chk"><input type="checkbox" v-model="tcTplForm.isTransferable"><span>允许转让</span></label>
+              </div>
+            </div>
+
+            <div class="form-sec">
+              <div class="form-sec-title">四、适用范围与说明</div>
+              <div class="mc-chk-line">
+                <label class="mc-chk"><input type="radio" :value="1" v-model.number="tcTplForm.storeScope"><span>所有门店可用</span></label>
+                <label class="mc-chk"><input type="radio" :value="2" v-model.number="tcTplForm.storeScope"><span>指定门店可用</span></label>
+              </div>
+              <div class="mc-store-grid" v-if="tcTplForm.storeScope === 2">
+                <label v-for="s in mcStores" :key="s.id" class="mc-card-item" :class="{on: tcTplForm.storeIds.includes(Number(s.id))}">
+                  <input type="checkbox" :value="Number(s.id)" v-model="tcTplForm.storeIds">
+                  <span class="mc-card-box"></span>
+                  <span class="mc-card-name">{{ s.displayName || s.name }}</span>
+                </label>
+                <div class="mc-empty-line" v-if="!mcStores.length">没有可选的机构</div>
+              </div>
+              <div class="mc-chk-line" style="margin-top:10px">
+                <label class="mc-chk"><input type="radio" :value="1" v-model.number="tcTplForm.levelScope"><span>所有会员等级可买</span></label>
+                <label class="mc-chk"><input type="radio" :value="2" v-model.number="tcTplForm.levelScope"><span>指定会员等级可买</span></label>
+              </div>
+              <div class="mc-store-grid" v-if="tcTplForm.levelScope === 2">
+                <label v-for="c in mcRows" :key="c.id" class="mc-card-item" :class="{on: tcTplForm.levelIds.includes(Number(c.id))}">
+                  <input type="checkbox" :value="Number(c.id)" v-model="tcTplForm.levelIds">
+                  <span class="mc-card-box"></span>
+                  <span class="mc-card-name">{{ c.name }}</span>
+                </label>
+                <div class="mc-empty-line" v-if="!mcRows.length">还没有会员类别</div>
+              </div>
+              <div class="mc-form" style="margin-top:10px">
+                <div class="form-group span-2">
+                  <label>使用说明</label>
+                  <input v-model="tcTplForm.description" maxlength="500" placeholder="如 仅限本人使用，节假日可用">
+                </div>
+                <div class="form-group">
+                  <label>状态</label>
+                  <select v-model.number="tcTplForm.status"><option :value="1">启用</option><option :value="0">停用</option></select>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-hint mc-form-hint">模板改动只影响以后发出的卡；已经卖出去的卡按发卡时的次数、有效期、门店范围执行，不会被悄悄改掉。</div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="tcTplModal=false">取消</button>
+            <button class="btn primary" @click="submitTcTpl">保存模板</button>
+          </div>
+        </div>
+      </div>

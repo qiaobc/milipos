@@ -1,0 +1,108 @@
+<Window x:Class="MiLiCashier.LockDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="班中离机"
+        Width="450" Height="400"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        FontFamily="Microsoft YaHei"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <!--
+        班中离机（v1.0.106）：顶栏「功能菜单 → 班中离机」。
+
+        语义 = 临时离开收银台，把机器"锁住"：
+          · 弹窗是模态的，主界面在它下面点不动（收银台不会被人随手接着收）；
+          · 必须输入**当前登录人的密码**才能回到收银界面（防止隔壁同事顺手继续收）；
+          · Esc 不解锁（要是能 Esc 走，这功能就等于没做）；
+          · 万一密码想不起来，留了「退出收银台」——走的是和Alt+F4 一样的退出确认（要问交班没交班）。
+
+        校验用 LoginService.VerifyAsync（与开机登录同一套：先后台、后台不通再退回本机配置）。
+    -->
+
+    <Window.Resources>
+        <Style x:Key="FldBox" TargetType="PasswordBox">
+            <Setter Property="Height" Value="48"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="Foreground" Value="{DynamicResource TxtMain}"/>
+            <Setter Property="Background" Value="{DynamicResource BgInset}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource LineC}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="BtnPrimary" TargetType="Button">
+            <Setter Property="Height" Value="50"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TxtOnBrand}"/>
+            <Setter Property="Background" Value="{DynamicResource Brand}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="LinkBtn" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TxtDim}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="{DynamicResource BgPanel}" CornerRadius="10"
+            BorderBrush="{DynamicResource LineC}" BorderThickness="1">
+        <Grid Margin="22,20,22,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,14">
+                <Border Background="{DynamicResource Brand}" CornerRadius="6" Width="28" Height="28">
+                    <TextBlock Text="&#xE7EE;" FontFamily="{StaticResource IconFont}" FontSize="15"
+                               Foreground="{DynamicResource TxtOnBrand}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="班中离机" FontSize="20" FontWeight="Bold"
+                           Foreground="{DynamicResource TxtMain}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <TextBlock x:Name="WhoText" Grid.Row="1" FontSize="13.5" Foreground="{DynamicResource TxtDim}"
+                       TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+            <PasswordBox x:Name="PwdBox" Grid.Row="2" Style="{StaticResource FldBox}"/>
+
+            <TextBlock x:Name="HintText" Grid.Row="3" FontSize="13" Foreground="{DynamicResource Danger}"
+                       TextWrapping="Wrap" Margin="0,10,0,0" VerticalAlignment="Top"/>
+
+            <StackPanel Grid.Row="4" Margin="0,14,0,0">
+                <Button x:Name="UnlockBtn" Style="{StaticResource BtnPrimary}" Content="输入密码，继续收银"
+                        Click="UnlockBtn_Click"/>
+                <Button x:Name="ExitBtn" Style="{StaticResource LinkBtn}" Content="密码想不起来了？退出收银台"
+                        Margin="0,10,0,0" Click="ExitBtn_Click"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

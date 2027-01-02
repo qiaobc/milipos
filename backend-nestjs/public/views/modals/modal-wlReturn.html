@@ -1,0 +1,27 @@
+      <div v-if="wlReturnModal" class="modal-mask doc-ws" :class="{collapsed: sidebarCollapsed}" @click.self="wlReturnModal=false">
+        <div class="modal wide">
+          <div class="modal-head"><h3>新增批发退货</h3><button class="modal-close" @click="wlReturnModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-group"><label>引用原批发单（只列已出库的）</label>
+              <select v-model.number="wlReturnDraft.orderId" class="tool-select full" @change="onWlReturnOrder">
+                <option :value="0">请选择原批发单</option>
+                <option v-for="o in wlReturnableOrders" :key="o.id" :value="o.id">{{ o.orderNo }}　{{ o.customerName }}　¥{{ money(o.totalAmount) }}</option>
+              </select>
+            </div>
+            <div class="draft-head"><strong>可退明细</strong><span class="rpt-hint">数量不能超过还能退的部分</span></div>
+            <div v-for="i in wlReturnDraft.items" :key="i.productId" class="draft-row wl-return-row">
+              <span class="wl-item-name">{{ i.productName }}</span>
+              <span class="receive-meta">原 {{ money2(i.origQty) }} / 已退 {{ money2(i.returned) }} / 可退 {{ money2(i.canReturn) }}</span>
+              <input v-model.number="i.qty" type="number" min="0" :max="i.canReturn" step="1" class="draft-qty" placeholder="退多少">
+              <span class="draft-amount">¥{{ money(i.price) }}</span>
+            </div>
+            <div v-if="!wlReturnDraft.items.length" class="wl-pick-empty">先选一张原批发单</div>
+            <div class="draft-total"><span>退货金额合计</span><strong>¥{{ money(wlReturnTotal2) }}</strong></div>
+            <div class="form-group"><label>退货原因 / 备注</label><input v-model="wlReturnDraft.remark" class="full" placeholder="如：临期、破损"></div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="wlReturnModal=false">取消</button>
+            <button class="btn primary" @click="submitWlReturn">保存退货单</button>
+          </div>
+        </div>
+      </div>

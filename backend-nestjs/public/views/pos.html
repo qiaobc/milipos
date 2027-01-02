@@ -1,0 +1,506 @@
+          <section v-if="pageTabsOn.pos" v-show="page==='pos'" class="page pos-page v2">
+            <!-- vertical 类由工具栏按钮或屏幕方向控制：竖屏时商品区占主位、购物车压到底部抽屉；
+                 cart-open 为真时购物车抽屉展开（点底部条的「明细」） -->
+            <div class="pos-layout" :class="{ vertical: posVertical, 'cart-open': posVertical && posCartOpen, 'no-items': posVertical && !cart.length }">
+
+              <!-- ===== 左：购物车 ===== -->
+              <div class="pos-right">
+                <div class="p2-sum">
+                  <div class="p2-sum-cell"><b>{{ cart.length }}</b><span>行数</span></div>
+                  <div class="p2-sum-cell"><b>{{ totalQty }}</b><span>合计数量</span></div>
+                  <div class="p2-sum-cell"><b>¥{{ money(cartSubtotal) }}</b><span>商品小计</span></div>
+                </div>
+                <div class="cart-head">
+                  <strong>购物车</strong>
+                  <span class="cart-head-right">
+                    <button type="button" class="taimi-mi-btn" :class="{ on: posTaimi.loggedIn }"
+                      :title="posTaimi.loggedIn ? ('太米积分已登录' + (posTaimi.shopName ? '：' + posTaimi.shopName : '') + '，点击可重新登录') : '太米积分未登录，点击登录'"
+                      @click="openTaimiLogin()">
+                      <span class="taimi-mi-word">太</span>
+                      <span class="taimi-mi-dot"></span>
+                    </button>
+                    <button v-if="posVertical" class="link-btn cart-fold" @click="posCartOpen=false" title="收起购物车，回商品区">收起</button>
+                    <button class="link-btn" @click="clearCart" :title="can('pos:cart:clear') ? '清空购物车' : '无清空权限'">清空</button>
+                  </span>
+                </div>
+                <div class="cart-list">
+                  <div v-if="!cart.length && lastOrder" class="last-order">
+                    <div class="lo-head">
+                      <span class="lo-badge">上一单</span>
+                      <b class="lo-no">#{{ lastOrder.orderNo }}</b>
+                      <span class="lo-time">{{ lastOrder.time }} · {{ lastOrder.payLabel }}</span>
+                      <button type="button" class="link-btn lo-close" @click="lastOrder = null">收起</button>
+                    </div>
+                    <div class="lo-rows">
+                      <div v-for="(it, li) in lastOrder.items" :key="'lo' + li" class="lo-row">
+                        <span class="lo-nm" :title="it.name">{{ it.name }}</span>
+                        <span class="lo-qty">×{{ it.qty }}</span>
+                        <span class="lo-amt">¥{{ money(it.amount) }}</span>
+                      </div>
+                    </div>
+                    <div class="lo-foot">
+                      <span>应收 <b>¥{{ money(lastOrder.total) }}</b></span>
+                      <span v-if="lastOrder.change > 0" class="lo-change">找零 <b>¥{{ money(lastOrder.change) }}</b></span>
+                      <span v-else class="lo-paid">已收款</span>
+                    </div>
+                    <div class="lo-act">
+                      <button type="button" class="lo-print" @click="printPosTicket(lastOrder.ticket)">打印小票</button>
+                      <select v-if="posTicketTpls.length" class="lo-tpl" :value="posTicketPick"
+                        @change="pickPosTicket($event.target.value)" :title="'当前出票模板：' + posTicketName">
+                        <option value="">后台默认（{{ posTicketName }}）</option>
+                        <option v-for="t in posTicketTpls" :key="t.key" :value="t.key">{{ t.name }} · {{ t.paper }}mm</option>
+                      </select>
+                      <label class="lo-auto">
+                        <input type="checkbox" :checked="posTicketAuto" @change="setPosTicketAuto($event.target.checked)" />
+                        结算后自动打印
+                      </label>
+                    </div>
+                    <div class="lo-tip">扫下一件商品，这一单自动收起</div>
+                  </div>
+                  <div v-if="!cart.length && !lastOrder" class="cart-empty">点商品加入购物车</div>
+                  <div v-for="(item,idx) in cart" :key="item.id" class="cart-item">
+                    <div v-if="item.stamp" class="ci-stamp" :class="'stamp-' + item.stampKind" :title="item.stampTip">{{ item.stamp }}</div>
+                    <div class="ci-name"><span class="ci-nm">{{ item.name }}</span><span v-if="item.barcode" class="ci-code">{{ item.barcode }}</span></div>
+                    <div class="ci-row">
+                      <div class="qty-ctrl">
+                        <button @click="changeQty(idx,-1)" :title="can('pos:qty') ? '减少' : '无改数量权限'">−</button>
+                        <!-- 数量后面带单位：按盒卖显示盒名、称重显示 kg、计件显示件，收银员不用猜这行 5 是 5 个还是 5kg -->
+                        <span>{{ item.qty }}<i style="font-style:normal;font-size:12px;color:var(--muted);margin-left:2px">{{ item.packageName ? "" : (item.weigh ? "kg" : "件") }}</i></span>
+                        <button @click="changeQty(idx,1)" :title="can('pos:qty') ? '增加' : '无改数量权限'">+</button>
+                      </div>
+                      <div class="ci-price-wrap">
+                        <span class="ci-price">¥{{ money(item.unitPrice*item.qty*(item.rate/100)) }}</span>
+                        <span v-if="item.promo" class="ci-flag ci-promo" :title="item.promo.code + ' ' + item.promo.name">
+                          促 ¥{{ money(item.unitPrice) }}<s>¥{{ money(item.promo.basePrice) }}</s>
+                        </span>
+                        <span v-if="item.rate<100" class="ci-flag">折扣 {{ (item.rate/10).toFixed(1) }} 折</span>
+                        <span v-else-if="item.manual" class="ci-flag">已改价</span>
+                      </div>
+                      <div class="ci-acts">
+                        <button class="ci-edit" @click="openPriceModal(item)" :title="can('pos:price') ? '改价' : '无改价权限'">改价</button>
+                        <button class="ci-del" @click="removeCart(idx)" :title="can('pos:item:delete') ? '删除' : '无删除权限'">×</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="cart-foot">
+                  <!-- 会员：没识别时是一整块大按钮（触屏好点），识别后变成会员卡 -->
+                  <button v-if="!posMember" type="button" class="pos-member-btn" @click="openPosMemberPad">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="8.2" r="3.6"></circle><path d="M4.8 20c.6-3.6 3.6-5.6 7.2-5.6s6.6 2 7.2 5.6"></path>
+                    </svg>
+                    <b>会员识别</b>
+                    <em>手机号 / 卡号 / 会员码</em>
+                    <span class="mb-arrow">›</span>
+                  </button>
+                  <div v-else class="pos-member-card">
+                    <div class="pmc-row">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="8.2" r="3.6"></circle><path d="M4.8 20c.6-3.6 3.6-5.6 7.2-5.6s6.6 2 7.2 5.6"></path>
+                      </svg>
+                      <b>{{ posMember.name }}</b>
+                      <span v-if="posMember.memberCategory" class="mc-badge">{{ mcPosLabel }}</span>
+                      <span v-if="posMemberDayTip" class="pos-day-tip">🎉 {{ posMemberDayTip }}</span>
+                      <span class="pmc-ops">
+                        <button type="button" class="link-btn" @click="openPosMemberPad">更换</button>
+                        <button type="button" class="link-btn" @click="clearMember">清除</button>
+                      </span>
+                    </div>
+                    <div class="pmc-row pmc-sub">
+                      <span>余额 ¥{{ money(posMember.balance) }}</span>
+                      <span>积分 {{ posMember.points }}</span>
+                      <span v-if="memberDiscountRate<100" class="pmc-disc">会员 {{ (memberDiscountRate/10).toFixed(1) }} 折</span>
+                    </div>
+                    <div v-if="can('pos:points')" class="pmc-row pmc-pts">
+                      <span class="pmc-pts-lab">积分抵扣</span>
+                      <input v-model.number="pointsUsed" type="number" min="0" :max="pointsDeductMax.maxPoints" @change="onPointsInput" class="member-input">
+                      <button type="button" class="btn-sm" @click="applyPointsDeduct">抵现</button>
+                      <span class="pmc-pts-tip">可用 {{ posMember.points }} 分 · 1 分抵 ¥{{ pointsRate }}</span>
+                    </div>
+                  </div>
+                  <div v-if="posMember && pointsRuleHint" class="pos-note">{{ pointsRuleHint }}</div>
+                  <div v-if="posMember" class="member-line">
+                    <span>优惠券</span>
+                    <select v-model.number="posCouponId" class="member-input cp-pos-select" @change="applyPosCoupon">
+                      <option :value="0">不使用</option>
+                      <option v-for="c in posCoupons" :key="c.instanceId" :value="c.instanceId">{{ c.name }}（{{ c.label }}）{{ couponBlocked(c) }}</option>
+                    </select>
+                    <span v-if="!posCoupons.length" class="form-hint">该会员暂无可用券</span>
+                  </div>
+                  <div v-if="posCouponCodeInfo" class="cp-pos-code-item">
+                    纸质券：{{ posCouponCodeInfo.name }}<span class="form-hint cp-pos-code-ok">　{{ posCouponCodeInfo.code }}</span>
+                    <button type="button" class="link-btn" style="margin-left:auto" @click="clearPosCouponCode">清除</button>
+                  </div>
+                  <div v-if="posCouponCodeInfo && posCouponCodeInfo.exchangeProduct" class="cp-pos-code-item">
+                    兑换：{{ posCouponCodeInfo.exchangeProduct.name }} × {{ posCouponCodeInfo.exchangeProduct.qty }}
+                    <span class="form-hint">（已自动加入购物车，应收为 0 直接结算）</span>
+                  </div>
+                  <div class="total-line"><span>合计数量</span><strong>{{ totalQty }}</strong></div>
+                  <div class="total-line"><span>商品小计</span><strong>¥{{ money(cartSubtotal) }}</strong></div>
+                  <div v-if="promoOrderDiscount>0" class="total-line"><span><em class="stamp-inline" :title="promoOrderTip">{{ promoOrderStamp || '减' }}</em>整单促销</span><strong class="text-red">-¥{{ money(promoOrderDiscount) }}</strong></div>
+                  <div v-if="discountAmount>0" class="total-line"><span>整单折扣（{{ (orderDiscountRate/10).toFixed(1) }} 折）</span><strong class="text-red">-¥{{ money(discountAmount) }}</strong></div>
+                  <div v-if="memberDiscountAmount>0" class="total-line"><span>会员折扣（{{ (memberDiscountRate/10).toFixed(1) }} 折）</span><strong class="text-red">-¥{{ money(memberDiscountAmount) }}</strong></div>
+                  <div v-if="channelRounding(payChannel)!==0" class="total-line"><span>{{ channelRounding(payChannel)>0 ? '抹零（' + channelLabel(payChannel) + '）' : '四舍五入进位' }}</span><strong :class="channelRounding(payChannel)>0 ? 'text-red' : 'text-warn'">{{ channelRounding(payChannel)>0 ? '-¥' + money(channelRounding(payChannel)) : '+¥' + money(-channelRounding(payChannel)) }}</strong></div>
+                  <div v-if="pointsAmount>0" class="total-line"><span>积分抵扣（{{ pointsUsed }} 分）</span><strong class="text-red">-¥{{ money(pointsAmount) }}</strong></div>
+                  <div v-if="couponDiscount>0" class="total-line"><span>{{ posCouponCodeInfo ? '纸质券抵扣' : '优惠券抵扣' }}<span class="cp-pos-tip" v-if="couponTip">（{{ couponTip }}）</span></span><strong class="text-red">-¥{{ money(couponDiscount) }}</strong></div>
+                  <div class="total-line big"><span>应收金额</span><strong class="amount">¥{{ money(payable) }}</strong></div>
+                  <div v-if="promoGifts.length || promoNotes.length" class="promo-tips">
+                    <div v-for="(g, i) in promoGifts" :key="'g' + i">赠品：{{ g }}</div>
+                    <div v-for="(n, i) in promoNotes" :key="'n' + i">{{ n }}</div>
+                  </div>
+                  <div class="pos-acts">
+                    <button class="btn-sm" @click="openDiscountModal" :title="can('pos:discount') ? '整单折扣/抹零' : '无折扣权限'">整单优惠</button>
+                    <button v-if="posMember && can('pos:points')" class="btn-sm ch-btn-points"
+                      :class="{active: pointsDeductOn}" @click="applyPointsDeduct">积分抵现{{ pointsDeductOn ? '（' + pointsUsed + ' 分）' : '' }}</button>
+                    <span class="perm-hint">当前角色：{{ roleNames }}</span>
+                  </div>
+                  <div class="pos-paybar">
+                    <div class="qp-btn" v-for="(s, qi) in quickPaySlots" :key="'qp' + qi"
+                      :class="{ 'qp-cash': s.key === 'cash' }">
+                      <button type="button" class="qp-main" :disabled="!cart.length || paying" @click="quickPay(s.key)"
+                        :title="s.key === 'cash' ? '点一下直接按现金收款，不弹找零' : ('打开收款窗口，付款方式已选 ' + channelLabel(s.key))">
+                        <i class="qp-dot" :style="{ background: channelColor(s.key) }"></i>
+                        <b class="qp-name">{{ channelLabel(s.key) }}</b>
+                      </button>
+                      <button type="button" class="qp-cog" title="改这个按钮的支付方式" @click.stop="openQuickPayCfg(qi)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                          <circle cx="12" cy="12" r="3"></circle>
+                          <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path>
+                        </svg>
+                      </button>
+                    </div>
+                    <button class="btn-checkout" :disabled="!cart.length || paying" @click="openPosPay()">
+                      {{ paying ? '处理中…' : '结  算' }}
+                      <span v-if="!paying" class="checkout-amount">¥{{ money(payable) }}</span>
+                    </button>
+                  </div>
+                  <div class="pos-scan-hint">录完商品直接扫顾客付款码即按 {{ channelLabel(posScanDefault) }} 收款；也可点结算选其它方式</div>
+                </div>
+
+                <!-- ===== 竖屏·结算页（照竞品手机收银台结算页的层级重排，配色仍用米粒自己的令牌）=====
+                     结构：返回+标题 / 会员行 / 清单卡片（右侧减·数量·加、红色小计）/ 合计·待收 /
+                           抹零·优惠两卡 / 四个大支付按钮 / 四个次要按钮 / 底部吸底收款按钮。
+                     横屏不渲染这一块，横屏仍用上面的老购物车面板。 -->
+                <div v-if="posVertical" class="vck">
+                  <div class="vck-head">
+                    <button type="button" class="vck-back" @click="closeVck()" title="收起结算页，回商品区">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+                    </button>
+                    <span class="vck-title">结算</span>
+                    <button type="button" class="vck-clear" @click="clearCart" :title="can('pos:cart:clear') ? '清空购物车' : '无清空权限'">清空</button>
+                  </div>
+
+                  <!-- 会员：没识别时是一条可点的入口，识别后显示姓名与操作 -->
+                  <button v-if="!posMember" type="button" class="vck-row vck-member" @click="openPosMemberPad">
+                    <svg class="vk-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"></circle><path d="M5 20c0-3.4 3.1-5.6 7-5.6s7 2.2 7 5.6"></path></svg>
+                    <span class="vk-tx">会员号 / 手机号 / 会员码</span>
+                    <em class="vk-ar">›</em>
+                  </button>
+                  <div v-else class="vck-row vck-member on">
+                    <svg class="vk-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"></circle><path d="M5 20c0-3.4 3.1-5.6 7-5.6s7 2.2 7 5.6"></path></svg>
+                    <span class="vk-tx"><b>{{ posMember.name }}</b><i v-if="posMember.mobile" class="vk-mb">{{ posMember.mobile }}</i></span>
+                    <button type="button" class="link-btn" @click="openPosMemberPad">更换</button>
+                    <button type="button" class="link-btn" @click="clearMember">清除</button>
+                  </div>
+                  <div v-if="posMember && can('pos:points')" class="vck-row vck-pts">
+                    <span class="vk-tx">积分抵扣</span>
+                    <input v-model.number="pointsUsed" type="number" min="0" :max="pointsDeductMax.maxPoints" @change="onPointsInput" class="member-input">
+                    <button type="button" class="btn-sm" @click="applyPointsDeduct">抵现</button>
+                    <span class="vk-tip">可用 {{ posMember.points }} 分</span>
+                  </div>
+
+                  <!-- 清单：一件一行白卡，右下单件小计用红字（跟竞品一致） -->
+                  <div class="vck-list">
+                    <div v-if="!cart.length" class="vck-empty">扫商品或点商品，加进这张单</div>
+                    <div v-for="(item,idx) in cart" :key="'vk' + item.id" class="vck-item"
+                         :class="{ sel: posVckSel === idx }" @click="pickVckLine(idx)">
+                      <div class="vk-pic">
+                        <img v-if="item.image" :src="item.image" :alt="item.name" @error="$event.target.style.display='none'">
+                        <span v-else class="vk-noimg">无图</span>
+                      </div>
+                      <!-- 两行紧凑：名称+红色小计 / 条码+单价+减量加量；操作按钮不挂在行里，
+                           点中这一行时在清单下方冒出按钮条（照竞品：按钮跟商品，行滚走了按钮留在屏幕下方） -->
+                      <div class="vk-main">
+                        <div class="vk-line1">
+                          <span class="vk-nm" :title="item.name">{{ item.name }}</span>
+                          <!-- 赠品行：挂「赠」戳、小计按 0 元显示（后端 isGift+giftKind=manual 也是 0 元入账） -->
+                          <b v-if="item.gift" class="vk-gift">赠</b>
+                          <span class="vk-amt" :class="{ 'vk-amt0': item.gift }">¥{{ item.gift ? '0.00' : money(item.unitPrice * item.qty * (item.rate / 100)) }}</span>
+                        </div>
+                        <div class="vk-line2">
+                          <span class="vk-code">{{ item.barcode || '—' }}</span>
+                          <span class="vk-unit">¥{{ money(item.unitPrice * (item.rate / 100)) }}</span>
+                          <span class="vk-qty" @click.stop="0">
+                            <button type="button" @click="changeQty(idx,-1)" :title="can('pos:qty') ? '减少' : '无改数量权限'">−</button>
+                            <!-- 数量后跟单位：称重写 kg、计件写件，按盒卖的直接写盒名（weigh 由加购时记下） -->
+                            <b>{{ item.qty }}<i style="font-style:normal;font-size:12px;color:var(--muted);margin-left:2px">{{ item.packageName ? "" : (item.weigh ? "kg" : "件") }}</i></b>
+                            <button type="button" @click="changeQty(idx,1)" :title="can('pos:qty') ? '增加' : '无改数量权限'">+</button>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 选中行的操作条：钉在清单下方（清单往上滑、这一行滚出屏幕了它也一直在屏幕下方），
+                       五个键跟的是当前选中的那一行；没选行时不占地方 -->
+                  <div v-if="posVckSel > -1 && cart[posVckSel]" class="vko">
+                    <button type="button" @click="openQtyModal(posVckSel)" :title="can('pos:qty') ? '精确改这一行的数量' : '无改数量权限'">数量</button>
+                    <button type="button" @click="openPriceModal(cart[posVckSel])" :title="can('pos:price') ? '改价 / 打折' : '无改价权限'">改价/打折</button>
+                    <button type="button" :class="{ on: cart[posVckSel].gift }" @click="toggleGiftLine(posVckSel)"
+                            :title="can('pos:gift') ? '这一行按赠送出库（0 元），再点取消' : '无赠送权限'">{{ cart[posVckSel].gift ? '取消赠送' : '赠送' }}</button>
+                    <button type="button" @click="openDiscountModal" :title="can('pos:discount') ? '整单优惠 / 抹零' : '无折扣权限'">整单优惠</button>
+                    <button type="button" class="vko-del" @click="removeCart(posVckSel)" :title="can('pos:item:delete') ? '删掉这一行' : '无删除权限'">删除</button>
+                  </div>
+
+                  <!-- 合计：件数 / 商品金额，待收金额用大号红字 -->
+                  <div class="vck-sum">
+                    <div class="vk-sum-cell"><span>合计数量</span><b>{{ totalQty }}</b></div>
+                    <div class="vk-sum-cell"><span>商品金额</span><b>¥{{ money(cartSubtotal) }}</b></div>
+                    <div class="vk-sum-cell vk-due"><span>待收金额</span><b>¥{{ money(payable) }}</b></div>
+                  </div>
+
+                  <!-- 抹零 / 优惠 两张卡，点开还是原来的整单优惠弹窗 -->
+                  <div class="vck-duo">
+                    <button type="button" class="vck-card" @click="openDiscountModal">
+                      <span>抹零金额</span><b>¥{{ money(Math.abs(channelRounding(payChannel) || 0)) }}</b>
+                    </button>
+                    <button type="button" class="vck-card" @click="openDiscountModal">
+                      <span>优惠金额</span><b>¥{{ money((promoOrderDiscount || 0) + (discountAmount || 0) + (memberDiscountAmount || 0) + (couponDiscount || 0) + (pointsAmount || 0)) }}</b>
+                    </button>
+                  </div>
+
+                  <!-- 支付方式：四个大按钮，图标在上文字在下（现金 / 聚合支付 / 储值卡 / 其他支付） -->
+                  <div class="vck-pay">
+                    <button type="button" class="vk-tile" :disabled="!cart.length || paying" @click="quickPay('cash')">
+                      <i class="vk-icn vk-icn-cash">¥</i><b>现金</b>
+                    </button>
+                    <button type="button" class="vk-tile" :disabled="!cart.length || paying" @click="quickPay(posScanDefault)">
+                      <i class="vk-icn vk-icn-qr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V6a2 2 0 0 1 2-2h3"></path><path d="M20 9V6a2 2 0 0 0-2-2h-3"></path><path d="M4 15v3a2 2 0 0 0 2 2h3"></path><path d="M20 15v3a2 2 0 0 1-2 2h-3"></path><path d="M8.5 12h7"></path></svg></i><b>{{ channelLabel(posScanDefault) }}</b>
+                    </button>
+                    <button type="button" class="vk-tile" :disabled="!cart.length || !posMember || paying" @click="quickPay('balance')">
+                      <i class="vk-icn vk-icn-card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.2"></rect><path d="M3 10.5h18"></path></svg></i><b>储值卡</b>
+                    </button>
+                    <button type="button" class="vk-tile" :disabled="!cart.length || paying" @click="openPosPay()">
+                      <i class="vk-icn vk-icn-more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="18" cy="12" r="1.6"></circle></svg></i><b>其他支付</b>
+                    </button>
+                  </div>
+
+                  <!-- 次要操作：抹零 / 购物券 / 积分抵现 / 次卡 -->
+                  <div class="vck-mini">
+                    <button type="button" @click="openDiscountModal" :title="can('pos:discount') ? '整单折扣 / 抹零' : '无折扣权限'">抹零</button>
+                    <button type="button" @click="openPosCouponPad" :class="{ on: !!posCouponCodeInfo }">{{ posCouponCodeInfo ? '已核销' : '购物券' }}</button>
+                    <button type="button" @click="applyPointsDeduct" :disabled="!posMember || !can('pos:points')">积分抵现</button>
+                    <button type="button" @click="openPosTcVerify" v-if="can('member:timescard:verify')">次卡核销</button>
+                  </div>
+
+                  <!-- 底部吸底收款：金额跟按钮写在一起，拇指够得着 -->
+                  <div class="vck-foot">
+                    <button type="button" class="vck-go" :disabled="!cart.length || paying" @click="openPosPay()">
+                      <b>{{ paying ? '处理中…' : '去结账' }}</b>
+                      <span v-if="!paying">¥{{ money(payable) }}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 竖屏底部常驻条：照竞品底部那条——左边购物车图标+件数角标，中间合计金额与数量，右边去结账 -->
+              <div v-if="posVertical && !posCartOpen" class="pos-mini-bar">
+                <button type="button" class="pmb-cart" @click="openVck()" title="打开结算页：清单、改价、用券、换支付方式">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.2l2.1 10.2a2 2 0 0 0 2 1.6h7.2a2 2 0 0 0 2-1.6L20 7H6"></path><circle cx="10" cy="20" r="1.5"></circle><circle cx="17" cy="20" r="1.5"></circle></svg>
+                  <i v-if="cart.length" class="pmb-badge">{{ totalQty }}</i>
+                </button>
+                <div class="pmb-num" @click="openVck()">
+                  <span class="pmb-amt"><i>合计</i> ¥{{ money(payable) }}</span>
+                  <span class="pmb-qty">数量 {{ totalQty }}</span>
+                </div>
+                <button type="button" class="pmb-go" :disabled="!cart.length || paying" @click="openVck()">
+                  {{ paying ? '处理中…' : '去结账' }}
+                </button>
+              </div>
+
+              <!-- ===== 中：操作列 ===== -->
+              <div class="p2-acts">
+                <button class="p2-abtn" @click="openDiscountModal" :title="can('pos:discount') ? '整单折扣/抹零' : '无折扣权限'">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-8-8 8-8z"></path><circle cx="9.5" cy="9.5" r="1.3" fill="currentColor" stroke="none"></circle></svg>
+                  <span>整单优惠</span>
+                </button>
+                <button class="p2-abtn" :class="{'p2-ok': !!posCouponCodeInfo}" @click="openPosCouponPad"
+                  :title="posCouponCodeInfo ? ('已核销：' + posCouponCodeInfo.name) : '纸质券 / 券码核销'">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h14a1.5 1.5 0 0 1 1.5 1.5v2a2.5 2.5 0 0 0 0 5v2A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5v-2a2.5 2.5 0 0 0 0-5z"></path>
+                    <path d="M12 9.5v5"></path>
+                  </svg>
+                  <span>{{ posCouponCodeInfo ? '已核销' : '券核销' }}</span>
+                </button>
+                <button class="p2-abtn" @click="applyPointsDeduct" v-if="posMember && can('pos:points')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v9M14.6 9.6c-.5-.9-1.5-1.4-2.6-1.4-1.5 0-2.6.8-2.6 2s1.1 1.8 2.6 2.1c1.5.3 2.6.9 2.6 2.1s-1.1 2-2.6 2c-1.1 0-2.1-.5-2.6-1.4"></path></svg>
+                  <span>积分抵现</span>
+                </button>
+                <button class="p2-abtn" @click="openPosTcVerify" v-if="can('member:timescard:verify')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 10h18"></path><path d="M7 15h4"></path></svg>
+                  <span>次卡核销</span>
+                </button>
+                <button class="p2-abtn" @click="clearCart" :title="can('pos:cart:clear') ? '清空购物车' : '无清空权限'">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"></path><path d="M9 7V5h6v2"></path><path d="M6 7l1 13h10l1-13"></path></svg>
+                  <span>清空</span>
+                </button>
+                <button class="p2-abtn" @click="loadPos()" title="重新加载商品">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"></path><path d="M20 5v6h-6"></path></svg>
+                  <span>刷新</span>
+                </button>
+              </div>
+
+              <!-- ===== 右：商品区 ===== -->
+              <div class="pos-left">
+                <div class="pos-toolbar">
+                  <button v-if="userInfo.isHeadquarters" type="button" class="pos-store pos-store-btn" @click="openPosPick()" title="切换收银门店">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3.5 9.5 5 4h14l1.5 5.5"></path><path d="M4 9.5h16V20H4z"></path><path d="M9.5 20v-5.5h5V20"></path>
+                    </svg>
+                    <span class="pos-store-name">门店：<b>{{ posStoreName }}</b></span>
+                    <span class="pos-store-switch">切换</span>
+                  </button>
+                  <span v-else class="pos-store pos-store-fixed" title="门店由个人档案（所属机构）指定">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3.5 9.5 5 4h14l1.5 5.5"></path><path d="M4 9.5h16V20H4z"></path><path d="M9.5 20v-5.5h5V20"></path>
+                    </svg>
+                    <span class="pos-store-name">门店：<b>{{ posStoreName }}</b></span>
+                  </span>
+                  <span class="p2-count" style="margin-left:auto;font-size:12.5px;color:var(--muted)">共 {{ posShown.length }} 个商品</span>
+                  <!-- 横竖屏切换：显示的是「点了会变成哪种排版」，图标同步 -->
+                  <button type="button" class="pos-orient-btn" :class="{ on: posVertical }"
+                    :title="posVertical ? '当前竖屏排版，点一下换成横屏（一体机、平板横着放）' : '当前横屏排版，点一下换成竖屏（手机竖着拿）'"
+                    @click="togglePosVertical()">
+                    <svg v-if="posVertical" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="7.5" width="18" height="9" rx="1.6"></rect><path d="M6.6 10.4v3.2"></path>
+                    </svg>
+                    <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="7.5" y="3" width="9" height="18" rx="1.6"></rect><path d="M10.4 6.6h3.2"></path>
+                    </svg>
+                    <span>{{ posVertical ? '横屏' : '竖屏' }}</span>
+                  </button>
+                  <button v-if="posWin" class="btn pos-win-close" type="button"
+                    :title="posStandalone ? '回到管理后台' : '关闭收银窗口'"
+                    @click="posStandalone ? backToAdmin() : closePosWindow()">{{ posStandalone ? '后台' : '退出收银' }}</button>
+                </div>
+                <!-- 竖屏·会员条：照竞品「会员号」那条——一条可点的白卡，未识别是入口，识别后显示姓名与余额积分 -->
+                <div v-if="posVertical && !posCartOpen" class="vmem" :class="{ on: !!posMember }">
+                  <button v-if="!posMember" type="button" class="vmem-btn" @click="openPosMemberPad">
+                    <svg class="vmem-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"></circle><path d="M5 20c0-3.4 3.1-5.6 7-5.6s7 2.2 7 5.6"></path></svg>
+                    <span class="vmem-tx">会员号 / 手机号 / 会员码</span>
+                    <em class="vmem-ar">›</em>
+                  </button>
+                  <template v-else>
+                    <svg class="vmem-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"></circle><path d="M5 20c0-3.4 3.1-5.6 7-5.6s7 2.2 7 5.6"></path></svg>
+                    <span class="vmem-tx"><b>{{ posMember.name }}</b><i class="vmem-sub">余额 ¥{{ money(posMember.balance) }} · 积分 {{ posMember.points }}</i></span>
+                    <button type="button" class="link-btn" @click="openPosMemberPad">更换</button>
+                    <button type="button" class="link-btn" @click="clearMember">清除</button>
+                  </template>
+                </div>
+
+                <div class="p2-cats">
+                  <div class="p2-cat" :class="{on: posCat===''}" @click="posCat=''">全部 {{ posProducts.length }}</div>
+                  <div v-for="c in posCatList" :key="c" class="p2-cat" :class="{on: posCat===c}" @click="posCat=c">{{ c }}</div>
+                </div>
+                <div class="product-grid">
+                  <div v-for="p in posShown" :key="p.id" class="product-tile"
+                       :class="p.image ? 'has-img' : 'no-img'" @click="addToCart(p)">
+                    <span v-if="Number(p.isWeigh)===1" class="pt-badge">计重</span>
+                    <div v-if="p.image" class="pt-pic"><img :src="p.image" :alt="p.name" @error="$event.target.style.display='none'"></div>
+                    <div class="pt-body">
+                      <span class="pt-name">{{ p.name }}</span>
+                      <span class="pt-code">{{ p.barcode || p.sku }}</span>
+                      <span class="pt-price">¥{{ money(p.salePrice) }}<i>/{{ p.unitName || (Number(p.isWeigh)===1 ? 'kg' : '件') }}</i></span>
+                      <span class="pt-sub">库存 {{ p.stock }}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="p2-search">
+                  <input id="posScanInput" v-model="posSearch" @keyup.enter="scanOrSearch" placeholder="条码 / 拼音码 / 助记码 / 付款码，回车录入">
+                  <button class="p2-sbtn" @click="scanOrSearch">搜索</button>
+                </div>
+              </div>
+
+              <!-- 会员识别：大号数字键盘，触屏直接点 -->
+              <div v-if="posMemberModal" class="pad-mask" @click.self="posMemberModal=false">
+                <div class="pad-box">
+                  <div class="pad-head">会员识别<button type="button" class="pad-x" @click="posMemberModal=false">×</button></div>
+                  <div class="pad-body">
+                    <p class="pad-label">手机号 / 卡号 / 会员码</p>
+                    <input v-model="posMemberKey" class="pad-in" placeholder="输入或扫码" @keyup.enter="padMemberOk">
+                    <div class="pad-grid">
+                      <button v-for="k in ['1','2','3','4','5','6','7','8','9']" :key="'m' + k" type="button" class="pad-key" @click="padTap('member', k)">{{ k }}</button>
+                      <button type="button" class="pad-key pad-fn" @click="padTap('member', 'clear')">清空</button>
+                      <button type="button" class="pad-key" @click="padTap('member', '0')">0</button>
+                      <button type="button" class="pad-key pad-fn" @click="padTap('member', 'del')">⌫</button>
+                    </div>
+                    <button type="button" class="pad-ok" @click="padMemberOk">识别会员</button>
+                    <p class="pad-tip">扫码枪扫会员码，回车即识别</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 券核销：券号 + 密码，同样走数字键盘 -->
+              <div v-if="posCouponModal" class="pad-mask" @click.self="posCouponModal=false">
+                <div class="pad-box">
+                  <div class="pad-head">券核销<button type="button" class="pad-x" @click="posCouponModal=false">×</button></div>
+                  <div class="pad-body">
+                    <p class="pad-label">券号</p>
+                    <input v-model="posCouponCode" class="pad-in" placeholder="扫券码或输入券号" @keyup.enter="padCouponOk">
+                    <template v-if="posCouponNeedPwd && !posCouponCodeInfo">
+                      <p class="pad-label" style="margin-top:10px">核销密码</p>
+                      <input v-model="posCouponPassword" type="password" class="pad-in" placeholder="券面密码" @keyup.enter="padCouponOk">
+                    </template>
+                    <div class="pad-grid">
+                      <button v-for="k in ['1','2','3','4','5','6','7','8','9']" :key="'c' + k" type="button" class="pad-key" @click="padTap('coupon', k)">{{ k }}</button>
+                      <button type="button" class="pad-key pad-fn" @click="padTap('coupon', 'clear')">清空</button>
+                      <button type="button" class="pad-key" @click="padTap('coupon', '0')">0</button>
+                      <button type="button" class="pad-key pad-fn" @click="padTap('coupon', 'del')">⌫</button>
+                    </div>
+                    <button type="button" class="pad-ok" @click="padCouponOk">核销</button>
+                    <p class="pad-tip">兑换券核销后会把兑换商品自动加入购物车</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 竖屏结算页「数量」按钮的精确改量弹窗：计重商品要能填 0.5kg，加减一格不够用 -->
+              <div v-if="posQtyModal" class="pad-mask" @click.self="posQtyModal=false">
+                <div class="pad-box qty-box">
+                  <div class="pad-head">修改数量<button type="button" class="pad-x" @click="posQtyModal=false">×</button></div>
+                  <div class="pad-body">
+                    <p class="pad-label">{{ cart[posQtyIdx] ? cart[posQtyIdx].name : '' }}</p>
+                    <input v-model="posQtyInput" class="pad-in" type="text" inputmode="decimal"
+                      placeholder="输入数量" @keyup.enter="submitQty">
+                    <div class="qty-acts">
+                      <button type="button" class="qty-cancel" @click="posQtyModal=false">取消</button>
+                      <button type="button" class="pad-ok qty-ok" @click="submitQty">确定</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 快捷支付按钮配置：两个按钮 + 扫码直付默认通道，存本机 -->
+              <div v-if="quickCfg.open" class="pad-mask" @click.self="quickCfg.open = false">
+                <div class="pad-box qc-box">
+                  <div class="pad-head">快捷支付按钮<button type="button" class="pad-x" @click="quickCfg.open = false">×</button></div>
+                  <div class="pad-body">
+                    <div class="qc-row" v-for="(s, qi) in quickPaySlots" :key="'qcs' + qi">
+                      <p class="qc-lab">第 {{ qi + 1 }} 个按钮</p>
+                      <div class="qc-opts">
+                        <button type="button" v-for="c in posPayChannels" :key="'qc' + qi + c.key"
+                          class="qc-opt" :class="{ on: s.key === c.key }" @click="setQuickSlot(qi, c.key)">{{ c.name }}</button>
+                      </div>
+                    </div>
+                    <div class="qc-row">
+                      <p class="qc-lab">扫码直付通道</p>
+                      <div class="qc-opts">
+                        <button type="button" v-for="c in scanChannels" :key="'qcs2' + c.key"
+                          class="qc-opt" :class="{ on: posScanDefault === c.key }" @click="setScanDefault(c.key)">{{ c.name }}</button>
+                      </div>
+                    </div>
+                    <p class="pad-tip">录完商品直接扫顾客付款码，就走「扫码直付」选的通道收款</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>

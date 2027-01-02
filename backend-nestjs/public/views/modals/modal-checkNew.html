@@ -1,0 +1,70 @@
+      <div v-if="checkNewModal" class="modal-mask ws-page" @click.self="checkNewModal=false">
+        <div class="modal wide modal-cknew">
+          <div class="modal-head"><h3>新建盘点单</h3><button class="modal-close" @click="checkNewModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="ck-new">
+              <div class="ck-row">
+                <label>盘点机构</label>
+                <select v-model.number="ckNew.storeId" :disabled="!isHqUser">
+                  <option v-for="s in ckStores" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                </select>
+                <label>盘点仓</label>
+                <select v-model.number="ckNew.warehouseId">
+                  <option v-for="w in ckNewWarehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
+                </select>
+              </div>
+              <div class="ck-row">
+                <label>建单方式</label>
+                <div class="df-radios">
+                  <label><input type="radio" value="blank" v-model="ckNew.mode">空白录入（推荐）</label>
+                  <label><input type="radio" value="scope" v-model="ckNew.mode">按范围带入商品</label>
+                </div>
+                <span class="ck-hint">空白录入：建单后扫码/检索逐个录入商品与实盘数量，系统只在录入时取账面数</span>
+              </div>
+              <div class="ck-row" v-if="ckNew.mode==='scope'">
+                <label>盘点类型</label>
+                <div class="df-radios ck-types">
+                  <label v-for="t in CHECK_SCOPES" :key="t.value">
+                    <input type="radio" :value="t.value" v-model.number="ckNew.checkScope"> {{ t.label }}
+                  </label>
+                </div>
+              </div>
+              <div class="ck-row" v-if="ckNew.mode==='scope' && ckNew.checkScope>1 && ckNew.checkScope<5">
+                <label>{{ checkScopeLabel }}</label>
+                <select v-model.number="ckNew.scopeId">
+                  <option :value="0">请选择{{ checkScopeLabel }}</option>
+                  <option v-for="o in ckScopeOptions" :key="o.id" :value="o.id">{{ o.name }}</option>
+                </select>
+              </div>
+              <div class="ck-row">
+                <label>盘点方式</label>
+                <div class="df-radios">
+                  <label><input type="radio" :value="1" v-model.number="ckNew.bizMode">停业盘点</label>
+                  <label><input type="radio" :value="2" v-model.number="ckNew.bizMode">营业中盘点</label>
+                </div>
+                <span class="ck-hint">营业中盘点可边营业边盘，账面数取建单时点快照</span>
+              </div>
+              <div class="ck-row">
+                <label>盘点日期</label>
+                <date-pick  v-model="ckNew.checkDate" default-today></date-pick>
+                <label class="ck-inline"><input type="checkbox" v-model="ckNew.lockStock"> 盘点期间锁库</label>
+                <label class="ck-inline" v-if="ckNew.mode==='scope'"><input type="checkbox" v-model="ckNew.actualAsBook"> 实盘数量默认等于账面</label>
+              </div>
+              <div class="ck-row">
+                <label>备注</label>
+                <input v-model="ckNew.remark" placeholder="盘点原因、班次等，选填">
+              </div>
+              <div class="ck-tip" v-if="ckNew.mode==='blank'">
+                建单后明细为空，在盘点工作区用扫码枪或商品检索逐个录入商品、填实盘数量；保存时按录入时点取该仓账面数，自动算差异与盈亏金额。锁库后盘点期间该仓出入库将被拦截。
+              </div>
+              <div class="ck-tip" v-else>
+                生成后按所选范围带出全部库存商品的账面数量：全店盘点=本仓全部有库存商品；类别/品牌/供应商盘点=对应档案下的商品；锁库后盘点期间该仓出入库将被拦截。
+              </div>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="checkNewModal=false">取消</button>
+            <button class="btn primary" @click="createCheckFromNew">生成盘点单</button>
+          </div>
+        </div>
+      </div>

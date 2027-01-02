@@ -1,0 +1,59 @@
+      <!-- 商品档案：列设置（1.48.0）
+           显示与否 / 表头标题 / 列宽 / 上下排序，改的是弹窗里的草稿，点「保存」才生效。
+           两个口径：个人（存本机浏览器 product_cols_v1）/ 公共（存库 sys_col_setting，全店共用）。
+           生效优先级：个人 > 公共 > 出厂默认，弹窗顶部那行说明会写清楚现在按哪一套在显示。 -->
+      <div v-if="pcOpen" class="modal-mask ws-page" @click.self="pcOpen=false">
+        <div class="modal pc-modal">
+          <div class="modal-head"><h3>列设置</h3><button class="modal-close" @click="pcOpen=false">×</button></div>
+          <div class="modal-body pc-body">
+            <div class="pc-source">
+              <span>{{ pcSourceText }}</span>
+              <button v-if="pcPersonal" class="pc-link" @click="pcClearPersonal">清除个人设置</button>
+            </div>
+            <table class="data-table pc-table">
+              <thead><tr>
+                <th class="pc-c-show">显示</th>
+                <th class="pc-c-name">项目</th>
+                <th class="pc-c-title">标题</th>
+                <th class="pc-c-wide">列宽</th>
+                <th class="pc-c-op">操作</th>
+              </tr></thead>
+              <tbody>
+                <tr v-for="(c, i) in pcDraft" :key="c.key">
+                  <td class="pc-c-show"><input type="checkbox" v-model="c.show"></td>
+                  <td class="pc-c-name">{{ pcDefTitle(c.key) }}</td>
+                  <td class="pc-c-title"><input class="pc-input" v-model="c.title" maxlength="12" :placeholder="pcDefTitle(c.key)"></td>
+                  <td class="pc-c-wide"><input class="pc-input pc-num" type="number" min="50" max="600" v-model.number="c.w"></td>
+                  <td class="pc-c-op nowrap">
+                    <button class="pc-btn" :disabled="i===0" title="置顶" @click="pcMoveDraft(i,-2)">⤒</button>
+                    <button class="pc-btn" :disabled="i===0" title="上移" @click="pcMoveDraft(i,-1)">↑</button>
+                    <button class="pc-btn" :disabled="i===pcDraft.length-1" title="下移" @click="pcMoveDraft(i,1)">↓</button>
+                    <button class="pc-btn" :disabled="i===pcDraft.length-1" title="置底" @click="pcMoveDraft(i,2)">⤓</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="pc-hint">
+              「显示」勾掉就不在列表里出现；「标题」就是表头文字（留空回默认）；「列宽」单位像素，50~600。
+              操作列固定在最后不参与设置；自定义字段按「自定义字段」里的「列表显示」开关走，这里不管。
+            </div>
+          </div>
+          <div class="modal-foot pc-foot">
+            <div class="pc-scope">
+              <label class="pc-radio">
+                <input type="radio" value="personal" v-model="pcScope">
+                <span>个人列设置<span class="pc-tip">（只影响本机这个浏览器）</span></span>
+              </label>
+              <label class="pc-radio" :class="{disabled: !pcCanPublic}">
+                <input type="radio" value="public" v-model="pcScope" :disabled="!pcCanPublic">
+                <span>公共列设置<span class="pc-tip">{{ pcCanPublic ? '（全店都用这套）' : '（需要「用户与权限」权限）' }}</span></span>
+              </label>
+            </div>
+            <div class="pc-foot-btns">
+              <button class="btn" @click="resetProductCols">恢复默认</button>
+              <button class="btn primary" @click="saveProductCols">保存</button>
+              <button class="btn" @click="pcOpen=false">退出</button>
+            </div>
+          </div>
+        </div>
+      </div>

@@ -1,0 +1,150 @@
+<!-- 页面：前台收银小票模板（page=printTemplates）
+     内容：Web 收银台出票样式的可视化编辑——票面字段显示隐藏与上下移、合计行显隐、新建/设为默认/恢复默认样式，
+           右侧是 58/80mm 票面预览。
+     逻辑：public/vendor/app.js —— newPrintTemplate / openPrintTemplate / savePrintTemplate / ptAddField。 -->
+          <section v-if="pageTabsOn.printTemplates" v-show="page==='printTemplates'" class="page">
+            <div class="panel pt-panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">打印模板</div>
+                  <div class="panel-sub">这里是 <b>采购入库单 / 退货单</b> 这类单据的 A4 版式；顾客拿到的那张小票不在这里，点右边按钮去改。保存后打印立即生效，只影响版式不影响单据数据</div>
+                </div>
+                <button class="btn" @click="scGo('receiptTemplates')">去设置前台收银小票 →</button>
+              </div>
+              <div class="pt-wrap">
+                <aside class="pt-side">
+                  <div class="pt-side-head">
+                    <select class="tool-input" v-model="ptType" @change="loadPrintTemplates()">
+                      <option v-for="t in printDocTypes" :key="t.code" :value="t.code">{{ t.name }}</option>
+                    </select>
+                    <button class="btn" @click="newPrintTemplate">新建</button>
+                  </div>
+                  <div class="pt-list">
+                    <div class="pt-item" :class="{active: ptForm.id===t.id}" v-for="t in ptList" :key="t.id" @click="openPrintTemplate(t.id)">
+                      <div class="pt-item-n">{{ t.name }}<em v-if="t.isDefault">默认</em></div>
+                      <div class="pt-item-m">{{ t.shared ? '通用模板 · 只读' : (t.storeName ? t.storeName + ' · 门店模板' : '本店模板') }}</div>
+                    </div>
+                    <div class="pt-empty" v-if="!ptList.length">还没有自定义模板，当前打印走系统默认版式</div>
+                  </div>
+                </aside>
+                <div class="pt-main">
+                  <div class="pt-bar">
+                    <button class="btn primary" @click="savePrintTemplate">保存并设为默认</button>
+                    <button class="btn" @click="setDefaultPrintTemplate" :disabled="!ptForm.id">设为默认</button>
+                    <button class="btn" @click="resetPrintTemplate">恢复默认样式</button>
+                    <button class="btn danger" @click="delPrintTemplate" :disabled="!ptForm.id">删除</button>
+                    <span class="pt-flag" v-if="ptForm.shared">通用模板只读，保存会生成本门店副本</span>
+                  </div>
+
+                  <div class="pt-grid">
+                    <label>模板名称<input class="tool-input" v-model="ptForm.name" placeholder="例如：入库单-A4标准版"></label>
+                    <label>打印标题<input class="tool-input" v-model="ptForm.title" placeholder="采 购 入 库 单"></label>
+                    <label>纸张
+                      <select class="tool-input" v-model="ptForm.config.paper">
+                        <option value="A4">A4 纵向</option>
+                        <option value="A5">A5 窄版</option>
+                        <option value="80mm">80mm 小票</option>
+                      </select>
+                    </label>
+                    <label>字体
+                      <select class="tool-input" v-model="ptForm.config.fontFamily">
+                        <option v-for="f in printFontDefs" :key="f.value" :value="f.value">{{ f.label }}</option>
+                      </select>
+                    </label>
+                    <label>正文字号<input type="number" min="8" max="20" class="tool-input" v-model.number="ptForm.config.fontSize"></label>
+                    <label>标题字号<input type="number" min="12" max="34" class="tool-input" v-model.number="ptForm.config.titleSize"></label>
+                  </div>
+
+                  <div class="pt-sec">明细列（勾选的列才打印，宽度系统自适应）</div>
+                  <div class="pt-checks">
+                    <label class="pt-check" v-for="c in printColumnDefs" :key="c.key">
+                      <input type="checkbox" :value="c.key" v-model="ptForm.config.columns"> {{ c.label }}
+                    </label>
+                  </div>
+
+                  <div class="pt-sec">签字栏与印章</div>
+                  <div class="pt-checks">
+                    <label class="pt-check" v-for="s in printSignDefs" :key="s.key">
+                      <input type="checkbox" :value="s.key" v-model="ptForm.config.signatures"> {{ s.label }}
+                    </label>
+                    <label class="pt-check"><input type="checkbox" v-model="ptForm.config.showStamp"> 打印审核印章</label>
+                    <label class="pt-check">印章文字
+                      <input class="tool-input pt-stamp-text" v-model="ptForm.config.stampText" placeholder="审 核 通 过">
+                    </label>
+                  </div>
+
+                                    <div class="pt-sec">单据头部（可视化设计：按住字段块拖动排序，点「隐藏」关闭显示，下方可再开启）</div>
+                  <div class="pt-ds">
+                    <aside class="pt-ds-lib">
+                      <div class="pt-ds-lib-head">可用字段</div>
+                      <div class="pt-ds-lib-body">
+                        <button class="pt-ds-f" v-for="f in printFieldDefs" :key="f.key" :title="'点击添加到画布：' + f.label"
+                                @click="ptAddField(f.key)">{{ f.label }}</button>
+                      </div>
+                    </aside>
+                    <div class="pt-ds-main">
+                      <div class="pt-ds-tools">
+                        <button class="btn" @click="ptAddText">＋ 自定义文字</button>
+                        <button class="btn" @click="ptShowAll">全部开启</button>
+                        <button class="btn" @click="ptHideAll">全部关闭</button>
+                        <span class="pt-ds-hint">拖动块调整顺序；点块选中后在下方改宽度、加粗、字号、对齐</span>
+                      </div>
+                      <div class="pt-ds-canvas">
+                        <div class="pt-ds-paper" :style="{width: ptPaperWidth+'px'}">
+                          <div class="pt-ds-paper-title">{{ ptForm.title || (ptForm.code==='return' ? '采 购 退 货 单' : '采 购 入 库 单') }}</div>
+                          <div class="pt-ds-meta" :style="{gridTemplateColumns:'repeat('+ptPaperCols+',minmax(0,1fr))'}">
+                            <div class="pt-ds-blk" v-for="b in ptVisibleBlocks" :key="b.uid"
+                                 :data-uid="b.uid"
+                                 :class="{sel: ptSelUid===b.uid, bold: !!b.bold, txtblk: !b.keys.length}"
+                                 :style="{gridColumn:'span '+Math.min(b.span||1, ptPaperCols)}"
+                                 @mousedown="ptPointerDown(b, $event)">
+                              <span class="pt-ds-blk-t">{{ ptBlockPreview(b) }}</span>
+                              <button class="pt-ds-hide" title="关闭显示" @click.stop="ptToggleBlock(b)">隐藏</button>
+                            </div>
+                            <div class="pt-ds-empty" v-if="!ptVisibleBlocks.length">头部字段已全部关闭，打印时只有标题、明细和签字栏</div>
+                          </div>
+                          <div class="pt-ds-table">
+                            <div class="pt-ds-tr head"><span v-for="c in ptPreviewCols" :key="c.key">{{ c.label }}</span></div>
+                            <div class="pt-ds-tr" v-for="k in 2" :key="k">
+                              <span v-for="c in ptPreviewCols" :key="c.key">{{ c.key==='idx' ? k : (c.key==='productName' ? ('示例商品 ' + k) : '—') }}</span>
+                            </div>
+                          </div>
+                          <div class="pt-ds-sum"><span>合计数量：25</span><span>应付合计：¥410.00</span></div>
+                          <div class="pt-ds-sign">
+                            <span v-for="s in ptPreviewSigns" :key="s">{{ s }}</span>
+                          </div>
+                        </div>
+                        <div class="pt-ds-hidden">
+                          <span class="pt-ds-hidden-t">已关闭显示：</span>
+                          <button class="pt-ds-f on" v-for="b in ptHiddenBlocks" :key="b.uid" @click="ptToggleBlock(b)">{{ b.label || b.text || '字段' }}（点开启）</button>
+                          <span class="pt-ds-hidden-none" v-if="!ptHiddenBlocks.length">无</span>
+                        </div>
+                      </div>
+                      <div class="pt-ds-props" v-if="ptSelBlock">
+                        <span class="pt-ds-props-t">选中：<b>{{ ptSelBlock.label || ptSelBlock.text || '字段' }}</b></span>
+                        <span class="pt-ds-props-g">跨列
+                          <button v-for="n in ptPaperCols" :key="n" class="pt-ds-num" :class="{on: (ptSelBlock.span||1)===n}" @click="ptSetSpan(n)">{{ n }}</button>
+                        </span>
+                        <label class="pt-ds-chk"><input type="checkbox" v-model="ptSelBlock.bold"> 加粗</label>
+                        <label class="pt-ds-chk">字号 <input type="number" min="0" max="20" class="tool-input pt-ds-size" v-model.number="ptSelBlock.size" placeholder="0=正文"></label>
+                        <span class="pt-ds-props-g">对齐
+                          <button class="pt-ds-num" :class="{on: ptSelBlock.align==='left'}" @click="ptSetAlign('left')">左</button>
+                          <button class="pt-ds-num" :class="{on: ptSelBlock.align==='center'}" @click="ptSetAlign('center')">中</button>
+                          <button class="pt-ds-num" :class="{on: ptSelBlock.align==='right'}" @click="ptSetAlign('right')">右</button>
+                        </span>
+                        <label class="pt-ds-chk" v-if="!ptSelBlock.keys.length">文字 <input class="tool-input pt-ds-text" v-model="ptSelBlock.text" placeholder="要打印的文字"></label>
+                        <span class="pt-ds-props-g">
+                          <button class="btn" @click="ptMoveBlock(-1)">上移</button>
+                          <button class="btn" @click="ptMoveBlock(1)">下移</button>
+                          <button class="btn danger" @click="ptRemoveBlock">删除块</button>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="pt-sec">实时预览（示例数据，与打印结果一致）</div>
+                  <iframe class="pt-preview" :srcdoc="ptPreviewHtml"></iframe>
+                </div>
+              </div>
+            </div>
+          </section>

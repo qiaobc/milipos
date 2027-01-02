@@ -1,0 +1,135 @@
+<Window
+        xmlns:local="clr-namespace:MiLiCashier" x:Class="MiLiCashier.PriceChangeDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="取单提醒 · 商品价格有变动" Height="706" Width="860"
+        WindowStartupLocation="CenterOwner" FontFamily="Microsoft YaHei"
+        ResizeMode="CanResize" MinWidth="780" MinHeight="560"
+        KeyDown="Window_KeyDown"
+        WindowStyle="None"
+        Style="{StaticResource DlgWindow}">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6"
+                      GlassFrameThickness="0" CornerRadius="0"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <DockPanel Background="{DynamicResource BgApp}">
+        <local:DlgChrome DockPanel.Dock="Top" Title="取单提醒 · 商品价格有变动" ShowMaximize="True"/>
+        <Grid Background="{DynamicResource BgApp}" Margin="22">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 标题 -->
+            <StackPanel Grid.Row="0" Orientation="Horizontal">
+                <Border Background="{DynamicResource Warn}" CornerRadius="6" Width="26" Height="26" VerticalAlignment="Center">
+                    <TextBlock Text="!" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TxtOnBrand}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="这张挂单里有商品调过价，请先确认按哪个价收" FontSize="23" FontWeight="Bold"
+                           Foreground="{DynamicResource TxtMain}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <TextBlock x:Name="WarnText" Grid.Row="1" FontSize="14" Foreground="{DynamicResource WarnTextDim}" Margin="0,12,0,14"
+                       TextWrapping="Wrap"/>
+
+            <!-- 差异明细 -->
+            <Border Grid.Row="2" Background="{DynamicResource BgPanel}" CornerRadius="12" BorderBrush="{DynamicResource BgHover}" BorderThickness="1"
+                    Padding="14,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="价格变动的商品（挂单价 → 现在的最新价）"
+                               FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TxtMain}" Margin="4,0,0,10"/>
+                    <ListView x:Name="DiffList" Grid.Row="1" BorderThickness="0" Background="Transparent"
+                              FontSize="14" IsHitTestVisible="False">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="2,7">
+                                    <TextBlock Text="{Binding ListText}" FontSize="16" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TxtMain}"/>
+                                    <TextBlock Text="{Binding SubText}" FontSize="12.5" Foreground="{DynamicResource TxtOff}"
+                                               Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </Border>
+
+            <!-- 两种方式各自的合计 -->
+            <Border Grid.Row="3" Background="{DynamicResource WarnWash}" CornerRadius="10" BorderBrush="{DynamicResource WarnLine}" BorderThickness="1"
+                    Padding="16,12" Margin="0,14,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="按下单时价格结算" FontSize="14" Foreground="{DynamicResource WarnTextDim}"/>
+                        <TextBlock x:Name="HoldTotalText" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource WarnText}"
+                                   Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="VS" FontSize="13" Foreground="{DynamicResource GoldTextDim}"
+                               VerticalAlignment="Center" Margin="12,0"/>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="按当前最新价结算" FontSize="14" Foreground="{DynamicResource WarnTextDim}"/>
+                        <TextBlock x:Name="NowTotalText" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource SuccessDeep}"
+                                   Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 选择按钮：不设默认，必须明确点一个（避免手快按回车就用错价） -->
+            <Grid Grid.Row="4" Margin="0,16,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock x:Name="DiffHint" Grid.Row="0" FontSize="12.5" Foreground="{DynamicResource TxtOff}" Margin="2,0,0,10"
+                           TextWrapping="Wrap" Text="选哪个都不会改动挂单本身；选完就接着收这一单。"/>
+
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Button Style="{StaticResource BtnPrimary}" x:Name="KeepBtn" Grid.Column="0" Height="72" FontSize="17" FontWeight="Bold" Cursor="Hand"
+                            Click="KeepBtn_Click">
+                        <StackPanel>
+                            <TextBlock Text="按下单时价格结算" HorizontalAlignment="Center" FontSize="17"
+                                       FontWeight="Bold"/>
+                            <TextBlock x:Name="KeepSubText" FontSize="12.5" HorizontalAlignment="Center"
+                                       Margin="0,4,0,0" Opacity="0.92"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="UseNewBtn" Grid.Column="2" Height="72" FontSize="17" FontWeight="Bold"
+                            Background="{DynamicResource SuccessDeep}" Foreground="{DynamicResource TxtOnBrand}" BorderThickness="0" Cursor="Hand"
+                            Click="UseNewBtn_Click">
+                        <StackPanel>
+                            <TextBlock Text="按当前最新价结算" HorizontalAlignment="Center" FontSize="17"
+                                       FontWeight="Bold"/>
+                            <TextBlock x:Name="NewSubText" FontSize="12.5" HorizontalAlignment="Center"
+                                       Margin="0,4,0,0" Opacity="0.92"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource BtnGhost}" x:Name="CancelBtn" Grid.Column="4" Content="取消取单（Esc）" Width="150" Height="72" Foreground="{DynamicResource BtnGhostFg}" FontSize="14"
+                            Cursor="Hand" Click="CancelBtn_Click"/>
+                </Grid>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>

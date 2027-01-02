@@ -1,0 +1,65 @@
+      <!-- 自定义字段：新增/编辑字段定义（设置中心 → 自定义字段）。
+           编码只读（改编码历史值全对不上），选项按行/逗号填写，下拉和是/否才允许填默认值。 -->
+      <div v-if="cfFormOpen" class="modal-mask ws-page" @click.self="cfCloseForm">
+        <div class="modal modal-wide">
+          <div class="modal-head"><h3>{{ cfEditing ? '修改字段' : '新增字段' }}（{{ cfFormEntityName }}）</h3><button class="modal-close" @click="cfCloseForm">×</button></div>
+          <div class="modal-body">
+            <div class="form-grid">
+              <div class="form-group"><label>字段名称 *</label>
+                <input v-model="cfForm.name" maxlength="20" placeholder="给客户看的名字，如：货架号">
+                <div class="muted" style="font-size:12px;margin-top:4px">表单、列表、打印都用这个名字</div>
+              </div>
+              <div class="form-group"><label>字段编码 *</label>
+                <input v-model="cfForm.code" maxlength="40" :disabled="cfEditing" placeholder="小写字母开头，如 shelf_no">
+                <div class="muted" style="font-size:12px;margin-top:4px">{{ cfEditing ? '编码是历史数据的钥匙，不允许修改' : '字母开头，只能是字母/数字/下划线；接口和筛选都按它走' }}</div>
+              </div>
+              <div class="form-group"><label>类型 *</label>
+                <select v-model="cfForm.fieldType">
+                  <option v-for="t in CF_TYPES" :key="t.key" :value="t.key">{{ t.name }}</option>
+                </select>
+              </div>
+              <div class="form-group"><label>排序</label>
+                <input type="number" v-model.number="cfForm.sortNo" step="1" min="0" max="9999">
+                <div class="muted" style="font-size:12px;margin-top:4px">数字小的排前面</div>
+              </div>
+              <div class="form-group" v-if="cfForm.fieldType === 'select'"><label>下拉选项 *</label>
+                <textarea v-model="cfForm.optionsText" rows="3" placeholder="一行一个，也可以用逗号分隔，如：常温,冷藏,冷冻"></textarea>
+              </div>
+              <div class="form-group" v-if="cfForm.fieldType === 'select' || cfForm.fieldType === 'switch'"><label>默认值</label>
+                <select v-if="cfForm.fieldType === 'select'" v-model="cfForm.defaultValue">
+                  <option value="">不默认</option>
+                  <option v-for="o in cfFormOptionList" :key="o" :value="o">{{ o }}</option>
+                </select>
+                <select v-else v-model="cfForm.defaultValue">
+                  <option value="">不默认</option>
+                  <option value="1">是</option>
+                  <option value="0">否</option>
+                </select>
+              </div>
+              <div class="form-group"><label>填写要求</label>
+                <label class="chk"><input type="checkbox" v-model="cfForm.required"> 必填（没填不让保存）</label>
+              </div>
+              <div class="form-group"><label>列表显示</label>
+                <label class="chk"><input type="checkbox" v-model="cfForm.showInList"> 在档案列表多显示一列</label>
+              </div>
+              <div class="form-group"><label>打印带出</label>
+                <label class="chk"><input type="checkbox" v-model="cfForm.showInPrint"> 单据打印 / 小票带上这个字段</label>
+              </div>
+              <div class="form-group"><label>启用</label>
+                <label class="chk"><input type="checkbox" v-model="cfForm.enabled"> 停用后表单不再显示，历史值保留</label>
+              </div>
+              <div class="form-group"><label>备注</label>
+                <input v-model="cfForm.remark" maxlength="200" placeholder="选填，写给同事看的说明">
+              </div>
+            </div>
+            <div class="biz-tip">
+              例子：商品加「货架号」（文本，列表显示）、「临期天数」（数字，必填）、「冷链」（是/否，打印带出）；
+              会员加「车牌号」（文本，列表显示）。同一主体下编码不能重复。
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="cfCloseForm">取消</button>
+            <button class="btn primary" :disabled="cfSaving" @click="cfSubmit">{{ cfSaving ? '保存中…' : '保存' }}</button>
+          </div>
+        </div>
+      </div>

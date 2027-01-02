@@ -1,0 +1,22 @@
+              <section class="pc-sec">
+                <div class="pc-sec-title">远程协助</div>
+                <!-- 1.36.6：缺包也保留卡片并说明该放哪，不整块隐藏 -->
+                <div class="pc-pkg" :class="{ 'pc-pkg-miss': !remotePkg }">
+                  <span class="pc-pkg-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8M12 17v4"></path><path d="M9 8.5l6 2.5-2.6.9-.9 2.6z"></path>
+                    </svg>
+                  </span>
+                  <div class="pc-pkg-info">
+                    <div class="pc-pkg-name">向日葵远程控制</div>
+                    <div class="pc-pkg-sub" v-if="remotePkg">{{ remotePkg.sizeText }} · 更新于 {{ remotePkg.updatedAt }}</div>
+                    <div class="pc-pkg-sub" v-else>暂未放置安装包 · 请管理员把向日葵安装包放到 server/public/download</div>
+                  </div>
+                  <a v-if="remotePkg" class="btn primary" :href="remotePkg.url" :download="remotePkg.fileName">下载</a>
+                  <button v-else class="btn" disabled>未放置</button>
+                  <details class="pc-tipd">
+                    <summary title="查看使用说明"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.6v5.4"></path><path d="M12 16.4h.01"></path></svg></summary>
+                    <div class="pc-tipd-body">电脑端装好后，把「本机识别码」和「验证码」发给客服，技术人员即可远程协助处理问题。</div>
+                  </details>
+                </div>
+              </section>

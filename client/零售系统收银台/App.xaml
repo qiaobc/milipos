@@ -1,0 +1,31 @@
+<Application x:Class="MiLiCashier.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+      注意：这里【故意不写 StartupUri】。
+      v76 起启动流程要先过登录页（见 App.OnStartup）：
+        登录成功 → 关掉登录窗口 → 打开 MainWindow
+        登录取消/关闭 → 整个程序退出（不留后台托盘）
+      若写了 StartupUri，WPF 会自动开 MainWindow 并把登录页绕过去。
+    -->
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!--
+                  ★★ 顺序不能动 ★★
+                  [0] 明暗色板 —— 运行时由 ThemeManager.Apply() **整本替换**成 Light.xaml，
+                      所以它必须固定在第 0 位（App.Resources.MergedDictionaries[0]）。
+                  [1] 主题色叠加层 —— 同样是整本替换（AccentManager.Apply），保留空本
+                      （Themes/Accents/Empty.xaml）只是占位；v1.8.0 起 8 套马卡龙色**全部**走
+                      这一层（色板基准是科技蓝，不叠一层就还是蓝的）。
+                  [2] 公共控件样式 —— 常驻，把所有窗口的按钮/输入框/卡片/滚动条收成一套。
+                      它里面的品牌色是 {DynamicResource}，所以会被 [1] 的主题色正确盖住。
+                -->
+                <ResourceDictionary Source="Themes/Dark.xaml"/>
+                <ResourceDictionary Source="Themes/Accents/Empty.xaml"/>
+                <ResourceDictionary Source="Themes/Controls.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

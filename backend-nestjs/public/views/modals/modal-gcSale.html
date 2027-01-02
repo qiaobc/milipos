@@ -1,0 +1,26 @@
+      <div v-if="gcSaleModal" class="modal-mask ws-page" @click.self="gcSaleModal=false">
+        <div class="modal small">
+          <div class="modal-head"><h3>礼品卡售卡</h3><button class="modal-close" @click="gcSaleModal=false">×</button></div>
+          <div class="modal-body">
+            <p class="gc-wide">卡号 <b class="mono">{{ gcSaleTarget && gcSaleTarget.cardNo }}</b>　当前余额 ¥{{ money(gcSaleTarget && gcSaleTarget.balance) }}</p>
+            <div class="form-group"><label>售卡金额（顾客付多少）</label>
+              <input v-model="gcSaleAmount" type="number" step="0.01" min="0" class="full">
+              <div class="gc-quick">
+                <button v-for="v in [100, 200, 300, 500, 1000]" :key="'gcq'+v" class="btn" @click="gcSaleAmount=String(v)">{{ v }}</button>
+              </div>
+            </div>
+            <div class="form-group"><label>赠送金额</label><input v-model="gcSaleGift" type="number" step="0.01" min="0" class="full" placeholder="0.00"></div>
+            <div class="form-group"><label>赠送积分</label><input v-model="gcSaleGiftPoints" type="number" step="1" min="0" class="full" placeholder="0"></div>
+            <div class="form-group"><label>收款方式</label>
+              <select v-model="gcSaleChannel" class="full">
+                <option v-for="c in MR_CHANNELS" :key="'gcc'+c.key" :value="c.key">{{ c.name }}</option>
+              </select>
+            </div>
+            <p class="form-tip gc-wide">到账后卡内余额 ¥{{ gcSums }}（售卡金额 + 赠送），收款计入当前班次交班现金。</p>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="gcSaleModal=false">取消</button>
+            <button class="btn primary" :disabled="gcSaving" @click="submitGcSale">{{ gcSaving ? '提交中…' : '确认售卡' }}</button>
+          </div>
+        </div>
+      </div>

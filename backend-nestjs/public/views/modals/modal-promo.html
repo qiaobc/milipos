@@ -1,0 +1,178 @@
+      <div v-if="promoModal" class="modal-mask ws-page promo-mask" @click.self="closePromotion">
+        <div class="modal promo-modal" :class="{'is-ro': promoForm.readonly}">
+          <div class="modal-head">
+            <h3>促销单【{{ promoForm.readonly ? '查看' : (promoForm.id ? '编辑' : '新增') }}】</h3>
+            <span class="promo-head-note" v-if="promoForm.code">{{ promoForm.code }}</span>
+            <span class="promo-ro-tag" v-if="promoForm.readonly">已审核 · 只读，要改请先「反审核」</span>
+            <button class="modal-close" @click="closePromotion">×</button>
+          </div>
+
+          <div class="promo-tabs">
+            <button class="promo-tab" :class="{on: promoForm.tab==='mode'}" @click="promoForm.tab='mode'">促销模式</button>
+            <button class="promo-tab" :class="{on: promoForm.tab==='detail'}" @click="promoForm.tab='detail'">促销明细</button>
+          </div>
+
+          <!-- 促销模式：左侧模式，右侧该模式下的促销方式卡片 -->
+          <div class="promo-mode-wrap" v-show="promoForm.tab==='mode'">
+            <div class="promo-mode-list">
+              <button v-for="m in promoModes" :key="m.code" class="promo-mode-item"
+                      :class="{on: promoForm.mode===m.code}" @click="pickMode(m.code)">
+                <i class="promo-ico"></i>{{ m.name }}
+              </button>
+            </div>
+            <div class="promo-scheme-grid">
+              <div v-for="s in currentSchemes" :key="s.code" class="promo-scheme-card"
+                   :class="{on: promoForm.scheme===s.code}" @click="pickScheme(s)">
+                <h4>{{ s.displayName || s.name }}</h4>
+                <p>{{ s.desc }}</p>
+                <div class="promo-scope-tags" v-if="s.scopes.length">
+                  <span v-for="sc in s.scopes" :key="sc" class="scope-tag"
+                        :class="{on: promoForm.scheme===s.code && promoForm.scope===sc}"
+                        @click.stop="pickScheme(s, sc)">{{ scopeName(sc) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 促销明细：单据表单 + 商品明细表 -->
+          <div class="promo-detail" v-show="promoForm.tab==='detail'">
+            <div class="promo-form">
+              <div class="promo-field">
+                <label><i>*</i> 促销方式：</label>
+                <input class="full readonly" :value="promoSchemeLabel" readonly>
+              </div>
+              <div class="promo-field">
+                <label><i>*</i> 门店/机构：</label>
+                <select v-model.number="promoForm.storeId" class="full">
+                  <option :value="0">全部门店</option>
+                  <option v-for="s in storeOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                </select>
+              </div>
+              <div class="promo-field">
+                <label>消费群体：</label>
+                <input v-model="promoForm.custGroup" class="full" placeholder="不填 = 所有顾客">
+              </div>
+              <div class="promo-field">
+                <label>备注：</label>
+                <input v-model="promoForm.remark" class="full" placeholder="促销说明">
+              </div>
+
+              <div class="promo-field">
+                <!-- 起止日期合成一个双联日历：一次点出区间，省掉来回切两次 -->
+                <label><i>*</i> 起止日期：</label>
+                <date-pick  v-model="promoForm.startDate" v-model:range-end="promoForm.endDate" range default-today class="full"></date-pick>
+              </div>
+              <div class="promo-field">
+                <label>促销时段：</label>
+                <div class="promo-time">
+                  <input type="time" v-model="promoForm.timeStart"><span>至</span><input type="time" v-model="promoForm.timeEnd">
+                </div>
+              </div>
+
+              <div class="promo-field wide-field">
+                <label>促销日：</label>
+                <div class="promo-day">
+                  <label class="promo-radio"><input type="radio" value="weekly" v-model="promoForm.dayType"> 每周</label>
+                  <label class="promo-radio"><input type="radio" value="monthly" v-model="promoForm.dayType"> 每月</label>
+                  <template v-if="promoForm.dayType==='weekly'">
+                    <label v-for="d in promoWeekOptions" :key="d.value" class="promo-check">
+                      <input type="checkbox" :value="String(d.value)" v-model="promoForm.weekdays">{{ d.name }}
+                    </label>
+                  </template>
+                  <input v-else v-model="promoForm.monthdays" class="promo-days-input" placeholder="按月：填几号，如 1,15,28">
+                </div>
+              </div>
+
+              <div class="promo-field">
+                <label>会员折上折：</label>
+                <label class="promo-check"><input type="checkbox" v-model="promoForm.memberStack"> 允许会员价再享促销</label>
+              </div>
+              <div class="promo-field">
+                <label>会员日限次：</label>
+                <input type="number" min="0" v-model.number="promoForm.memberDayLimit" class="full">
+              </div>
+              <div class="promo-field">
+                <label>会员月限次：</label>
+                <input type="number" min="0" v-model.number="promoForm.memberMonthLimit" class="full">
+              </div>
+
+              <div class="promo-field">
+                <label>参与促销补差：</label>
+                <label class="promo-check"><input type="checkbox" v-model="promoForm.joinSubsidy"> 供应商参与补差</label>
+              </div>
+              <div class="promo-field">
+                <label>参与用券：</label>
+                <label class="promo-check"><input type="checkbox" v-model="promoForm.joinCoupon"> 允许叠加优惠券</label>
+              </div>
+              <div class="promo-field" v-if="promoForm.scope">
+                <label>适用范围：</label>
+                <input class="full readonly" :value="scopeName(promoForm.scope)" readonly>
+              </div>
+
+              <!-- 该促销方式自己的参数：满额、折扣、减现、赠品、换购价 … -->
+              <div class="promo-field" v-for="f in promoSchemeFields" :key="f.key">
+                <label><i>*</i> {{ f.label }}：</label>
+                <div class="promo-unit">
+                  <input v-model="promoFieldModel[f.key]" :type="f.type==='text'?'text':'number'"
+                         :step="f.type==='money'?0.01:1" min="0" class="full">
+                  <span v-if="f.unit">{{ f.unit }}</span>
+                </div>
+                <div class="promo-hint" v-if="f.hint">{{ f.hint }}</div>
+              </div>
+            </div>
+
+            <div class="promo-note">
+              说明：当表单底色标红时，代表该商品特价低于参考进价，请再次核对！<br>
+              当表单底色标黄时，代表该商品已经有促销生效，本次促销单审核后，该商品会使用当前促销方式，如果不需要请删除该商品
+            </div>
+
+            <div class="promo-tools">
+              <button class="btn" @click="openPromoPicker">选择商品</button>
+              <button class="btn" @click="promoBatchOpen=true" :disabled="!promoForm.items.length">批量修改</button>
+              <span class="promo-count">共 {{ promoForm.items.length }} 个商品</span>
+              <span class="promo-warn" v-if="promoConflictCount">{{ promoConflictCount }} 个商品已有生效中的促销，保存后以本单为准</span>
+            </div>
+
+            <div class="promo-items-wrap">
+              <table class="data-table promo-items">
+                <thead><tr>
+                  <th style="width:44px">序号</th><th style="width:52px">编辑</th><th>商品编码</th><th>国际条码</th>
+                  <th>商品名称</th><th style="width:60px">单位</th><th style="width:80px">规格</th>
+                  <th style="width:90px">参考原进价</th><th style="width:80px">参考毛利</th><th style="width:80px">零售价</th>
+                  <th style="width:96px">特价</th><th style="width:76px">换购积分</th><th style="width:84px">单笔限购</th>
+                  <th style="width:84px">联费扣点(%)</th><th style="width:52px">操作</th>
+                </tr></thead>
+                <tbody>
+                  <tr v-for="(it, idx) in promoForm.items" :key="it.productId"
+                      :class="{ 'row-red': it.promoPrice>0 && it.promoPrice < it.refInPrice, 'row-yellow': it.conflict }">
+                    <td>{{ idx + 1 }}</td>
+                    <td><button class="link-btn" @click="promoItemEditing = it.productId">{{ promoItemEditing===it.productId?'收起':'编辑' }}</button></td>
+                    <td class="mono">{{ it.productCode }}</td>
+                    <td class="mono">{{ it.barcode }}</td>
+                    <td class="ellipsis">{{ it.name }}</td>
+                    <td>{{ it.unit }}</td>
+                    <td>{{ it.spec }}</td>
+                    <td>{{ money(it.refInPrice) }}</td>
+                    <td>{{ money(it.refGross) }}</td>
+                    <td>{{ money(it.salePrice) }}</td>
+                    <td><input class="cell-input" type="number" step="0.01" min="0" v-model.number="it.promoPrice"></td>
+                    <td><input class="cell-input" type="number" step="1" min="0" v-model.number="it.exchangePoints"></td>
+                    <td><input class="cell-input" type="number" step="0.001" min="0" v-model.number="it.limitQty"></td>
+                    <td><input class="cell-input" type="number" step="0.01" min="0" v-model.number="it.feeRate"></td>
+                    <td><button class="link-btn danger" @click="removePromoItem(idx)">删</button></td>
+                  </tr>
+                  <tr v-if="!promoForm.items.length">
+                    <td colspan="15" class="empty">还没有商品，点「选择商品」把要促销的商品挑进来</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="modal-foot promo-foot">
+            <button class="btn" @click="closePromotion">关闭</button>
+            <button class="btn" v-if="!promoForm.readonly" @click="savePromotion(false)">保存</button>
+            <button class="btn primary" v-if="!promoForm.readonly" @click="savePromotion(true)">保存并审核</button>
+          </div>
+        </div>
+      </div>

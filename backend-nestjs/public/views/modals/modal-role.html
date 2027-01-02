@@ -1,0 +1,44 @@
+      <div v-if="roleModal" class="modal-mask ws-page" @click.self="roleModal=false">
+        <div class="modal ws-fluid perm-modal">
+          <div class="modal-head"><h3>配置权限 · {{ roleEditing.name }}</h3><button class="modal-close" @click="roleModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="two-col">
+              <div class="form-group"><label>最低折扣（0 = 不允许打折，70 = 最低 7 折）</label>
+                <input v-model.number="roleForm.maxDiscountRate" type="number" min="0" max="100" class="setting-input"></div>
+              <div class="form-group"><label>改价幅度上限（%，0 = 不允许改价）</label>
+                <input v-model.number="roleForm.maxPriceChangeRate" type="number" min="0" max="100" class="setting-input"></div>
+            </div>
+            <div class="form-group">
+              <label class="inline-check"><input type="checkbox" v-model="roleForm.allowBelowCost"> 允许低于成本价销售</label>
+            </div>
+            <div class="form-group"><label>功能权限（目录 → 菜单 → 按钮）</label>
+              <div class="perm-tree">
+                <div v-for="d in permTree" :key="d.id" class="perm-dir">
+                  <label class="perm-node perm-dir-label">
+                    <input type="checkbox" :checked="permGroupState(d)==='all'" :indeterminate.prop="permGroupState(d)==='some'" @change="togglePermNode(d)">
+                    <span class="bold">{{ d.name }}</span>
+                  </label>
+                  <div v-for="m in d.children" :key="m.id" class="perm-menu">
+                    <label class="perm-node">
+                      <input type="checkbox" :checked="permGroupState(m)==='all'" :indeterminate.prop="permGroupState(m)==='some'" @change="togglePermNode(m)">
+                      <span>{{ m.name }}</span>
+                      <span v-if="m.code" class="perm-code mono">{{ m.code }}</span>
+                    </label>
+                    <div v-if="m.children && m.children.length" class="perm-btns">
+                      <label v-for="b in m.children" :key="b.id" class="perm-chip" :class="{on: permChecked(b)}">
+                        <input type="checkbox" :checked="permChecked(b)" @change="togglePermId(b.id)">
+                        <span>{{ b.name }}</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <span class="foot-hint">已选 {{ roleForm.permissionIds.length }} 项 · 保存后相关用户立即生效</span>
+            <button class="btn" @click="roleModal=false">取消</button>
+            <button class="btn primary" @click="submitRole">保存权限</button>
+          </div>
+        </div>
+      </div>

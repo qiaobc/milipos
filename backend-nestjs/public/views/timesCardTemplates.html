@@ -1,0 +1,42 @@
+          <section v-if="pageTabsOn.timesCardTemplates" v-show="page==='timesCardTemplates'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>次卡模板</h3>
+                <div class="head-tools">
+                  <input v-model="tcTplKeyword" placeholder="卡名称" class="tool-input" @keyup.enter="loadTcTemplates">
+                  <select v-model="tcTplStatus" class="tool-input" @change="loadTcTemplates">
+                    <option value="">全部状态</option><option value="1">启用</option><option value="0">停用</option>
+                  </select>
+                  <button class="btn" @click="loadTcTemplates">查询</button>
+                  <button class="btn primary" @click="openTcTpl()">+ 新增次卡模板</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad tbl-scroll">
+                <table class="data-table">
+                  <thead><tr><th>卡名称</th><th>类型</th><th>次数</th><th>售价</th><th>单次折算</th><th>有效期</th><th>适用范围</th><th>已售</th><th>状态</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="t in tcTplRows" :key="t.id">
+                      <td>{{ t.cardName }}</td>
+                      <td>{{ t.cardTypeText }}</td>
+                      <td>{{ t.totalTimes }}</td>
+                      <td class="bold">¥{{ money(t.salePrice) }}</td>
+                      <td>¥{{ money(t.unitPrice) }}</td>
+                      <td>{{ t.expiryText }}</td>
+                      <td>{{ t.storeScope === 2 ? '指定门店' : '全部门店' }}<span v-if="t.levelScope === 2" class="ml-6">限等级</span></td>
+                      <td>{{ t.sold || 0 }}</td>
+                      <td><span class="badge" :class="t.status === 1 ? 'st-1' : 'st-5'">{{ t.status === 1 ? '启用' : '停用' }}</span></td>
+                      <td class="td-acts">
+                        <button class="link-btn" @click="openTcTpl(t.id)">编辑</button>
+                        <button class="link-btn" @click="copyTcTpl(t.id)">复制</button>
+                        <button class="link-btn" @click="toggleTcTpl(t)">{{ t.status === 1 ? '停用' : '启用' }}</button>
+                        <button class="link-btn" @click="removeTcTpl(t)">删除</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!tcTplRows.length"><td colspan="10" class="empty">还没有次卡模板，先新增一个再卖卡</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <Pager :page="tcTplPage" :size="tcTplSize" :total="tcTplTotal"
+                     @update:page="v => { tcTplPage = v; loadTcTemplates(); }"
+                     @update:size="v => { tcTplSize = v; loadTcTemplates(); }"/>
+            </div>
+          </section>

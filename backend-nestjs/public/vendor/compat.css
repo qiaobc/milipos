@@ -1,0 +1,60 @@
+/* 老内核兼容层（Chromium 49 级：安卓收款机、旧版 X 浏览器）
+   只在浏览器不支持 ?. / ?? 时由启动引导动态挂上；新浏览器永远不加载本文件，
+   所以这里的写法可以放心用老语法 + !important 覆盖，不影响现有排版。 */
+
+/* ---------- 登录页：grid 双栏 → flex 双栏 ----------
+   旧内核不认 display:grid，会退化成上下堆叠：左侧轮播图占满一屏，
+   登录框被顶到下面必须滚动才能看到。 */
+.lg-shell {
+  display: -webkit-flex; display: flex;
+  min-height: 100vh;
+}
+.lg-left {
+  -webkit-flex: 1 1 58%; flex: 1 1 58%;
+  min-width: 0; min-height: 100vh;
+}
+.lg-right {
+  -webkit-flex: 0 0 42%; flex: 0 0 42%;
+  min-height: 100vh; padding: 28px 26px;
+}
+.lg-form { max-width: 320px; }
+
+/* 旧内核没有 flex gap：品牌栏、轮播点手动补间距 */
+.lg-brandbar { gap: 0; }
+.lg-brandbar .brand-mark.small { margin-right: 12px; }
+.lg-dots { gap: 0; }
+.lg-dot { margin-right: 8px; }
+
+/* 屏幕矮（收款机常见 1280×599）：压缩登录框，保证一屏能看到账号、密码、登录按钮 */
+@media (max-height: 800px) {
+  .lg-right { padding: 18px 24px; }
+  .lg-form h2 { font-size: 20px; }
+  .lg-sub { margin: 6px 0 14px; }
+  .lg-field { margin-bottom: 12px; }
+  .lg-field input { height: 40px; }
+  .lg-submit { height: 42px; }
+  .lg-caption { bottom: 58px; }
+  .lg-caption b { font-size: 20px; }
+  .lg-dots { bottom: 26px; }
+  .lg-brandbar { top: 22px; }
+}
+
+/* 矮屏且宽屏（收款机 1280×599 这种）：左侧文字块整体上移，别被裁掉 */
+@media (min-width: 861px) and (max-height: 640px) {
+  .lg-caption { bottom: 54px; }
+  .lg-caption b { font-size: 18px; margin-bottom: 6px; }
+  .lg-caption span { font-size: 12px; }
+  .lg-dots { bottom: 22px; }
+  .lg-brand-txt span { display: none; }
+}
+
+/* 窄屏：上下堆叠，但图片压成一条 180px 的顶部横幅，登录框紧跟着，绝不需要滚动 */
+@media (max-width: 860px) {
+  .lg-shell { display: block; }
+  .lg-left { min-height: 0; height: 180px; }
+  .lg-caption { display: none; }
+  .lg-dots { bottom: 10px; left: 16px; }
+  .lg-brandbar { top: 14px; left: 16px; right: 16px; }
+  .lg-right { min-height: 0; padding: 22px 20px 30px; }
+  .lg-form { max-width: none; }
+}

@@ -1,0 +1,27 @@
+      <div v-if="lookupQuickModal" class="modal-mask ws-page lookup-mask" @click.self="lookupQuickModal=false">
+        <div class="modal">
+          <div class="modal-head"><h3>{{ lookupConfig.addTitle }}</h3><button class="modal-close" @click="lookupQuickModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-group"><label>名称 <em>*</em></label><input v-model="lookupQuickForm.name" class="full" placeholder="请输入名称"></div>
+            <div v-if="lookupType==='category'" class="form-group"><label>上级类别</label>
+              <select v-model.number="lookupQuickForm.parentId" class="tool-select full">
+                <option :value="0">作为一级类别</option>
+                <option v-for="c in categoryOptions" :key="c.id" :value="c.id">{{ c.path }}</option>
+              </select>
+            </div>
+            <template v-if="lookupType==='supplier'">
+              <div class="form-group"><label>编码 / 助记码</label>
+                <div class="two-col"><input v-model="lookupQuickForm.code" placeholder="供应商编码"><input v-model="lookupQuickForm.mnemonic" placeholder="助记码"></div>
+              </div>
+              <div class="form-group"><label>区域</label><input v-model="lookupQuickForm.region" class="full" placeholder="供应商区域"></div>
+              <div class="form-group"><label>联系人 / 电话</label>
+                <div class="two-col"><input v-model="lookupQuickForm.contact" placeholder="联系人"><input v-model="lookupQuickForm.phone" placeholder="电话"></div>
+              </div>
+            </template>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="lookupQuickModal=false">取消</button>
+            <button class="btn primary" @click="submitLookupQuickAdd">保存并选择</button>
+          </div>
+        </div>
+      </div>

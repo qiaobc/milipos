@@ -1,0 +1,79 @@
+          <section v-if="pageTabsOn.staffDeductions" v-show="page==='staffDeductions'" class="page">
+            <div class="panel">
+              <div class="panel-head">
+                <h3>员工扣款</h3>
+                <div class="head-tools">
+                  <span class="text-muted" style="font-size:12px;margin-right:8px">交班少交瓶盖按进价折款挂收银员；扣到钱才计「已扣」，店长可核销免除</span>
+                  <button class="btn" @click="loadStaffDeductions(1)">刷新</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="rr-stats">
+                  <div class="rr-stat"><span class="rr-num rr-bad">{{ Number(sdStats.pendingAmount||0).toFixed(2) }}</span><span class="rr-lb">待扣金额</span></div>
+                  <div class="rr-stat"><span class="rr-num">{{ Number(sdStats.settledAmount||0).toFixed(2) }}</span><span class="rr-lb">已扣金额</span></div>
+                  <div class="rr-stat"><span class="rr-num">{{ sdStats.total }}</span><span class="rr-lb">记录数</span></div>
+                </div>
+
+                <div class="toolbar-line">
+                  <select v-model="sdFilter.status" class="tool-select" @change="loadStaffDeductions(1)">
+                    <option value="">全部状态</option>
+                    <option value="1">待扣</option>
+                    <option value="2">已扣</option>
+                    <option value="3">已免除</option>
+                  </select>
+                  <date-pick v-model="sdFilter.from" v-model:range-end="sdFilter.to" range class="tool-input"></date-pick>
+                  <button class="btn" @click="loadStaffDeductions(1)">查询</button>
+                </div>
+
+                <div class="rr-table-wrap">
+                  <table class="data-table rr-table">
+                    <thead><tr>
+                      <th class="nowrap">发生时间</th><th>门店</th><th class="nowrap">员工</th>
+                      <th class="nowrap">班次</th><th class="nowrap">来源</th><th class="nowrap">数量</th>
+                      <th class="nowrap">单价</th><th class="nowrap">金额</th><th>原因 / 备注</th>
+                      <th class="nowrap">状态</th><th class="nowrap">操作</th>
+                    </tr></thead>
+                    <tbody>
+                      <tr v-for="r in sdList" :key="r.id">
+                        <td class="mono nowrap">{{ r.createdAt ? String(r.createdAt).replace('T',' ').slice(0,16) : '-' }}</td>
+                        <td class="nowrap">{{ r.storeName || '-' }}</td>
+                        <td class="nowrap">{{ r.staffName || '-' }}</td>
+                        <td class="mono nowrap">{{ r.shiftNo || '-' }}</td>
+                        <td class="nowrap">{{ r.sourceLabel }}</td>
+                        <td class="mono nowrap">{{ r.refQty }}</td>
+                        <td class="mono nowrap">{{ Number(r.unitPrice||0).toFixed(2) }}</td>
+                        <td class="mono nowrap">{{ Number(r.amount||0).toFixed(2) }}</td>
+                        <td>{{ r.reason }}<span v-if="r.note" class="text-muted"> · {{ r.note }}</span></td>
+                        <td class="nowrap"><span class="badge" :class="r.status===1?'st-3':(r.status===2?'st-2':'st-4')">{{ r.statusLabel }}</span></td>
+                        <td class="nowrap">
+                          <template v-if="r.status===1">
+                            <button class="btn sm" @click="sdSettle(r,2)">已扣</button>
+                            <button class="btn sm" @click="sdSettle(r,3)">免除</button>
+                          </template>
+                          <span v-else class="text-muted">{{ r.settledAt ? String(r.settledAt).replace('T',' ').slice(0,10) : '-' }}</span>
+                        </td>
+                      </tr>
+                      <tr v-if="!sdList.length"><td colspan="11" class="empty">没有扣款记录</td></tr>
+                    </tbody>
+                    <!-- 表尾合计行（1.54.0）：本页数量与金额合计，单价是单价不合计 -->
+                    <tfoot v-if="sdList.length">
+                      <tr class="sum-row">
+                        <td>本页合计</td>
+                        <td>{{ sdList.length }} 条</td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td class="mono nowrap">{{ sdList.reduce((s,r)=>s+Number(r.refQty||0),0) }}</td>
+                        <td></td>
+                        <td class="mono nowrap">{{ sdList.reduce((s,r)=>s+Number(r.amount||0),0).toFixed(2) }}</td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+                <Pager :page="sdPage" :size="sdSize" :total="sdTotal" @update:page="loadStaffDeductions($event)" @update:size="sdSize=$event;loadStaffDeductions(1)"></Pager>
+              </div>
+            </div>
+          </section>

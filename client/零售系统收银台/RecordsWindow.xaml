@@ -1,0 +1,195 @@
+<Window
+        xmlns:local="clr-namespace:MiLiCashier" x:Class="MiLiCashier.RecordsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="收款记录 / 退款" Height="666" Width="1160" MinWidth="1000" WindowStartupLocation="CenterOwner"
+        FontFamily="Microsoft YaHei" Loaded="Window_Loaded"
+        WindowStyle="None"
+        Style="{StaticResource DlgWindow}">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6"
+                      GlassFrameThickness="0" CornerRadius="0"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <DockPanel Background="{DynamicResource BgApp}">
+        <local:DlgChrome DockPanel.Dock="Top" Title="收款记录 / 退款" ShowMaximize="True"/>
+        <Grid Margin="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                <TextBlock Text="收款记录（按时间倒序）" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                <Button Style="{StaticResource BtnPrimary}" x:Name="RefreshBtn" Content="刷新" Width="80" Height="32" Margin="16,0,0,0" Cursor="Hand"
+                        Click="RefreshBtn_Click"/>
+                <!-- v1.0.09：基线之前还留着脏数据时才出现，点了弹确认后清干净（含备份） -->
+                <Button x:Name="ClearHistoryBtn" Content="清理历史数据" Width="110" Height="32" Margin="8,0,0,0"
+                        Background="{DynamicResource TxtDim}" Foreground="{DynamicResource TxtOnBrand}" BorderThickness="0" Cursor="Hand"
+                        Visibility="Collapsed" ToolTip="清掉这台机配置生效之前收的钱（调试期的测试单）"
+                        Click="ClearHistoryBtn_Click"/>
+                <TextBlock x:Name="SummaryText" FontSize="13" Foreground="{DynamicResource TxtOff}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+            </StackPanel>
+
+            <!-- 查询行（v107 需求方要求：订单查询要能输入，支持"订单尾号后四位"）
+                 顾客拿着小票回来问"我那单"，收银员只认得后四位；号里带年份带流水，
+                 输全 20 位不现实，所以一律按"包含"匹配 —— 后四位、中间段、整串都认得。 -->
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
+                <TextBlock Text="查订单 / 小票：输尾号后四位就行" FontSize="13"
+                           Foreground="{DynamicResource TxtDim}" VerticalAlignment="Center"/>
+                <TextBox x:Name="KwBox" Width="250" Height="34" FontSize="15" Margin="10,0,0,0"
+                         VerticalContentAlignment="Center" Padding="8,0"
+                         BorderBrush="{DynamicResource FieldLine}" BorderThickness="1"
+                         ToolTip="订单号 / 小票号 / 拆分组号 / 渠道流水号 / 会员名，输其中一段即可"
+                         KeyDown="KwBox_KeyDown"/>
+                <Button Style="{StaticResource BtnPrimary}" Content="查询" Width="76" Height="34" Margin="8,0,0,0"
+                        Cursor="Hand" Click="SearchBtn_Click"/>
+                <Button Style="{StaticResource BtnGhost}" Content="清除" Width="76" Height="34" Margin="8,0,0,0"
+                        Cursor="Hand" Click="ClearKwBtn_Click"/>
+                <TextBlock x:Name="FilterText" Text="" FontSize="13" Foreground="{DynamicResource Amber}"
+                           VerticalAlignment="Center" Margin="14,0,0,0"/>
+            </StackPanel>
+
+            <DataGrid x:Name="Grid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True"
+                      SelectionMode="Single" SelectionChanged="Grid_SelectionChanged"
+                      RowHeight="30" FontSize="13" GridLinesVisibility="Horizontal"
+                      HorizontalScrollBarVisibility="Auto">
+                <!-- v1.0.61（需求方）：已退款的单**整行淡红底** —— 从一屏「成功」里一眼挑得出来。
+                     ⚠️ 底色给 CellStyle、不给 RowStyle：本表的交替行底色是 DataGrid 直接写进行
+                        Background 的（局部值优先级最高），RowStyle 里的 Setter / Trigger 会被它盖掉、不生效。
+                     ⚠️ 这条 Trigger 比基础样式里的「选中变蓝」优先级高 —— 已退款的行**选中时也保持红底**，
+                        免得一点它红色就没了，反而看不出哪笔退过（选中与否看下方「已选：…」那行）。 -->
+                <DataGrid.CellStyle>
+                    <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Status}" Value="已退款">
+                                <Setter Property="Background" Value="{DynamicResource RowRefundBg}"/>
+                            </DataTrigger>
+                            <!-- v1.5.4：只退了一部分的单也给底色，收银员一眼看到「这单退过，还能继续退」 -->
+                            <DataTrigger Binding="{Binding Status}" Value="部分退款">
+                                <Setter Property="Background" Value="{DynamicResource RowRefundBg}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DataGrid.CellStyle>
+
+                <!-- ★ 列宽必须配平到「窗口可用宽度」以内。
+                     以前 11 列加起来 1308px、而窗口只有 980px，多出来的宽度没处去，
+                     WPF 就把每一列**按比例压扁** —— 于是「时间」少一个字符、「通道」变「通」、
+                     「金额(元)」变成「金额(」，整张表看起来“乱”。
+                     现在：窗口 1160，可用 ≈ 1116；下面固定列合计 1042，剩下的给「备注」（* 列）。
+                     改列宽时把这个账算一遍，别再让它溢出去。 -->
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="时间" Binding="{Binding CreatedAt}" Width="148"/>
+                    <!-- v1.0.61：已退款的金额划掉 + 转灰（钱已经退回顾客，不再是收入），状态字标红加粗 -->
+                    <DataGridTextColumn Header="金额(元)" Binding="{Binding Amount, StringFormat='{}{0:0.00}'}" Width="74">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Status}" Value="已退款">
+                                        <Setter Property="TextDecorations" Value="Strikethrough"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource TxtDim}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="方式" Binding="{Binding Method}" Width="78"/>
+                    <DataGridTextColumn Header="通道" Binding="{Binding Channel}" Width="60"/>
+                    <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="58">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Status}" Value="已退款">
+                                        <Setter Property="Foreground" Value="{DynamicResource RowRefundFg}"/>
+                                        <Setter Property="FontWeight" Value="Bold"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Status}" Value="部分退款">
+                                        <Setter Property="Foreground" Value="{DynamicResource RowRefundFg}"/>
+                                        <Setter Property="FontWeight" Value="Bold"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="会员" Binding="{Binding MemberName}" Width="58"/>
+                    <DataGridTextColumn Header="订单号" Binding="{Binding OrderNo}" Width="140"/>
+                    <DataGridTextColumn Header="拆分组（同一单）" Binding="{Binding SplitGroup}" Width="126"/>
+                    <DataGridTextColumn Header="小票号" Binding="{Binding TicketNo}" Width="112"/>
+                    <DataGridTextColumn Header="渠道流水号" Binding="{Binding TransactionId}" Width="142"/>
+                    <DataGridTextColumn Header="备注" Binding="{Binding Remark}" Width="*" MinWidth="120"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <Border Grid.Row="4" Background="{DynamicResource BgApp}" CornerRadius="8" Padding="12" Margin="0,10,0,0">
+              <StackPanel>
+                <!-- 本单商品明细（按小票号回查）；v1.5.4 起可勾选做单品退 -->
+                <TextBlock x:Name="ItemsInfo" Text="" FontSize="12.5" Foreground="{DynamicResource TxtDim}"
+                           TextWrapping="Wrap" Margin="0,0,0,8" MaxHeight="84"
+                           Visibility="Collapsed"/>
+
+                <!-- v1.5.4：单品退明细。勾上行、填退几件，合计自动算；ERP 在线时以后台可退数量为准 -->
+                <DataGrid x:Name="ItemsGrid" AutoGenerateColumns="False" CanUserAddRows="False"
+                          HeadersVisibility="Column" RowHeight="28" FontSize="12.5"
+                          GridLinesVisibility="Horizontal" Background="Transparent" BorderThickness="0"
+                          MaxHeight="176" Margin="0,0,0,8" Visibility="Collapsed"
+                          SelectionMode="Single">
+                  <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="退" Width="40">
+                      <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                          <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    Cursor="Hand"/>
+                        </DataTemplate>
+                      </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="商品" Binding="{Binding Name}" Width="*" MinWidth="180" IsReadOnly="True"/>
+                    <DataGridTextColumn Header="成交单价" Binding="{Binding PaidUnit, StringFormat='{}{0:0.00}'}" Width="80" IsReadOnly="True"/>
+                    <DataGridTextColumn Header="数量" Binding="{Binding QtyText}" Width="110" IsReadOnly="True"/>
+                    <DataGridTextColumn Header="可退" Binding="{Binding CanQty, StringFormat='{}{0:0.###}'}" Width="60" IsReadOnly="True"/>
+                    <DataGridTemplateColumn Header="退数量" Width="80">
+                      <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                          <TextBox Text="{Binding RefundQtyText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                   Height="24" FontSize="12.5" Padding="4,0"
+                                   VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+                                   IsEnabled="{Binding IsChecked}"/>
+                        </DataTemplate>
+                      </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="退款额" Binding="{Binding Amount, StringFormat='{}{0:0.00}'}" Width="80" IsReadOnly="True"/>
+                  </DataGrid.Columns>
+                </DataGrid>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="SelInfo" Text="未选择记录" FontSize="13" Foreground="{DynamicResource TxtDim}" VerticalAlignment="Center"/>
+                        <TextBlock Text="退款金额" FontSize="13" Foreground="{DynamicResource TxtDim}" VerticalAlignment="Center" Margin="20,0,6,0"/>
+                        <TextBox x:Name="RefundAmountBox" Width="110" Height="30" VerticalContentAlignment="Center" FontSize="14"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <!-- v1.5.4：单品退与补打小票 -->
+                        <Button Style="{StaticResource BtnGhost}" x:Name="ReprintBtn" Content="补打小票" Width="96" Height="34" Margin="0,0,8,0"
+                                Cursor="Hand" Click="ReprintBtn_Click"
+                                ToolTip="按现在的模板，把选中的这一单重新打一张小票（票面标「补打」）"/>
+                        <Button Style="{StaticResource BtnGhost}" x:Name="RefundItemsBtn" Content="单品退" Width="96" Height="34" Margin="0,0,8,0"
+                                Cursor="Hand" Click="RefundItemsBtn_Click"
+                                ToolTip="在明细里勾选要退的商品和件数，只退这部分钱"/>
+                        <Button Style="{StaticResource BtnDanger}" x:Name="RefundBtn" Grid.Column="2" Content="整单退款" Width="110" Height="34" Cursor="Hand"
+                                Click="RefundBtn_Click"/>
+                    </StackPanel>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+        </Grid>
+    </DockPanel>
+</Window>

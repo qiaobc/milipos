@@ -1,0 +1,108 @@
+      <div v-if="checkModal" class="modal-mask doc-ws" :class="{collapsed: sidebarCollapsed}" @click.self="checkModal=false">
+        <div class="modal doc-modal-lg">
+          <div class="modal-head">
+            <h3>
+              <span>{{ checkForm.id ? '库存盘点单 ' + checkForm.checkNo : '新增库存盘点单' }}</span>
+              <span class="doc-state" :class="Number(checkForm.status)===2?'ok':'wait'">{{ checkForm.statusText || (Number(checkForm.status)===2?'已审核':'盘点中') }}</span>
+            </h3>
+            <button class="modal-close" @click="checkModal=false">×</button>
+          </div>
+
+          <div class="doc-toolbar">
+            <button class="doc-btn primary" v-if="Number(checkForm.status)!==2" :disabled="checkSaving" @click="saveCurrentCheck">{{ checkSaving ? '保存中' : '保存' }}</button>
+            <button class="doc-btn" v-if="Number(checkForm.status)!==2" @click="auditCurrentCheck">审核</button>
+            <button class="doc-btn" v-if="Number(checkForm.status)===2" @click="unauditCurrentCheck">反审核</button>
+            <button class="doc-btn" @click="exportCurrentCheck">导出</button>
+            <button class="doc-btn" :disabled="Number(checkForm.status)===2" :title="Number(checkForm.status)===2?'已审核单据不能删除，需先反审核':''" @click="deleteCurrentCheck">删除</button>
+            <button class="doc-btn" @click="navigateCheck(-1)">上一条</button>
+            <button class="doc-btn" @click="navigateCheck(1)">下一条</button>
+            <span class="doc-bar-space"></span>
+            <span class="doc-tip" v-if="Number(checkForm.status)!==2">扫码或检索录入商品并填实盘数量；未录入的商品不参与本次盘点</span>
+            <button class="doc-btn" @click="checkModal=false">关闭</button>
+          </div>
+
+          <div class="modal-body doc-body">
+            <div class="rc-grid">
+              <div class="rc-col">
+                <div class="rc-field"><label>盘点机构</label><input :value="checkForm.storeName||'-'" readonly></div>
+                <div class="rc-field"><label>盘点仓库</label><input :value="checkForm.warehouseName||'-'" readonly></div>
+                <div class="rc-field"><label>盘点类型</label><input :value="checkForm.scopeText||'-'" readonly></div>
+              </div>
+              <div class="rc-col">
+                <div class="rc-field"><label>盘点日期</label><input :value="checkForm.checkDate||'-'" readonly></div>
+                <div class="rc-field"><label>盘点方式</label><input :value="checkForm.bizText||'-'" readonly></div>
+                <div class="rc-field"><label>锁库</label><input :value="checkForm.lockText||'-'" readonly></div>
+              </div>
+              <div class="rc-col">
+                <div class="rc-field"><label>单据编号</label><input :value="checkForm.checkNo||'保存后自动生成'" readonly></div>
+                <div class="rc-field"><label>制单人</label><input :value="checkForm.operatorName||'-'" readonly></div>
+                <div class="rc-field"><label>审核人</label><input :value="(checkForm.auditBy||'-') + (checkForm.auditAt ? ' ' + fmtTime(checkForm.auditAt) : '')" readonly></div>
+              </div>
+            </div>
+            <div class="rc-field rc-full"><label>备注</label><input v-model="checkForm.remark" :readonly="Number(checkForm.status)===2"></div>
+
+            <div class="ck2-bar">
+              <input v-model="checkScanBarcode" class="ck2-scan" placeholder="扫条码回车，加入盘点" @keyup.enter="scanAddCheckItem">
+              <button class="doc-btn primary pick-open-btn" type="button" :disabled="Number(checkForm.status)===2" @click="openCheckProdPicker">＋ 选择商品</button>
+              <span class="doc-bar-space"></span>
+              <input class="ck-filter" v-model="checkItemKeyword" placeholder="筛选已列商品">
+              <label class="ck2-switch"><input type="checkbox" v-model="checkOnlyDiff"> 只看有差异</label>
+              <button class="doc-btn" @click="fillAllCheckBook">全部实盘=账面</button>
+              <button class="doc-btn" @click="fillAllCheckZero">全部清零</button>
+            </div>
+
+            <div class="doc-list ck-item-list">
+              <table class="doc-table ck-table ck2-table">
+                <thead>
+                  <tr>
+                    <th class="w-idx">#</th>
+                    <th>商品</th>
+                    <th class="w-spec">规格 / 单位</th>
+                    <th class="num">账面数量</th>
+                    <th class="num w-actual">实盘数量</th>
+                    <th class="num">差异</th>
+                    <th class="num">成本价</th>
+                    <th class="num">盈亏金额</th>
+                    <th class="w-op">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(it, i) in checkPagedItems" :key="it.productId" :class="{dirty: Number(it.actualQty) !== Number(it.bookQty)}">
+                    <td class="w-idx">{{ (checkItemPage - 1) * checkItemPageSize + i + 1 }}</td>
+                    <td>
+                      <div class="ck2-name" :title="it.productName">{{ it.productName }}</div>
+                      <div class="ck2-sub mono">{{ it.productCode }} · {{ it.barcode || '无条码' }}</div>
+                    </td>
+                    <td>{{ it.spec || '-' }}<span class="ck2-sub"> / {{ it.unitName || '-' }}</span></td>
+                    <td class="num">{{ qtyText(it.bookQty) }}</td>
+                    <td class="num">
+                      <input class="qc-input" type="number" step="0.001" min="0" v-model.number="it.actualQty"
+                             :readonly="Number(checkForm.status)===2">
+                    </td>
+                    <td class="num" :class="Number(it.actualQty)-Number(it.bookQty)>0?'txt-ok':(Number(it.actualQty)-Number(it.bookQty)<0?'txt-bad':'')">{{ qtyText(Number(it.actualQty)-Number(it.bookQty)) }}</td>
+                    <td class="num">{{ money(it.costPrice) }}</td>
+                    <td class="num" :class="Number(it.actualQty)-Number(it.bookQty)>0?'txt-ok':(Number(it.actualQty)-Number(it.bookQty)<0?'txt-bad':'')">{{ money((Number(it.actualQty)-Number(it.bookQty))*Number(it.costPrice)) }}</td>
+                    <td>
+                      <button class="link-btn danger" v-if="Number(checkForm.status)!==2" @click="removeCheckItem(it)">移除</button>
+                      <span v-else>-</span>
+                    </td>
+                  </tr>
+                  <tr v-if="!checkPagedItems.length"><td colspan="9" class="empty">没有盘点明细，扫条码或搜商品补录</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="ck2-foot" v-if="checkFilteredItems.length > checkItemPageSize">
+              <span>显示第 {{ (checkItemPage - 1) * checkItemPageSize + 1 }} - {{ Math.min(checkItemPage * checkItemPageSize, checkFilteredItems.length) }} 行，共 {{ checkFilteredItems.length }} 行</span>
+              <span class="doc-bar-space"></span>
+              <button class="doc-btn" :disabled="checkItemPage <= 1" @click="checkItemPage--">上一页</button>
+              <span class="ck2-pager">{{ checkItemPage }} / {{ checkItemPageCount }}</span>
+              <button class="doc-btn" :disabled="checkItemPage >= checkItemPageCount" @click="checkItemPage++">下一页</button>
+            </div>
+          </div>
+
+          <div class="modal-foot doc-sum">
+            <span>明细 <b>{{ checkForm.items.length }}</b> 项 · 账面合计 <b>{{ qtyText(checkBookTotal) }}</b> · 实盘合计 <b>{{ qtyText(checkActualTotal) }}</b> · 差异 <b :class="checkDiffTotal>0?'txt-ok':(checkDiffTotal<0?'txt-bad':'')">{{ qtyText(checkDiffTotal) }}</b> · 盈亏金额 <b :class="checkAmountTotal>0?'txt-ok':(checkAmountTotal<0?'txt-bad':'')">{{ money(checkAmountTotal) }}</b></span>
+          </div>
+        </div>
+      </div>

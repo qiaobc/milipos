@@ -1,0 +1,140 @@
+# ===== 依赖与构建产物 =====
+node_modules/
+backend-nestjs/dist/
+client/零售系统收银台/bin/
+client/零售系统收银台/obj/
+client/零售系统收银台/dist/
+client/零售系统收银台/_innosetup/
+client/发布/
+database/_backup/
+*.bak
+*.bak-*
+
+# ===== 密钥与运行期数据 =====
+backend-nestjs/.env
+backend-nestjs/log/
+backend-nestjs/uploads/
+database/*全量*.sql
+database/backup-*.sql
+
+# ===== 临时调试产物 =====
+backend-nestjs/gcu-*.png
+backend-nestjs/run*.log
+backend-nestjs/*.tmp
+backend-nestjs/dbg*.js
+backend-nestjs/idx*.html
+backend-nestjs/_*.js
+backend-nestjs/*.json
+!backend-nestjs/package.json
+!backend-nestjs/package-lock.json
+!backend-nestjs/nest-cli.json
+!backend-nestjs/tsconfig.json
+# 升级包只保留升级说明（md），其余是发布产出物与一次性脚本
+升级包/*
+!升级包/*.md
+
+# 云端部署产出物（SQL 快照、部署包）
+部署产物/
+
+# ===== 安装包与压缩包（走 Release / 服务器下载目录，不进仓库）=====
+**/*.zip
+**/*.apk
+**/*.exe
+public/download/
+
+# ===== 系统文件 =====
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ===== 2026-12-24：临时归档 / 构建快照 / 调试探针（不进仓库）=====
+_archive_20261224/
+_stage/
+_patch_sw/
+_prod_baseline/
+_release_sw_*/
+_tmp_install_test.sql
+_cust_restart.sh
+backend-nestjs/_build_*/
+backend-nestjs/_*.log
+backend-nestjs/_*.log.err
+backend-nestjs/_*.out.log
+backend-nestjs/_*.err
+backend-nestjs/_*.err.log
+backend-nestjs/_*.png
+backend-nestjs/_*.py
+backend-nestjs/_*.ps1
+backend-nestjs/_*.sql
+backend-nestjs/_*.txt
+backend-nestjs/_*.json
+!backend-nestjs/package.json
+!backend-nestjs/package-lock.json
+!backend-nestjs/nest-cli.json
+!backend-nestjs/tsconfig.json# 大件产物/第三方资料（2026-12-24 补）
+tools/米粒传秤价签打印/发布/
+tools/米粒传秤价签打印/MiLiLabelTool/bin/
+tools/米粒传秤价签打印/MiLiLabelTool/obj/
+竞品参考/
+竞品分析/
+backend-nestjs/_shot_profile/
+backend-nestjs/coverage/
+backend-nestjs/public/download/
+client/零售系统收银台/安装包/
+client/零售系统收银台/Assets/_backup/
+backend-nestjs/rounding.js
+backend-nestjs/rounding.d.tsbackend-nestjs/config-center.service.js
+backend-nestjs/settings.controller.js
+backend-nestjs/升级包_备份_index.html
+backend-nestjs/build.log
+backend-nestjs/build.err
+
+# ===== 2026-12-28（1.36.3）：调试日志与一次性脚本一律不入库 =====
+# 之前这些文件被 git 跟踪着：编译日志、测试 run 日志、客户端打包日志、
+# tools 下的临时探针（_tc_*、_tpl_patch、_split*）。它们只是排查过程的副产品，
+# 留在仓库里既占体积又容易和新代码对不上，已从索引移除并删除文件（历史仍可回溯）。
+backend-nestjs/build*.log
+backend-nestjs/build*.err
+backend-nestjs/test/*-run.log
+client/**/*.log
+backend-nestjs/tools/_*
+tools/**/_run*.log
+backend-nestjs/logs/
+backend-nestjs/*_备份_*.html
+
+# 页面片段是源码，预压缩产物不入库（构建时不再压 views）
+backend-nestjs/public/views/**/*.gz
+
+# 静态资源的 .gz 预压缩产物也不入库（2026-12-27）：由 node tools/gzip-static.js 现场生成，
+# 服务器上没有 .gz 时 gzip 中间件会自动回落读未压缩文件，不影响启动，只是传输大一点。
+backend-nestjs/public/**/*.gz
+
+# 本地调试探针（2026-12-26 起不入库）
+upgrade-tmp/
+
+# 路由体检脚本的跑批输出（2026-12-28 起不入库）：test/routes.json 是基线要留，
+# *-result.json 是每次跑完生成的比对结果，属于产物不是数据源。
+backend-nestjs/test/*-result.json
+
+# 截图/自动化用的浏览器 profile 与临时构建目录（体积大且可重建）
+backend-nestjs/_shot_profile/
+backend-nestjs/_build_*/
+backend-nestjs/test/*-run.log
+
+# ===== 安卓端源码（2026-12-29 入库）：只入源码，构建产物与本机路径不入库 =====
+# 两个 Flutter 工程各自出包；build/ 与 .dart_tool/ 是产物，
+# 目录名必须是纯 ASCII：Windows 上 Gradle 拒绝非 ASCII 项目路径（aapt 也容易出错）。
+# android/local.properties 写死了本机的 flutter 与 android-sdk 路径，clone 后必须自己生成。
+client/android-pos/build/
+client/android-pos/.dart_tool/
+client/android-pos/android/.gradle/
+client/android-pos/android/local.properties
+client/android-pos/.flutter-plugins
+client/android-pos/.flutter-plugins-dependencies
+client/android-self-service/build/
+client/android-self-service/.dart_tool/
+client/android-self-service/android/.gradle/
+client/android-self-service/android/local.properties
+client/android-self-service/.flutter-plugins
+client/android-self-service/.flutter-plugins-dependencies
+# 临时查库/调试脚本（2026-12-31 起不入库）
+_tmp/

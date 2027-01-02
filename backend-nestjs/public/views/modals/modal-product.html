@@ -1,0 +1,606 @@
+      <div v-if="productModal" class="modal-mask ws-page product-mask" @click.self="productModal=false">
+        <div class="modal product-modal">
+        <div class="fs-head">
+          <span>商品档案【{{ productEditing ? productForm.sku : '新增' }}】</span>
+          <button class="fs-close" @click="productModal=false">×</button>
+        </div>
+        <div class="fs-tabs">
+          <button v-for="t in productTabList" :key="t.i" :class="{active:productTab===t.i}" @click="switchProductTab(t.i)">{{ t.name }}</button>
+        </div>
+        <div class="fs-body">
+          <!-- 基本信息 -->
+          <div v-if="productTab===0" class="fs-pane">
+            <div class="fs-section">
+              <div class="fs-section-title">基本信息</div>
+              <div class="fs-grid fs-grid-3">
+                <div class="fs-field"><label>商品编码 <em>*</em></label><input v-model="productForm.sku" placeholder="商品编码"></div>
+                <div class="fs-field"><label>国际条码 <em>*</em></label>
+                  <div class="bc-row">
+                    <input v-model="productForm.barcode" placeholder="生鲜5位；无码商品点生成店内码">
+                    <button type="button" class="bc-gen" title="自动生成国际条码" @click="genProductBarcode">生成</button>
+                  </div>
+                </div>
+                <div class="fs-field"><label>商品状态 <em>*</em></label>
+                  <select v-model.number="productForm.status"><option :value="1">新品</option><option :value="2">正常</option><option :value="3">停购</option><option :value="4">停售</option><option :value="5">淘汰</option></select>
+                </div>
+                <div class="fs-field"><label>商品名称 <em>*</em></label><input v-model="productForm.name" placeholder="请输入商品名称"></div>
+                <div class="fs-field"><label>助记码</label><input v-model="productForm.mnemonic" placeholder="拼音首字母"></div>
+                <div class="fs-field"><label>名称标签</label><input v-model="productForm.tags" placeholder="如 新品,生鲜"></div>
+                <div class="fs-field"><label>商品简称 <em>*</em></label><input v-model="productForm.shortName" placeholder="商品简称"></div>
+                <div class="fs-field"><label>英文名称</label><input v-model="productForm.englishName" placeholder="英文名称"></div>
+                <div class="fs-field"><label>规格</label><input v-model="productForm.spec" placeholder="规格"></div>
+                <div class="fs-field"><label>包装单位 <em>*</em></label>
+                  <div class="lookup-input">
+                    <input v-model="productForm.unitText" placeholder="输入自动匹配" @input="onLookupInput('unit')" @focus="onLookupInput('unit')" @blur="onLookupBlur('unit')">
+                    <button type="button" class="dot-btn" title="选择包装单位" @click="openLookup('unit')"><svg class="dot-grid" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="0" y="0" width="6.6" height="6.6" rx="1.3"/><rect x="8.7" y="0" width="6.6" height="6.6" rx="1.3"/><rect x="17.4" y="0" width="6.6" height="6.6" rx="1.3"/><rect x="0" y="8.7" width="6.6" height="6.6" rx="1.3"/><rect x="8.7" y="8.7" width="6.6" height="6.6" rx="1.3"/><rect x="17.4" y="8.7" width="6.6" height="6.6" rx="1.3"/><rect x="0" y="17.4" width="6.6" height="6.6" rx="1.3"/><rect x="8.7" y="17.4" width="6.6" height="6.6" rx="1.3"/><rect x="17.4" y="17.4" width="6.6" height="6.6" rx="1.3"/></svg></button>
+                    <button type="button" class="plus-btn" title="新增包装单位" @click="openQuickAdd('unit')">+</button>
+                    <div v-if="lookupActive==='unit' && lookupSuggestions('unit').length" class="lookup-suggest">
+                      <div v-for="s in lookupSuggestions('unit')" :key="'u'+s.id" @mousedown.prevent="chooseLookup('unit',s)">{{ suggestionLabel('unit',s) }}</div>
+                    </div>
+                    <div v-if="lookupMissing('unit')" class="lookup-missing">不存在，点击 + 新增</div>
+                  </div>
+                </div>
+                <div class="fs-field"><label>类别 <em>*</em></label>
+                  <div class="lookup-input">
+                    <input v-model="productForm.categoryText" placeholder="输入自动匹配" @input="onLookupInput('category')" @focus="onLookupInput('category')" @blur="onLookupBlur('category')">
+                    <button type="button" class="dot-btn" title="选择商品类别" @click="openLookup('category')"><svg class="dot-grid" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="0" y="0" width="6.6" height="6.6" rx="1.3"/><rect x="8.7" y="0" width="6.6" height="6.6" rx="1.3"/><rect x="17.4" y="0" width="6.6" height="6.6" rx="1.3"/><rect x="0" y="8.7" width="6.6" height="6.6" rx="1.3"/><rect x="8.7" y="8.7" width="6.6" height="6.6" rx="1.3"/><rect x="17.4" y="8.7" width="6.6" height="6.6" rx="1.3"/><rect x="0" y="17.4" width="6.6" height="6.6" rx="1.3"/><rect x="8.7" y="17.4" width="6.6" height="6.6" rx="1.3"/><rect x="17.4" y="17.4" width="6.6" height="6.6" rx="1.3"/></svg></button>
+                    <button type="button" class="plus-btn" title="新增商品类别" @click="openQuickAdd('category')">+</button>
+                    <div v-if="lookupActive==='category' && lookupSuggestions('category').length" class="lookup-suggest">
+                      <div v-for="s in lookupSuggestions('category')" :key="'c'+s.id" @mousedown.prevent="chooseLookup('category',s)">{{ suggestionLabel('category',s) }}</div>
+                    </div>
+                    <div v-if="lookupMissing('category')" class="lookup-missing">不存在，点击 + 新增</div>
+                  </div>
+                </div>
+                <div class="fs-field"><label>品牌 <em>*</em></label>
+                  <div class="lookup-input">
+                    <input v-model="productForm.brandText" placeholder="输入自动匹配" @input="onLookupInput('brand')" @focus="onLookupInput('brand')" @blur="onLookupBlur('brand')">
+                    <button type="button" class="dot-btn" title="选择品牌" @click="openLookup('brand')"><svg class="dot-grid" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="0" y="0" width="6.6" height="6.6" rx="1.3"/><rect x="8.7" y="0" width="6.6" height="6.6" rx="1.3"/><rect x="17.4" y="0" width="6.6" height="6.6" rx="1.3"/><rect x="0" y="8.7" width="6.6" height="6.6" rx="1.3"/><rect x="8.7" y="8.7" width="6.6" height="6.6" rx="1.3"/><rect x="17.4" y="8.7" width="6.6" height="6.6" rx="1.3"/><rect x="0" y="17.4" width="6.6" height="6.6" rx="1.3"/><rect x="8.7" y="17.4" width="6.6" height="6.6" rx="1.3"/><rect x="17.4" y="17.4" width="6.6" height="6.6" rx="1.3"/></svg></button>
+                    <button type="button" class="plus-btn" title="新增品牌" @click="openQuickAdd('brand')">+</button>
+                    <div v-if="lookupActive==='brand' && lookupSuggestions('brand').length" class="lookup-suggest">
+                      <div v-for="s in lookupSuggestions('brand')" :key="'b'+s.id" @mousedown.prevent="chooseLookup('brand',s)">{{ suggestionLabel('brand',s) }}</div>
+                    </div>
+                    <div v-if="lookupMissing('brand')" class="lookup-missing">不存在，点击 + 新增</div>
+                  </div>
+                </div>
+                <div class="fs-field"><label>主供应商 <em>*</em></label>
+                  <div class="lookup-input">
+                    <input v-model="productForm.supplierText" placeholder="输入自动匹配" @input="onLookupInput('supplier')" @focus="onLookupInput('supplier')" @blur="onLookupBlur('supplier')">
+                    <button type="button" class="dot-btn" title="选择供应商" @click="openLookup('supplier')"><svg class="dot-grid" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="0" y="0" width="6.6" height="6.6" rx="1.3"/><rect x="8.7" y="0" width="6.6" height="6.6" rx="1.3"/><rect x="17.4" y="0" width="6.6" height="6.6" rx="1.3"/><rect x="0" y="8.7" width="6.6" height="6.6" rx="1.3"/><rect x="8.7" y="8.7" width="6.6" height="6.6" rx="1.3"/><rect x="17.4" y="8.7" width="6.6" height="6.6" rx="1.3"/><rect x="0" y="17.4" width="6.6" height="6.6" rx="1.3"/><rect x="8.7" y="17.4" width="6.6" height="6.6" rx="1.3"/><rect x="17.4" y="17.4" width="6.6" height="6.6" rx="1.3"/></svg></button>
+                    <button type="button" class="plus-btn" title="新增供应商" @click="openQuickAdd('supplier')">+</button>
+                    <div v-if="lookupActive==='supplier' && lookupSuggestions('supplier').length" class="lookup-suggest">
+                      <div v-for="s in lookupSuggestions('supplier')" :key="'s'+s.id" @mousedown.prevent="chooseLookup('supplier',s)">{{ suggestionLabel('supplier',s) }}</div>
+                    </div>
+                    <div v-if="lookupMissing('supplier')" class="lookup-missing">不存在，点击 + 新增</div>
+                  </div>
+                </div>
+                <div class="fs-field"><label>经营方式</label>
+                  <select v-model.number="productForm.businessType"><option :value="1">购销</option><option :value="2">代销</option><option :value="3">联营</option><option :value="4">租赁</option></select>
+                </div>
+                <div class="fs-field fs-field-inline"><label>库存管理</label><input type="checkbox" v-model="productForm.stockManage"></div>
+                <div class="fs-field"><label>联营扣点</label><div class="fs-input-suffix"><input v-model.number="productForm.jointDeduct" type="number" step="0.01"><span>%</span></div></div>
+                <div class="fs-field"><label>联营促销扣点</label><div class="fs-input-suffix"><input v-model.number="productForm.jointPromoDeduct" type="number" step="0.01"><span>%</span></div></div>
+                <div class="fs-field"><label>采购因子 <em>*</em></label><input v-model.number="productForm.purchaseFactor" type="number" step="0.0001"></div>
+                <div class="fs-field"><label>配送因子 <em>*</em></label><input v-model.number="productForm.deliveryFactor" type="number" step="0.0001"></div>
+                <div class="fs-field"><label>批发因子 <em>*</em></label><input v-model.number="productForm.wholesaleFactor" type="number" step="0.0001"></div>
+                <div class="fs-field"><label>拣货组</label><input v-model="productForm.pickingGroup" placeholder="拣货组"></div>
+                <div class="fs-field"><label>产地</label><input v-model="productForm.origin" placeholder="产地"></div>
+              </div>
+              <div class="fs-flags">
+                <span class="fs-flag-title">计价方式</span>
+                <label><input type="radio" v-model.number="productForm.priceType" :value="1"> 普通</label>
+                <label><input type="radio" v-model.number="productForm.priceType" :value="2"> 称重</label>
+                <label><input type="radio" v-model.number="productForm.priceType" :value="3"> 计件</label>
+                <span class="fs-flag-sep"></span>
+                <label :title="productForm.priceType===1 ? '普通商品不参与生鲜标志' : ''"><input type="checkbox" v-model="productForm.attrFresh" :disabled="productForm.priceType===1"> 生鲜标志</label>
+                <label><input type="checkbox" v-model="productForm.gradeFlag"> 等级商品</label>
+                <label title="勾选后，商品档案出现「兑奖设置」标签页，收银台可凭瓶盖/奖券兑奖"><input type="checkbox" v-model="productForm.isPrize"> 兑奖商品</label>
+                <label><input type="checkbox" v-model="productForm.frontPricing"> 前台定价</label>
+                <label><input type="checkbox" v-model="productForm.packageBox"> 包装盒</label>
+                <label :title="productForm.attrFresh || productForm.priceType!==1 || productForm.isWeigh ? '生鲜 / 称重 / 计件商品自动允许小数数量' : '关闭后该商品只能按整数销售，防止被改成小数数量'"><input type="checkbox" v-model="productForm.allowDecimalQty" :disabled="productForm.attrFresh || productForm.priceType!==1 || productForm.isWeigh"> 允许小数销售</label>
+                <label><input type="checkbox" v-model="productForm.hiddenFlag"> 商品隐藏</label>
+                <label><input type="checkbox" v-model="productForm.attrHot"> 爆款</label>
+                <label><input type="checkbox" v-model="productForm.bulkFlag"> 散装商品</label>
+                <label><input type="checkbox" v-model="productForm.fixedSupplier"> 固定供应商</label>
+                <label><input type="checkbox" v-model="productForm.processingGoods"> 加工商品</label>
+                <!-- 1.46.0：单商品按批次管理。全局口径已是「批次」时全部商品都按批，这个开关只是留痕，不给改 -->
+                <label :title="initCfg && initCfg.costMethod==='batch' ? '初始化设置已选「批次核算」，全部商品都按批' : '只让这个商品按批：入库自动生成批号，出库先进先出、按批价结算成本'"><input type="checkbox" v-model="productForm.batchManage" :disabled="!!(initCfg && initCfg.costMethod==='batch')"> 按批次管理</label>
+              </div>
+            </div>
+            <div class="fs-section">
+              <div class="fs-section-title">价格信息</div>
+              <div class="fs-grid fs-grid-3">
+                <div class="fs-field"><label>进货价</label><input v-model.number="productForm.costPrice" type="number" step="0.01"></div>
+                <div class="fs-field"><label>零售价 <em>*</em></label><input v-model.number="productForm.salePrice" type="number" step="0.01"></div>
+                <div class="fs-field"><label>定价毛利率</label><div class="fs-input-suffix"><input v-model.number="productForm.pricingMargin" type="number" step="0.01" disabled><span>%</span></div></div>
+                <div class="fs-field"><label>批发价</label><input v-model.number="productForm.wholesalePrice" type="number" step="0.01"></div>
+                <div class="fs-field"><label>批发毛利率</label><div class="fs-input-suffix"><input v-model.number="productForm.wholesaleMargin" type="number" step="0.01" disabled><span>%</span></div></div>
+                <div class="fs-field"><label>最低售价</label><input v-model.number="productForm.minSalePrice" type="number" step="0.01"></div>
+                <div class="fs-field"><label>配送价</label><input v-model.number="productForm.deliveryPrice" type="number" step="0.01"></div>
+                <div class="fs-field"><label>配送毛利率</label><div class="fs-input-suffix"><input v-model.number="productForm.deliveryMargin" type="number" step="0.01" disabled><span>%</span></div></div>
+                <div class="fs-field"><label>会员价</label><input v-model.number="productForm.memberPrice" type="number" step="0.01"></div>
+                <div class="fs-field"><label>会员价一</label><input v-model.number="productForm.memberPrice1" type="number" step="0.01"></div>
+                <div class="fs-field"><label>会员价二</label><input v-model.number="productForm.memberPrice2" type="number" step="0.01"></div>
+          <div class="fs-field"><label>会员价三</label><input v-model.number="productForm.memberPrice3" type="number" step="0.01"></div>
+              </div>
+            </div>
+            <!-- 自定义字段（1.31）：定义在「系统管理 → 自定义字段」里维护，客户加字段不用改程序、不用发版 -->
+            <div class="fs-section" v-if="cfEnabled('product').length">
+              <div class="fs-section-title">自定义字段
+                <span class="fs-section-note">在「系统管理 → 自定义字段」维护；停用的字段这里不显示，已录的值保留</span>
+              </div>
+              <div class="fs-grid fs-grid-3">
+                <div class="fs-field" v-for="d in cfEnabled('product')" :key="'cf-'+d.code">
+                  <label>{{ d.name }} <em v-if="d.required">*</em></label>
+                  <select v-if="d.fieldType === 'select'" v-model="productForm.ext[d.code]">
+                    <option value="">请选择</option>
+                    <option v-for="o in cfOptions(d)" :key="o" :value="o">{{ o }}</option>
+                  </select>
+                  <label class="chk" v-else-if="d.fieldType === 'switch'">
+                    <input type="checkbox" :checked="Number(productForm.ext[d.code]) === 1"
+                           @change="productForm.ext[d.code] = $event.target.checked ? 1 : 0">
+                    {{ Number(productForm.ext[d.code]) === 1 ? '是' : '否' }}
+                  </label>
+                  <input v-else-if="d.fieldType === 'date'" type="date" v-model="productForm.ext[d.code]">
+                  <input v-else-if="d.fieldType === 'number'" type="number" step="0.01" v-model.number="productForm.ext[d.code]">
+                  <input v-else type="text" maxlength="200" v-model="productForm.ext[d.code]">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 一品多码 -->
+          <div v-else-if="productTab===1" class="fs-pane">
+            <div class="fs-section">
+              <div class="fs-section-title">一品多码
+                <span class="fs-section-note">主条码之外再绑几个条码，扫哪个都进这个商品</span>
+              </div>
+              <div class="pkg-tip">
+                常用场景：厂家换包装留下的旧条码、供应商自己贴的条码、整箱外箱码。<br>
+                副条码只做「认商品」，价格、库存、销量仍记在这个主商品上；不能和主条码、包装码、等级码或其它商品的条码重复。
+              </div>
+              <table class="pkg-table">
+                <thead>
+                  <tr>
+                    <th style="width:320px">副条码</th>
+                    <th>备注</th>
+                    <th style="width:88px">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(b,bi) in productForm.barcodes" :key="bi">
+                    <td><input v-model="b.barcode" maxlength="64" placeholder="扫码或手工输入"></td>
+                    <td><input v-model="b.remark" maxlength="100" placeholder="选填，如：旧包装 / 供应商条码 / 外箱"></td>
+                    <td><button class="link-btn danger" @click="removeBarcode(bi)">删除</button></td>
+                  </tr>
+                  <tr v-if="!productForm.barcodes.length">
+                    <td colspan="3" class="empty">还没有副条码，只认主条码 {{ productForm.barcode || '（未填）' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="pkg-actions">
+                <button class="btn" @click="addBarcode">+ 添加副条码</button>
+                <span class="pkg-hint">{{ barcodeSummary }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 一品多包装 -->
+          <div v-else-if="productTab===2" class="fs-pane">
+            <div class="fs-section">
+              <div class="fs-section-title">多包装设置</div>
+              <div class="pkg-tip">
+                库存统一按「最小包装」记账，这里只维护各包装与最小包装的换算关系。<br>
+                例：烟 = 盒(1) / 条(10)；可乐 = 瓶(1) / 提(6) / 箱(24)。采购、出入库、盘点选「箱」时，系统按系数自动折成「瓶」增减库存。
+              </div>
+              <table class="pkg-table">
+                <thead>
+                  <tr>
+                    <th class="pkg-c-base">最小包装</th>
+                    <th>包装名称</th>
+                    <th class="pkg-c-factor">换算系数</th>
+                    <th class="pkg-c-eq">换算关系</th>
+                    <th class="pkg-c-code">包装条码</th>
+                    <th class="pkg-c-price">包装售价</th>
+                    <th class="pkg-c-op">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(p,pi) in productForm.packages" :key="pi" :class="{ 'pkg-row-base': p.isBase }">
+                    <td class="pkg-c-base"><input type="radio" :checked="p.isBase" @change="setBasePackage(pi)"></td>
+                    <td><input v-model="p.name" maxlength="20" placeholder="如：瓶 / 盒 / 提 / 箱"></td>
+                    <td class="pkg-c-factor"><input v-model.number="p.factor" type="number" min="1" step="1" :disabled="p.isBase"></td>
+                    <td class="pkg-c-eq">{{ packageEqText(p) }}</td>
+                    <td class="pkg-c-code"><input v-model="p.barcode" maxlength="64" :placeholder="p.isBase ? '默认同商品条码' : '选填，可扫码识别'"></td>
+                    <td class="pkg-c-price"><input v-model.number="p.salePrice" type="number" min="0" step="0.01" placeholder="选填"></td>
+                    <td class="pkg-c-op"><button class="link-btn danger" :disabled="p.isBase" @click="removePackage(pi)">删除</button></td>
+                  </tr>
+                  <tr v-if="!productForm.packages.length"><td colspan="7" class="empty">请先添加最小包装</td></tr>
+                </tbody>
+              </table>
+              <div class="pkg-actions">
+                <button class="btn" @click="addPackage">+ 添加包装</button>
+                <span class="pkg-hint">{{ packageSummary }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 扩展信息 -->
+          <div v-else-if="productTab===3" class="fs-pane">
+            <div class="fs-section">
+              <div class="fs-section-title">采购信息</div>
+              <div class="fs-grid fs-grid-3">
+                <div class="fs-field"><label>进货税率</label><input v-model.number="productForm.purchaseTaxRate" type="number" step="0.01"></div>
+                <div class="fs-field"><label>销项税率</label><input v-model.number="productForm.salesTaxRate" type="number" step="0.01"></div>
+                <div class="fs-field fs-field-inline"><label>启用有效期管理</label><input type="checkbox" v-model="productForm.enableExpiry"></div>
+                <div class="fs-field"><label>保质期天数 <em>*</em></label><input v-model.number="productForm.shelfLifeDays" type="number"></div>
+                <div class="fs-field"><label>失效预警天数</label><input v-model.number="productForm.expiryAlertDays" type="number"></div>
+                <div class="fs-field fs-field-inline"><label>日配商品</label><input type="checkbox" v-model="productForm.dailyDelivery"></div>
+              </div>
+            </div>
+            <div class="fs-section">
+              <div class="fs-section-title">库存预警</div>
+              <div class="fs-grid fs-grid-3">
+                <div class="fs-field"><label>安全库存</label><input v-model.number="productForm.safetyStock" type="number" step="1" min="0" placeholder="低于此值算断货"></div>
+                <div class="fs-field"><label>库存上限</label><input v-model.number="productForm.maxStock" type="number" step="1" min="0" placeholder="超过此值算超储"></div>
+              </div>
+              <div class="pkg-tip">填 0 = 不启用；填了数值，决策分析里的「超储商品」「断货商品」两张报表才有判断依据。<span v-if="productForm.stockLimitStoreName"> 当前显示的是「{{ productForm.stockLimitStoreName }}」的阈值，保存就写到这家店。</span></div>
+            </div>
+            <div class="fs-section">
+              <div class="fs-section-title">营业设置</div>
+              <div class="fs-grid fs-grid-3">
+                <div class="fs-field fs-field-inline"><label>允许商品积分</label><input type="checkbox" v-model="productForm.allowPoints"></div>
+                <div class="fs-field"><label>一件商品积分</label><input v-model.number="productForm.pointsPerItem" type="number" step="0.01"></div>
+                <div class="fs-field"><label>税收编码</label><input v-model="productForm.taxCode" placeholder="税收编码"></div>
+                <div class="fs-field fs-field-inline"><label>允许前台赠送</label><input type="checkbox" v-model="productForm.allowGift"></div>
+                <div class="fs-field"><label>营业员提成方式</label><select v-model.number="productForm.commissionMode"><option :value="1">按比例</option><option :value="2">按金额</option></select></div>
+                <div class="fs-field"><label>允许前台手工折扣</label><select v-model.number="productForm.allowManualDiscount"><option :value="1">ON</option><option :value="0">OFF</option></select></div>
+                <div class="fs-field"><label>允许前台会员折扣</label><select v-model.number="productForm.allowMemberDiscount"><option :value="1">ON</option><option :value="0">OFF</option></select></div>
+                <div class="fs-field"><label>营业员提成金额</label><input v-model.number="productForm.commissionAmount" type="number" step="0.01"></div>
+                <div class="fs-field"><label>允许前台手工议价</label><select v-model.number="productForm.allowManualBargain"><option :value="1">ON</option><option :value="0">OFF</option></select></div>
+                <div class="fs-field"><label>营业员提成比例</label><input v-model.number="productForm.commissionRatio" type="number" step="0.01"></div>
+                <div class="fs-field"><label>允许前台退换货</label><select v-model.number="productForm.allowReturn"><option :value="1">ON</option><option :value="0">OFF</option></select></div>
+                <div class="fs-field"><label>打印贴纸</label><select v-model.number="productForm.printLabel"><option :value="1">ON</option><option :value="0">OFF</option></select></div>
+                <div class="fs-field"><label>允许前台销售</label><select v-model.number="productForm.allowSale"><option :value="1">ON</option><option :value="0">OFF</option></select></div>
+                <div class="fs-field"><label>允许前台调单价</label><select v-model.number="productForm.allowChangePrice"><option :value="1">ON</option><option :value="0">OFF</option></select></div>
+              </div>
+            </div>
+            <div class="fs-section">
+              <div class="fs-section-title">辅助信息</div>
+              <div class="fs-grid fs-grid-2">
+                <div class="fs-field"><label>商品成分</label><input v-model="productForm.ingredients" placeholder="商品成分"></div>
+                <div class="fs-field"><label>备注一</label><input v-model="productForm.remark1"></div>
+                <div class="fs-field"><label>备注二</label><input v-model="productForm.remark2"></div>
+                <div class="fs-field"><label>备注三</label><input v-model="productForm.remark3"></div>
+              </div>
+            </div>
+            <div class="fs-section">
+              <div class="fs-section-title">维护记录</div>
+              <div class="fs-grid fs-grid-2">
+                <!-- 1.48.0 修：原来写死「9001[默认管理员]」，任何账号打开都显示同一个人。
+                     现在读详情接口的 createdByName（后端 JOIN sys_user 取 real_name），取不到显示「—」。 -->
+                <div class="fs-field"><label>创建人</label><input :value="productForm.createdByName || (productForm.createdAt ? '—' : '')" disabled></div>
+                <div class="fs-field"><label>创建日期</label><input :value="fmtDate(productForm.createdAt)" disabled></div>
+                <div class="fs-field"><label>最后修改人</label><input :value="productForm.updatedByName || (productForm.updatedAt ? '—' : '')" disabled></div>
+                <div class="fs-field"><label>修改日期</label><input :value="fmtDate(productForm.updatedAt)" disabled></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 等级商品（生鲜分级） -->
+          <div v-else-if="productTab===4" class="fs-pane">
+            <div class="fs-section">
+              <div class="fs-section-title">生鲜分级 / 等级商品</div>
+              <div class="pkg-tip">
+                等级只换条码和售价，进价与库存始终记在主商品上（{{ productForm.name || '当前商品' }} · {{ productForm.barcode || '未填' }} · {{ fmtPrice(productForm.salePrice) }}）。
+              </div>
+              <div class="pkg-actions pkg-actions-top">
+                <button class="btn primary" :disabled="!productEditing" @click="addGrade">+ 增加等级</button>
+                <button class="btn" :disabled="!productEditing" @click="saveProductGrades">保存等级</button>
+                <span class="pkg-hint">{{ productGrades.length ? '已配 ' + productGrades.length + ' 级' : '未分级时按主商品价销售' }}</span>
+              </div>
+              <table class="pkg-table">
+                <thead>
+                  <tr>
+                    <th style="width:88px">等级</th>
+                    <th>等级名称</th>
+                    <th style="width:200px">等级条码</th>
+                    <th style="width:140px">等级售价</th>
+                    <th style="width:78px">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="pkg-row-base">
+                    <td>主商品</td>
+                    <td>{{ productForm.name || '未命名' }}</td>
+                    <td>{{ productForm.barcode || '未填' }}</td>
+                    <td>{{ fmtPrice(productForm.salePrice) }}</td>
+                    <td>—</td>
+                  </tr>
+                  <tr v-for="(g,gi) in productGrades" :key="gi">
+                    <td>第 {{ gi + 1 }} 级</td>
+                    <td><input v-model="g.name" maxlength="20" placeholder="如：一级果"></td>
+                    <td><input v-model="g.barcode" maxlength="64" placeholder="如：12301"></td>
+                    <td><input v-model.number="g.salePrice" type="number" min="0" step="0.01" placeholder="0.00"></td>
+                    <td><button class="link-btn danger" @click="removeGrade(gi)">删除</button></td>
+                  </tr>
+                  <tr v-if="!productGrades.length"><td colspan="5" class="empty">未设置等级，扫主商品条码按主商品价销售</td></tr>
+                </tbody>
+              </table>
+              <div v-if="productEditing===false" class="pkg-tip" style="margin-top:8px">先保存商品档案，再来维护等级（等级要挂在这张商品上）。</div>
+            </div>
+            <div class="fs-section">
+              <div class="fs-section-title">毛利口径（等级怎么算钱、怎么算成本）</div>
+              <div class="pkg-tip">
+                成本永远只有一份：等级不单独摊成本，销售行的成本一律取<b>主商品在本店的移动加权进价</b>。<br>
+                毛利额 = 该行销售额 − 主商品成本 × 该行数量；毛利率 = 毛利额 ÷ 销售额。等级行在报表里单独成行（品名「主名 + 等级名」），方便看是哪一级在赚钱。
+              </div>
+              <table class="pkg-table">
+                <thead><tr><th style="width:210px">以鸡蛋为例</th><th style="width:100px">数量</th><th style="width:120px">单价</th><th>金额</th></tr></thead>
+                <tbody>
+                  <tr class="pkg-row-base"><td>进货（主商品 鸡蛋，成本价 2.00）</td><td>10 kg</td><td>2.00</td><td>成本 20.00</td></tr>
+                  <tr><td>完整鸡蛋（主商品条码，售价 4.00）</td><td>5 kg</td><td>4.00</td><td>收入 20.00</td></tr>
+                  <tr><td>破壳鸡蛋（等级条码，售价 2.00）</td><td>5 kg</td><td>2.00</td><td>收入 10.00</td></tr>
+                  <tr class="pkg-row-base"><td>合计 10 kg</td><td>10 kg</td><td>—</td><td>收入 30.00 − 成本 20.00 = 毛利 10.00（毛利率 33.33%）</td></tr>
+                </tbody>
+              </table>
+              <div class="pkg-tip" style="margin-top:6px">
+                对照：若破壳蛋也按 4.00 卖，收入 40.00、毛利 20.00、毛利率 50%；破壳蛋按 2.00 卖，只少赚不亏本，毛利仍在 10.00 元、毛利率降到 33.33%——因为分母（销售额）变小了，这就是分级销售要盯毛利率而不是只盯毛利额的原因。
+              </div>
+            </div>
+
+          </div>
+
+          <!-- 门店价格：全部来自调价单，只读 -->
+          <div v-else-if="productTab===5" class="fs-pane">
+            <div class="fs-section">
+              <div class="fs-section-title">门店价格
+                <span class="fs-section-note">由调价单审核后写入，不能手工改；没有记录的门店一律按商品档案价销售</span>
+              </div>
+              <div class="sp-base" v-if="productStorePrice">
+                商品档案价：零售 <b>{{ fmtPrice(Number(productStorePrice.base.salePrice || 0)) }}</b>
+                <span class="sp-base-sub">会员 {{ productStorePrice.base.memberPrice ? fmtPrice(Number(productStorePrice.base.memberPrice)) : '—' }}</span>
+                <span class="sp-base-sub">最低售价 {{ productStorePrice.base.minSalePrice ? fmtPrice(Number(productStorePrice.base.minSalePrice)) : '—' }}</span>
+                <span class="sp-base-sub">进价 {{ productStorePrice.base.costPrice ? fmtPrice(Number(productStorePrice.base.costPrice)) : '—' }}</span>
+              </div>              <table class="pkg-table sp-table" v-if="productStorePrice && productStorePrice.rows.length">
+                <thead>
+                  <tr>
+                    <th style="width:190px">门店</th>
+                    <th class="sp-num" style="width:140px">零售价</th>
+                    <th class="sp-num" style="width:120px">会员价</th>
+                    <th class="sp-num" style="width:120px">最低售价</th>
+                    <th class="sp-num" style="width:110px">进价</th>
+                    <th>来源调价单</th>
+                    <th style="width:170px">生效时间</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="r in productStorePrice.rows" :key="r.storeId">
+                    <td>{{ r.storeName }}<span class="sp-code">{{ r.storeCode }}</span></td>
+                    <td class="sp-num">
+                      <span class="sp-money">{{ r.salePrice ? fmtPrice(Number(r.salePrice)) : '—' }}</span>
+                      <span v-if="r.saleDiff && Number(r.saleDiff) !== 0" class="sp-diff" :class="Number(r.saleDiff) > 0 ? 'up' : 'down'">
+                        {{ Number(r.saleDiff) > 0 ? '+' : '' }}{{ Number(r.saleDiff).toFixed(2) }}
+                      </span>
+                    </td>
+                    <td class="sp-num">{{ r.memberPrice ? fmtPrice(Number(r.memberPrice)) : '—' }}</td>
+                    <td class="sp-num">{{ r.minSalePrice ? fmtPrice(Number(r.minSalePrice)) : '—' }}</td>
+                    <td class="sp-num">{{ r.costPrice ? fmtPrice(Number(r.costPrice)) : '—' }}</td>
+                    <td>
+                      <span class="sp-bill">{{ r.billNo || '—' }}</span>
+                      <span class="sp-flags" v-if="r.flagsText">{{ r.flagsText }}</span>
+                    </td>
+                    <td>{{ r.auditTime || '—' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="fs-placeholder" v-else-if="productStorePrice">
+                {{ productStorePrice.ownStoreOnly
+                  ? '这是门店专属商品，调价单会直接改档案价，不会产生门店价记录。'
+                  : '该商品还没有被调价单改过价，' + productStorePrice.storeCount + ' 家门店都按档案价销售。' }}
+              </div>
+              <div class="fs-placeholder" v-else-if="storePriceLoading">加载中…</div>
+              <div class="fs-placeholder" v-else-if="storePriceError">门店价格加载失败：{{ storePriceError }}；切到别的标签再切回来可重试。</div>
+              <div class="fs-placeholder" v-else>这个商品还没保存，先点「保存」建档，再回来看门店价格。</div>
+              <div class="sp-foot" v-if="productStorePrice && productStorePrice.rows.length">
+                共 {{ productStorePrice.storeCount }} 家门店：{{ productStorePrice.rows.length }} 家有门店价，
+                {{ productStorePrice.storeCount - productStorePrice.rows.length }} 家按档案价 {{ fmtPrice(Number(productStorePrice.base.salePrice || 0)) }} 销售。
+                调价单作废不回收已生效价格，要改回去请再开一张调价单。
+              </div>
+            </div>
+          </div>
+
+          <!-- 门店供应商：默认总部供应商，验收入库时自动记录，也可手工指定 -->
+          <div v-else-if="productTab===6" class="fs-pane">
+            <div class="fs-section">
+              <div class="fs-section-title">门店供应商
+                <span class="fs-section-note">默认沿用总部供应商；验收入库时选过哪家供应商，就自动记到那家门店名下，门店也能单独指定</span>
+              </div>
+              <div class="sp-base" v-if="productStoreSupplier">
+                总部供应商：<b>{{ productStoreSupplier.baseSupplierName || '未设置' }}</b>
+                <span class="sp-base-sub">共 {{ productStoreSupplier.storeCount }} 家门店</span>
+                <span class="sp-base-sub" v-if="productStoreSupplier.ownStoreOnly">门店专属商品：只有建档门店在用</span>
+              </div>
+              <table class="pkg-table sp-table ss-table" v-if="productStoreSupplier && productStoreSupplier.rows.length">
+                <thead>
+                  <tr>
+                    <th style="width:116px">门店</th>
+                    <th style="width:176px">供应商</th>
+                    <th style="width:76px">来源</th>
+                    <th>最近入库单</th>
+                    <th style="width:96px">最近入库</th>
+                    <th class="sp-num" style="width:88px">累计入库</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="r in productStoreSupplier.rows" :key="r.storeId">
+                    <td>{{ r.storeName }}<span class="sp-code">{{ r.storeCode }}</span></td>
+                    <td>
+                      <select class="ss-select" :value="r.supplierId || ''"
+                              :disabled="!productEditing || storeSupplierSaving === r.storeId"
+                              @change="saveStoreSupplier(r, $event.target.value)">
+                        <option value="">跟随总部（{{ productStoreSupplier.baseSupplierName || '未设置' }}）</option>
+                        <optgroup label="总部供应商（全部门店可用）">
+                          <option v-for="s in storeSupplierChoices(r.storeId).hq" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                        </optgroup>
+                        <optgroup :label="r.storeName + '专属'" v-if="storeSupplierChoices(r.storeId).own.length">
+                          <option v-for="s in storeSupplierChoices(r.storeId).own" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                        </optgroup>
+                      </select>
+                    </td>
+                    <td><span class="ss-src" :class="'ss-src-' + r.source">{{ r.sourceText }}</span></td>
+                    <td><span class="sp-bill">{{ r.lastReceiptNo || '—' }}</span></td>
+                    <td>{{ r.lastReceiptAt ? r.lastReceiptAt.slice(0, 10) : '—' }}</td>
+                    <td class="sp-num">{{ r.inTimes || 0 }} 次 · {{ r.inQty || 0 }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="fs-placeholder" v-else-if="storeSupplierLoading">加载中…</div>
+              <div class="fs-placeholder" v-else-if="storeSupplierError">门店供应商加载失败：{{ storeSupplierError }}；切到别的标签再切回来可重试。</div>
+              <div class="fs-placeholder" v-else-if="productStoreSupplier">还没有门店用过这家供应商的商品；去「采购管理 → 验收入库」给门店入一次货，这里就会自动出现。</div>
+              <div class="fs-placeholder" v-else>这个商品还没保存，先点「保存」建档，再回来看门店供应商。</div>
+              <div class="sp-foot" v-if="productStoreSupplier">
+                门店专属供应商只在那家门店的验收入库 / 采购单下拉里出现；总部供应商全部门店都能用。入库单作废或删除后，这里会自动回退到剩下的记录。
+              </div>
+            </div>
+          </div>
+
+          <!-- 商品图片：一个商品只有一张，选图即居中裁成 800×800 -->
+          <div v-else-if="productTab===8" class="fs-pane">
+            <div class="fs-section">
+              <div class="fs-section-title">商品图片</div>
+              <div class="p-img-row">
+                <div class="p-img-box">
+                  <img v-if="productForm.image" :src="productForm.image" alt="商品图片">
+                  <span v-else>800×800</span>
+                </div>
+                <div class="p-img-ops">
+                  <label class="btn primary" :class="{ disabled: productImageUploading }">
+                    {{ productImageUploading ? '上传中…' : (productForm.image ? '更换图片' : '选择图片') }}
+                    <input type="file" accept="image/*" style="display:none" @change="onProductImage">
+                  </label>
+                  <button v-if="productForm.image" type="button" class="btn" @click="productForm.image=''">移除图片</button>
+                  <div class="p-img-tip">每个商品只留 1 张<br>选图后自动居中裁成 800×800 方图，收银台商品卡按正方形展示<br>建议白底商品图，主体居中，原图不超过 3MB</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 兑奖设置（方案 v1.2 第 4.1 节：商品挂兑奖属性） -->
+          <div v-else-if="productTab===9" class="fs-pane">
+            <div class="fs-section">
+              <div class="fs-section-title">兑奖商品</div>
+              <div class="pz-head">
+                <span class="pz-badge">已启用兑奖</span>
+                <span class="pz-head-tip">收银台【兑奖】扫描本商品条码即可按下面规则出库；要取消兑奖，回「基本信息」取消勾选「兑奖商品」。</span>
+              </div>
+            </div>
+
+            <div class="fs-section" :class="{ 'pz-off': !productForm.isPrize }">
+              <div class="fs-section-title">兑奖方式</div>
+              <div class="pz-rules">
+                <label :class="{ on: productForm.prizeRule==='bogo' }">
+                  <input type="radio" value="bogo" v-model="productForm.prizeRule" :disabled="!productForm.isPrize">
+                  <b>免费兑换</b><span>顾客不加钱，直接兑 1 瓶（0 元出库）</span>
+                </label>
+                <label :class="{ on: productForm.prizeRule==='plusbuy' }">
+                  <input type="radio" value="plusbuy" v-model="productForm.prizeRule" :disabled="!productForm.isPrize">
+                  <b>加价兑换</b><span>顾客再加一笔钱换 1 瓶（再来一瓶加 1 元）</span>
+                </label>
+                <label :class="{ on: productForm.prizeRule==='amount' }">
+                  <input type="radio" value="amount" v-model="productForm.prizeRule" :disabled="!productForm.isPrize">
+                  <b>固定兑价</b><span>按固定金额兑（如 0.50 元 / 瓶）</span>
+                </label>
+              </div>
+              <div class="pz-row">
+                <div class="pz-item">
+                  <label>加价 / 兑价金额</label>
+                  <div class="pz-suffix">
+                    <input v-model.number="productForm.prizeParam" type="number" min="0" step="0.01"
+                           :disabled="!productForm.isPrize || productForm.prizeRule==='bogo' || !productForm.prizeRule">
+                    <i>元</i>
+                  </div>
+                  <div class="pz-hint">免费兑换不用填；加价兑换填顾客补的钱</div>
+                </div>
+                <div class="pz-item">
+                  <label>每店每日上限</label>
+                  <div class="pz-suffix">
+                    <input v-model.number="productForm.prizeDailyLimit" type="number" min="0" step="1" :disabled="!productForm.isPrize">
+                    <i>瓶</i>
+                  </div>
+                  <div class="pz-hint">0 = 不限；用于防内部私兑，不是权限</div>
+                </div>
+                <div class="pz-item">
+                  <label>返利供应商</label>
+                  <select v-model="productForm.prizeSupplierId" :disabled="!productForm.isPrize">
+                    <option value="">默认（商品主供应商）</option>
+                    <option v-for="s in suppliersAll" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                  </select>
+                  <div class="pz-hint">瓶盖换货对账按这个供应商汇总</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="fs-section" :class="{ 'pz-off': !productForm.isPrize }">
+              <div class="fs-section-title">瓶盖与说明</div>
+              <div class="pz-row">
+                <div class="pz-item">
+                  <label>需要留存瓶盖</label>
+                  <label class="pz-check"><input type="checkbox" v-model="productForm.prizeKeepCap" :disabled="!productForm.isPrize"><span>兑奖时登记 1 个应收瓶盖</span></label>
+                </div>
+                <div class="pz-item">
+                  <label>兑奖说明</label>
+                  <input v-model="productForm.prizeNote" maxlength="200" placeholder="如：凭瓶盖加1元换购" :disabled="!productForm.isPrize">
+                </div>
+                <div class="pz-item">
+                  <label>当前规则预览</label>
+                  <input :value="prizePreview" disabled>
+                </div>
+              </div>
+              <div class="pz-note">
+                勾了「需要留存瓶盖」的商品，顾客兑奖时系统自动记 1 个应收瓶盖，<b>收银员交班要上交瓶盖</b>，少交的按瓶折算扣款。<br>
+                不勾就不登记瓶盖，适合「扫码中奖、厂家后台返利」这类不回收实物的活动。
+              </div>
+            </div>
+          </div>
+
+          <!-- 所属经营模板（单个商品的手工加入 / 强制排除） -->
+          <div v-else-if="productTab===7" class="fs-pane">
+            <div class="fs-section">
+              <div class="scope-note" style="margin-bottom:10px">
+                商品落在哪个模板的范围内，就只在那些门店的收银台出现。下面的「强制加入 / 强制排除」优先级高于模板规则：<br>
+                强制加入 = 规则没算进来也照卖；强制排除 = 规则算进来了也不卖。改完立即重算，不用等模板那边再保存一次。
+              </div>
+              <table class="data-table">
+                <thead><tr><th>经营范围模板</th><th>规则算出的结果</th><th>手工处理</th><th>操作</th></tr></thead>
+                <tbody>
+                  <tr v-for="s in productScopes" :key="s.id">
+                    <td>{{ s.displayName || s.name }}<span v-if="!s.status" class="badge st-4" style="margin-left:6px">停用</span></td>
+                    <td><span class="badge" :class="s.inScope?'st-2':'st-4'">{{ s.inScope ? '在范围内' : '不在范围' }}</span></td>
+                    <td>{{ s.manual===1 ? '强制加入' : (s.manual===2 ? '强制排除' : '按规则') }}</td>
+                    <td class="nowrap">
+                      <button class="link-btn" @click="setProductScope(s, 'include')">强制加入</button>
+                      <button class="link-btn danger" @click="setProductScope(s, 'exclude')">强制排除</button>
+                      <button class="link-btn" :disabled="!s.manual" @click="setProductScope(s, 'auto')">恢复按规则</button>
+                    </td>
+                  </tr>
+                  <tr v-if="!productScopes.length"><td colspan="4" class="empty">还没有创建经营范围模板，可到「商品管理 → 经营范围」新建</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 其它标签页占位 -->
+          <div v-else class="fs-pane fs-pane-empty">
+            <div class="fs-section"><div class="fs-placeholder">{{ productTabs[productTab] }}：该功能已列入文档，当前演示版本尚未开放。</div></div>
+          </div>
+        </div>
+        <div class="fs-foot">
+          <button class="btn" @click="showProductModal()">新增</button>
+          <button class="btn primary" @click="submitProduct">保存</button>
+          <button class="btn danger-btn" :disabled="!productEditing" @click="removeProduct(productForm)">删除</button>
+          <button class="btn" :disabled="productNavIndex<=0" @click="navProduct(-1)">上一个</button>
+          <button class="btn" :disabled="productNavIndex>=products.length-1" @click="navProduct(1)">下一个</button>
+          <button class="btn" @click="productModal=false">关闭</button>
+        </div>
+        </div>
+      </div>

@@ -1,0 +1,41 @@
+      <div v-if="cpIssueModal" class="modal-mask ws-page" @click.self="cpIssueModal=false">
+        <div class="modal">
+          <div class="modal-head"><h3>发放优惠券</h3><button class="modal-close" @click="cpIssueModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-group">
+              <label>券</label>
+              <div class="cp-issue-coupon">{{ (cpIssueTarget || {}).name }}　{{ cpContentText(cpIssueTarget || {}) }}</div>
+            </div>
+            <div class="form-group">
+              <label>发放给</label>
+              <select v-model="cpIssueForm.mode" class="full">
+                <option value="member">指定会员（手机号/卡号）</option>
+                <option value="category">按会员类别批量发</option>
+                <option value="all">全部有效会员</option>
+              </select>
+            </div>
+            <div class="form-group" v-if="cpIssueForm.mode === 'member'">
+              <label>会员手机号/卡号</label>
+              <input v-model="cpIssueForm.keyword" class="full" placeholder="输入手机号或卡号后查询">
+              <button class="btn-sm cp-inline-btn" @click="searchIssueMember">查询会员</button>
+              <div v-if="cpIssueForm.member" class="cp-issue-member">
+                已选：{{ cpIssueForm.member.name }}　{{ cpIssueForm.member.phone }}
+                <button class="link-btn" @click="cpIssueForm.member = null">换人</button>
+              </div>
+            </div>
+            <div class="form-group" v-if="cpIssueForm.mode === 'category'">
+              <label>会员类别</label>
+              <select v-model.number="cpIssueForm.memberCategoryId" class="full">
+                <option :value="0">请选择</option>
+                <option v-for="c in mcRows" :key="c.id" :value="c.id">{{ c.name }}（{{ c.code }}）</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>每人发放张数</label>
+              <input v-model.number="cpIssueForm.qty" type="number" min="1" max="50" class="full">
+            </div>
+            <div class="form-hint">发出去的券可以在「明细」里看到券码、领取时间与核销订单；每人限领与发放总量由服务端校验。</div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="cpIssueModal=false">取消</button><button class="btn primary" @click="submitCpIssue">确认发放</button></div>
+        </div>
+      </div>

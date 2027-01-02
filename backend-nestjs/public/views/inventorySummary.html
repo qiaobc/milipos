@@ -1,0 +1,66 @@
+          <section v-if="pageTabsOn.inventorySummary" v-show="page==='inventorySummary'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>进销存汇总表</h3>
+                <div class="head-tools">
+                  <button class="btn primary" @click="reloadSummary">查询</button>
+                  <button class="btn" @click="resetSummaryFilter">重置</button>
+                  <button class="btn" @click="rebuildSummary">重算汇总</button>
+                </div>
+              </div>
+              <filter-bar v-model:open="flt.inventorySummary">
+                <div class="df-row">
+                  <div class="df-f" v-if="userInfo.isHeadquarters"><label>门店</label>
+                    <select v-model="summaryStoreId" @change="reloadSummary">
+                      <option value="">全部门店</option>
+                      <option v-for="s in currentStoreOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>统计日期</label>
+                    <div class="df-range">
+                      <date-pick v-model="summaryDateFrom" v-model:range-end="summaryDateTo" range></date-pick>
+                    </div>
+                  </div>
+                  <div class="df-f"><label>指定日期</label><date-pick v-model="summaryDate" default-today ></date-pick></div>
+                  <div class="df-f"><label>商品类别</label>
+                    <select v-model="summaryCategoryId" @change="reloadSummary">
+                      <option value="">全部类别</option>
+                      <option v-for="c in categoryOptions" :key="c.id" :value="c.id">{{ c.path }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>商品编码</label><input v-model="summarySku" placeholder="商品编码" @keyup.enter="reloadSummary"></div>
+                  <div class="df-f"><label>商品名称</label><input v-model="summaryKeyword" placeholder="名称 / 编码" @keyup.enter="reloadSummary"></div>
+                  <div class="df-f"><label>显示范围</label>
+                    <label class="df-check"><input type="checkbox" v-model="summaryIncludeIdle" @change="reloadSummary"> 含无变动的商品</label>
+                  </div>
+                </div>
+                <div class="df-tip">默认只列当天有出入库的商品；要按库存快照看全量，请勾选「含无变动的商品」。总部账号可按门店单独筛选，门店账号只看本店。</div>
+              </filter-bar>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>日期</th><th>门店</th><th>商品</th><th>SKU</th><th>期初</th><th>入库</th><th>出库</th><th>结存</th><th>成本金额</th></tr></thead>
+                  <tbody>
+                    <tr v-for="s in summaryRows" :key="s.id">
+                      <td class="mono">{{ s.statDate }}</td>
+                      <td>{{ s.storeName || '-' }}</td>
+                      <td>{{ s.productName }}</td><td class="mono">{{ s.sku||'-' }}</td>
+                      <td>{{ s.beginQty }}</td><td class="text-green">{{ s.inQty }}</td><td class="text-red">{{ s.outQty }}</td>
+                      <td class="bold">{{ s.endQty }}</td><td>¥{{ money(s.costAmount) }}</td>
+                    </tr>
+                    <tr v-if="!summaryRows.length"><td colspan="9" class="empty">当天没有出入库的商品；要看全量库存快照请勾选「含无变动的商品」</td></tr>
+                  </tbody>
+                  <tfoot v-if="summaryRows.length">
+                    <tr class="sum-row">
+                      <td colspan="4">本页合计 {{ summaryRows.length }} 条</td>
+                      <td>{{ money2(summaryRows.reduce((s,r)=>s+Number(r.beginQty||0),0)) }}</td>
+                      <td>{{ money2(summaryRows.reduce((s,r)=>s+Number(r.inQty||0),0)) }}</td>
+                      <td>{{ money2(summaryRows.reduce((s,r)=>s+Number(r.outQty||0),0)) }}</td>
+                      <td class="bold">{{ money2(summaryRows.reduce((s,r)=>s+Number(r.endQty||0),0)) }}</td>
+                      <td>¥{{ money(summaryRows.reduce((s,r)=>s+Number(r.costAmount||0),0)) }}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <Pager :page="summaryPage" :size="summarySize" :total="summaryTotal"
+                     @update:page="v=>{summaryPage=v;loadInventorySummary()}" @update:size="v=>{summarySize=v;loadInventorySummary()}"/>
+            </div>
+          </section>

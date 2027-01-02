@@ -1,0 +1,88 @@
+      <div v-if="tcDetailModal && tcDetail" class="modal-mask ws-page" @click.self="tcDetailModal=false">
+        <div class="modal modal-wide">
+          <div class="modal-head">
+            <h3>次卡详情 · {{ tcDetail.cardNo }}</h3>
+            <button class="modal-close" @click="tcDetailModal=false">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="tc-card-hd">
+              <div class="tc-card-main">
+                <div class="tc-card-name">{{ tcDetail.templateName }}</div>
+                <div class="tc-card-sub">{{ tcDetail.memberName }}　{{ tcDetail.memberPhone }}　发售门店 {{ storeName(tcDetail.storeId) }}</div>
+              </div>
+              <div class="tc-card-num">
+                <div class="tc-num-big">{{ tcDetail.remainTimes }}<em>/ {{ tcDetail.totalTimes }}</em></div>
+                <div class="tc-num-tip">剩余 / 总次数</div>
+                <span class="badge" :class="'st-' + tcStatusBadge(tcDetail.status)">{{ tcDetail.statusText }}</span>
+              </div>
+            </div>
+            <div class="tc-meta-line">
+              <span>有效期：{{ tcDetail.validFrom || '-' }} ~ {{ tcDetail.validTo || '永久' }}</span>
+              <span v-if="tcDetail.dailyLimit > 0">每日限 {{ tcDetail.dailyLimit }} 次</span>
+              <span v-if="tcDetail.useInterval > 0">每 {{ tcDetail.useInterval }} 天 1 次</span>
+              <span v-if="tcDetail.freezeReason">冻结原因：{{ tcDetail.freezeReason }}</span>
+            </div>
+
+            <div class="doc-tabs tc-detail-tabs">
+              <div class="doc-tab" :class="{active: tcDetailTab === 'items'}" @click="tcDetailTab='items'"><span class="doc-tab-t">项目余量</span></div>
+              <div class="doc-tab" :class="{active: tcDetailTab === 'verify'}" @click="tcDetailTab='verify'"><span class="doc-tab-t">核销记录</span></div>
+              <div class="doc-tab" :class="{active: tcDetailTab === 'logs'}" @click="tcDetailTab='logs'"><span class="doc-tab-t">变动流水</span></div>
+            </div>
+
+            <div v-if="tcDetailTab === 'items'">
+              <table class="data-table">
+                <thead><tr><th>服务项目</th><th>总次数</th><th>已用</th><th>剩余</th></tr></thead>
+                <tbody>
+                  <tr v-for="it in tcDetail.items" :key="it.productId">
+                    <td>{{ it.productName }}</td><td>{{ it.totalTimes }}</td><td>{{ it.usedTimes }}</td>
+                    <td><strong>{{ it.remainTimes }}</strong></td>
+                  </tr>
+                  <tr v-if="!tcDetail.items.length"><td colspan="4" class="empty">通用卡不限项目</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div v-if="tcDetailTab === 'verify'">
+              <table class="data-table">
+                <thead><tr><th>核销单号</th><th>项目</th><th>次数</th><th>折算金额</th><th>技师</th><th>核销人</th><th>时间</th><th>状态</th><th>操作</th></tr></thead>
+                <tbody>
+                  <tr v-for="v in tcDetail.verifies" :key="v.id">
+                    <td class="mono">{{ v.verifyNo }}</td><td>{{ v.productName || '-' }}</td><td>{{ v.times }}</td>
+                    <td>¥{{ money(v.amount) }}</td><td>{{ v.staffName || '-' }}</td><td>{{ v.operatorName }}</td>
+                    <td>{{ v.createdAt }}</td>
+                    <td><span class="badge" :class="v.status === 1 ? 'st-1' : 'st-5'">{{ v.statusText }}</span></td>
+                    <td><button v-if="v.status === 1 && can('member:timescard:reverse')" class="link-btn" @click="reverseTcVerify(v)">撤销</button></td>
+                  </tr>
+                  <tr v-if="!tcDetail.verifies.length"><td colspan="9" class="empty">还没有核销记录</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div v-if="tcDetailTab === 'logs'">
+              <table class="data-table">
+                <thead><tr><th>时间</th><th>动作</th><th>次数变动</th><th>变动后</th><th>关联单号</th><th>操作人</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr v-for="l in tcDetail.logs" :key="l.id">
+                    <td>{{ l.createdAt }}</td><td>{{ l.changeText }}</td>
+                    <td :class="l.timesDelta > 0 ? 'text-green' : (l.timesDelta < 0 ? 'text-red' : '')">
+                      {{ l.timesDelta > 0 ? '+' + l.timesDelta : (l.timesDelta < 0 ? l.timesDelta : '—') }}
+                    </td>
+                    <td>{{ l.timesAfter }}</td>
+                    <td class="mono">{{ l.orderNo || '-' }}<span v-if="l.reverseOf" class="form-hint ml-6">冲正 #{{ l.reverseOf }}</span></td>
+                    <td>{{ l.operatorName }}</td><td>{{ l.remark }}</td>
+                  </tr>
+                  <tr v-if="!tcDetail.logs.length"><td colspan="7" class="empty">还没有流水</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button v-if="tcDetail.status === 1" class="btn" @click="openTcVerify(tcDetail)">核销</button>
+            <button v-if="tcDetail.status === 1" class="btn" @click="openTcOp('freeze', tcDetail)">冻结</button>
+            <button v-if="tcDetail.status === 2" class="btn" @click="submitTcUnfreeze(tcDetail)">解冻</button>
+            <button class="btn" @click="openTcOp('delay', tcDetail)">延期</button>
+            <button class="btn" @click="openTcOp('adjust', tcDetail)">调整次数</button>
+            <button class="btn primary" @click="tcDetailModal=false">关闭</button>
+          </div>
+        </div>
+      </div>

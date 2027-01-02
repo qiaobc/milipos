@@ -1,0 +1,36 @@
+          <section v-if="pageTabsOn.bizScopes" v-show="page==='bizScopes'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>经营范围</h3>
+                <div class="head-tools">
+                  <input v-model="bizScopeKeyword" placeholder="模板名称/说明" class="tool-input" @keyup.enter="loadBizScopes">
+                  <button class="btn" @click="loadBizScopes">查询</button>
+                  <button class="btn" @click="rebuildAllBizScopes">重算全部</button>
+                  <button class="btn primary" @click="showBizScopeModal()">+ 新增模板</button>
+                </div>
+              </div>
+              <div class="scope-note" style="padding:10px 16px 0">
+                总部建一套模板（校园店 / 社区店 / 生鲜店…），把门店挂上去，门店的收银台就只看得见、也只卖得了模板范围内的商品。
+                没挂模板的门店不受限制；范围外的码扫出来会直接提示「不在本店经营范围」。
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>模板名称</th><th>说明</th><th>生效商品</th><th>适用门店</th><th>状态</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="s in bizScopes" :key="s.id">
+                      <td>{{ s.displayName || s.name }}</td>
+                      <td>{{ s.memo || '—' }}</td>
+                      <td>{{ s.productCount }} 个</td>
+                      <td>{{ s.storeNames || '未指定（不限制）' }}</td>
+                      <td><span class="badge" :class="s.status===1?'st-2':'st-4'">{{ s.status===1?'启用':'停用' }}</span></td>
+                      <td class="nowrap">
+                        <button class="link-btn" @click="showBizScopeModal(s)">修改</button>
+                        <button class="link-btn" @click="rebuildBizScope(s)">重算</button>
+                        <button class="link-btn danger" @click="removeBizScope(s)">删除</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!bizScopes.length"><td colspan="6" class="empty">还没有经营范围模板</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>

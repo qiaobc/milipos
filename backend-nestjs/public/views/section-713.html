@@ -1,0 +1,59 @@
+              <section class="pc-sec">
+                <div class="pc-sec-title">下载收银台</div>
+                <!-- 1.36.6：三种收银台卡片固定显示，缺安装包时只把按钮换成「未放置」并说明该放哪，
+                     不再整块隐藏——隐藏会让人以为链接被删，安装包拿不到整套系统就没法装。 -->
+                <div class="pc-pkg" :class="{ 'pc-pkg-miss': !clientPkg }">
+                  <span class="pc-pkg-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path>
+                    </svg>
+                  </span>
+                  <div class="pc-pkg-info">
+                    <div class="pc-pkg-name">Windows 收银台 <span class="mono" v-if="clientPkg && clientPkg.version">v{{ clientPkg.version }}</span></div>
+                    <div class="pc-pkg-sub" v-if="clientPkg">{{ clientPkg.sizeText }} · 更新于 {{ clientPkg.updatedAt }}</div>
+                    <div class="pc-pkg-sub" v-else>暂未放置安装包 · 请管理员把安装包放到 server/public/download</div>
+                  </div>
+                  <a v-if="clientPkg" class="btn primary" :href="clientPkg.url" :download="clientPkg.fileName" @click="onDownloadClient">下载</a>
+                  <button v-else class="btn" disabled>未放置</button>
+                  <details class="pc-tipd">
+                    <summary title="查看安装说明"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.6v5.4"></path><path d="M12 16.4h.01"></path></svg></summary>
+                    <div class="pc-tipd-body">双击下载的安装包，按提示完成安装（若拿到的是 zip 压缩包，先用解压工具解开，再双击里面的「米粒掌柜收银台.exe」）；第一次启动会先让你填服务器地址（IP 或域名）和门店编号，检测连接通过后才能登录；需 Windows 10/11 + .NET 8 桌面运行时 + WebView2 运行时。</div>
+                  </details>
+                </div>
+                <div class="pc-pkg" :class="{ 'pc-pkg-miss': !androidPkg }">
+                  <span class="pc-pkg-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18.5h2"></path>
+                    </svg>
+                  </span>
+                  <div class="pc-pkg-info">
+                    <div class="pc-pkg-name">安卓收银台 <span class="mono" v-if="androidPkg && androidPkg.version">v{{ androidPkg.version }}</span></div>
+                    <div class="pc-pkg-sub" v-if="androidPkg">{{ androidPkg.sizeText }} · 更新于 {{ androidPkg.updatedAt }}</div>
+                    <div class="pc-pkg-sub" v-else>暂未放置安装包 · 请管理员把 APK 放到 server/public/download</div>
+                  </div>
+                  <a v-if="androidPkg" class="btn primary" :href="androidPkg.url" :download="androidPkg.fileName" @click="onDownloadAndroid">下载</a>
+                  <button v-else class="btn" disabled>未放置</button>
+                  <details class="pc-tipd">
+                    <summary title="查看安装说明"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.6v5.4"></path><path d="M12 16.4h.01"></path></svg></summary>
+                    <div class="pc-tipd-body">安卓：APK 传到手机后直接安装，首次需在系统设置里允许「安装未知应用」；登录页服务器地址同样填当前后台地址。</div>
+                  </details>
+                </div>
+                <div class="pc-pkg" :class="{ 'pc-pkg-miss': !labelToolPkg }">
+                  <span class="pc-pkg-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 7h13l5 5-5 5H3z"></path><path d="M7.5 12h.01"></path><path d="M11 12h.01"></path>
+                    </svg>
+                  </span>
+                  <div class="pc-pkg-info">
+                    <div class="pc-pkg-name">传秤价签打印工具 <span class="mono" v-if="labelToolPkg && labelToolPkg.version">v{{ labelToolPkg.version }}</span></div>
+                    <div class="pc-pkg-sub" v-if="labelToolPkg">{{ labelToolPkg.sizeText }} · 更新于 {{ labelToolPkg.updatedAt }}</div>
+                    <div class="pc-pkg-sub" v-else>暂未放置安装包 · 请管理员把工具包放到 server/public/download</div>
+                  </div>
+                  <a v-if="labelToolPkg" class="btn primary" :href="labelToolPkg.url" :download="labelToolPkg.fileName" @click="onDownloadClient">下载</a>
+                  <button v-else class="btn" disabled>未放置</button>
+                  <details class="pc-tipd">
+                    <summary title="查看安装说明"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.6v5.4"></path><path d="M12 16.4h.01"></path></svg></summary>
+                    <div class="pc-tipd-body">给电子秤下发商品价格、打印价签用，一个工具两用。解压到任意目录后双击「米粒传秤价签打印.exe」，在「系统设置」里填后台地址并用后台账号点「测试连接并同步商品」；后台调价单审核后点「传秤 / 价签」会自动唤起本工具。品牌选「托利多」或「大华」时走厂家官方通道（托利多首次会提示装 VC++2010 运行库，随包附带，点「是」自动装）；其他品牌走内置报文。电子秤 IP 填门店内网地址（电脑要与秤在同一网段），解压后不要删目录里的 sdk 文件夹。</div>
+                  </details>
+                </div>
+              </section>

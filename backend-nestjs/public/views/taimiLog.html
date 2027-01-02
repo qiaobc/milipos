@@ -1,0 +1,287 @@
+          <section v-if="pageTabsOn.taimiLog" v-show="page==='taimiLog'" class="page">
+            <div class="stat-grid">
+              <div class="stat-card">
+                <div class="stat-icon orange">分</div>
+                <div class="stat-body">
+                  <span class="stat-label">今日积分收款（成功）</span>
+                  <strong class="stat-value">{{ tlRecon ? tlRecon.stats.reduceCount : '—' }}<em class="cl-of">笔 / {{ tlRecon ? tlRecon.stats.reducePoints : '—' }} 分</em></strong>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon purple">¥</div>
+                <div class="stat-body">
+                  <span class="stat-label">今日抵现金额</span>
+                  <strong class="stat-value">¥{{ tlRecon ? money(tlRecon.stats.reduceAmount) : '—' }}</strong>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon red">!</div>
+                <div class="stat-body">
+                  <span class="stat-label">待核对 / 失败</span>
+                  <strong class="stat-value">{{ tlRecon ? tlRecon.stats.unknown : '—' }}<em class="cl-of">/ {{ tlRecon ? tlRecon.stats.failed : '—' }}</em></strong>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon green">⇄</div>
+                <div class="stat-body">
+                  <span class="stat-label">今日退回积分 / 已扣未收满</span>
+                  <strong class="stat-value">{{ tlRecon ? tlRecon.stats.addPoints : '—' }}<em class="cl-of">/ {{ tlRecon ? tlRecon.stats.unpaidOrders : '—' }} 单</em></strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">{{ tlChannelName }}台账</div>
+                  <div class="panel-sub">积分通道不是支付网关，是外部积分账户实时扣减：这里记每一笔扣减与退回。太米与鲸有米各记各的账，用下面「通道」切换。状态「结果未知」= 请求超时但太米可能已经扣了，点「核对」按会员已使用积分增量判断；核对成「未扣」才允许重新收款。台账只读，后台不能改也不能删</div>
+                </div>
+                <div class="head-tools">
+                  <button class="btn primary" :disabled="tlReconBusy" @click="runTaimiReconcile()">{{ tlReconBusy ? '核对中…' : '今日核对' }}</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div v-if="tlAlerts && tlAlerts.total" class="tl-alert-bar" :class="tlAlerts.level">
+                  <b>{{ tlAlerts.level === 'critical' ? '需要立刻处理' : '需要关注' }}</b>
+                  <span v-for="a in tlAlerts.items" :key="a.label" class="tl-alert-chip" :class="a.level" :title="a.hint">
+                    {{ a.label }} <em>{{ a.count }}</em>
+                  </span>
+                  <span class="text-muted">（每 10 分钟检查一次，配了机器人 webhook 会同步外发）</span>
+                </div>
+                <div class="toolbar-line">
+                  <select v-model="tlCh" class="tool-select" @change="switchTaimiCh(tlCh)" title="积分通道">
+                    <option value="TAIMI">太米积分</option>
+                    <option value="JINGYOUMI" v-if="pointsOn.jingyoumi">鲸有米</option>
+                  </select>
+                  <date-pick v-model="tlFrom" v-model:range-end="tlTo" range class="tool-input"></date-pick>
+                  <select v-model="tlStatus" class="tool-select" @change="taimiLogSearch()" title="状态">
+                    <option v-for="s in TL_STATUS" :key="s.key" :value="s.key">{{ s.name }}</option>
+                  </select>
+                  <select v-model="tlDirection" class="tool-select" @change="taimiLogSearch()" title="方向">
+                    <option value="">全部方向</option>
+                    <option value="reduce">扣减</option>
+                    <option value="add">退回</option>
+                  </select>
+                  <select v-model="tlStore" class="tool-select" v-if="storeOptions.length>1" @change="taimiLogSearch()" title="门店">
+                    <option value="">全部门店</option>
+                    <option v-for="s in storeOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                  </select>
+                  <input v-model="tlKw" class="tool-input" placeholder="订单号 / 单号片段" @keyup.enter="taimiLogSearch()">
+                  <button class="btn primary" @click="taimiLogSearch()">查询</button>
+                  <button class="btn" @click="resetTaimiLog">重置</button>
+                  <button class="btn" @click="exportTaimiLog">导出</button>
+                  <span class="lc-tip">共 {{ tlTotal }} 条</span>
+                </div>
+
+                <div v-if="tlRecon" class="tl-recon" :class="tlRecon.ok ? 'ok' : 'bad'">
+                  <div class="tl-recon-head">
+                    <b>{{ tlRecon.ok ? '今日核对通过' : '今日核对发现需要处理的项' }}</b>
+                    <span class="text-muted">　{{ tlRecon.date }}　收款 {{ tlRecon.stats.reduceCount }} 笔 / {{ tlRecon.stats.reducePoints }} 分 / ¥{{ money(tlRecon.stats.reduceAmount) }}　退回 {{ tlRecon.stats.addCount }} 笔 / {{ tlRecon.stats.addPoints }} 分</span>
+                  </div>
+                  <div class="tl-recon-flags">
+                    <span class="badge" :class="tlRecon.stats.unknown ? 'st-1' : 'st-4'">待核对 {{ tlRecon.stats.unknown }}</span>
+                    <span class="badge" :class="tlRecon.stats.failed ? 'st-3' : 'st-4'">失败 {{ tlRecon.stats.failed }}</span>
+                    <span class="badge" :class="tlRecon.stats.stalePending ? 'st-1' : 'st-4'">卡单超10分钟 {{ tlRecon.stats.stalePending }}</span>
+                    <span class="badge" :class="tlRecon.stats.unpaidOrders ? 'st-1' : 'st-4'">已扣未收满 {{ tlRecon.stats.unpaidOrders }}</span>
+                    <span class="badge" :class="tlRecon.stats.amountMismatch ? 'st-3' : 'st-4'">台账与流水金额不符 {{ tlRecon.stats.amountMismatch }}</span>
+                  </div>
+                  <table class="data-table tl-recon-table" v-if="tlRecon.issues.unpaid.length || tlRecon.issues.mismatch.length">
+                    <thead><tr><th>订单号</th><th>问题</th><th>明细</th></tr></thead>
+                    <tbody>
+                      <tr v-for="u in tlRecon.issues.unpaid" :key="'u'+u.order_no">
+                        <td class="mono"><a class="tl-ord" :title="'查看 '+u.order_no+' 的交易详情'" @click="openTaimiOrderDetail({orderNo:u.order_no})">{{ u.order_no }}</a></td>
+                        <td><span class="badge st-1">已扣未收满</span></td>
+                        <td class="text-muted">扣 {{ u.points }} 分 / 抵 ¥{{ money(u.amount) }}，订单状态 {{ u.order_status }}，应收 ¥{{ money(u.payable_amount) }}，已收 ¥{{ money(u.paid_amount) }}</td>
+                      </tr>
+                      <tr v-for="m in tlRecon.issues.mismatch" :key="'m'+m.order_no">
+                        <td class="mono"><a class="tl-ord" :title="'查看 '+m.order_no+' 的交易详情'" @click="openTaimiOrderDetail({orderNo:m.order_no})">{{ m.order_no }}</a></td>
+                        <td><span class="badge st-3">金额不符</span></td>
+                        <td class="text-muted">台账 ¥{{ money(m.ledger_amount) }} ≠ 支付流水 ¥{{ money(m.pay_amount) }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="table-wrap lc-table-wrap">
+                <table class="data-table lc-table tl-table">
+                  <thead>
+                    <tr>
+                      <th class="nowrap">时间</th>
+                      <th class="nowrap">订单号</th>
+                      <th class="nowrap">手机号</th>
+                      <th>太米会员</th>
+                      <th class="nowrap">本地会员卡</th>
+                      <th class="nowrap">方向</th>
+                      <th class="nowrap">积分</th>
+                      <th class="nowrap">抵现</th>
+                      <th class="nowrap">状态</th>
+                      <th class="nowrap tl-who-h">核对 / 处置</th>
+                      <th class="nowrap">比例</th>
+                      <th class="nowrap">扣前已用</th>
+                      <th class="nowrap">业务号</th>
+                      <th>太米返回 / 核对结论</th>
+                      <th class="nowrap">操作员</th>
+                      <th class="nowrap">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="r in tlRows" :key="r.id" :class="r.direction === 'add' ? 'tl-row-add' : ''">
+                      <td class="mono nowrap">{{ fmtDateTime(r.createdAt) }}</td>
+                      <td class="mono nowrap"><a class="tl-ord" :title="'查看 '+r.orderNo+' 的交易详情'" @click="openTaimiOrderDetail(r)">{{ r.orderNo }}</a></td>
+                      <td class="mono nowrap">{{ r.phone }}</td>
+                      <td class="ellipsis">{{ r.memberName || '—' }}</td>
+                      <td class="nowrap">
+                        <a v-if="r.memberCardId" class="tl-ord" :title="'本地会员卡 '+r.memberCardNo" @click="goTaimiMember(r)">{{ r.memberCardNo || ('#'+r.memberCardId) }}</a>
+                        <span v-else class="badge st-3" title="扣了积分但本地没有会员卡：退款、客诉、回冲都查不到人">未建档</span>
+                      </td>
+                      <td class="nowrap" :class="r.direction === 'add' ? 'tl-dir-add' : ''">{{ tlDirectionText(r.direction) }}</td>
+                      <td class="mono nowrap">{{ r.points }}</td>
+                      <td class="mono nowrap">¥{{ money(r.amount) }}</td>
+                      <td class="nowrap"><span class="badge" :class="tlStatusClass(r.status)">{{ tlStatusText(r.status) }}</span></td>
+                      <td class="nowrap tl-who">
+                        <template v-if="r.checkedByName || r.checkedAt">
+                          <b>{{ r.checkedByName || '系统自动' }}</b>
+                          <i v-if="r.checkedAt">{{ fmtDateTime(r.checkedAt) }}</i>
+                        </template>
+                        <span v-else class="text-muted">—</span>
+                      </td>
+                      <td class="mono nowrap">1:{{ r.ratio }}</td>
+                      <td class="mono nowrap">{{ r.usedBefore == null ? '—' : r.usedBefore }}</td>
+                      <td class="mono nowrap">{{ r.bizNo }}</td>
+                      <td class="lc-detail" :title="r.respMsg">{{ r.respMsg || '—' }}</td>
+                      <td class="nowrap">{{ r.operatorName || '—' }}</td>
+                      <td class="nowrap tl-op-cell">
+                        <button v-if="r.status==='unknown' && can('taimi:audit')" class="btn cl-mini primary" @click="verifyTaimiLog(r)">核对</button>
+                        <button v-if="['unknown','failed','pending','not_charged'].includes(r.status) && can('taimi:audit')"
+                          class="btn cl-mini" title="系统判断不了的单子：确认已生效 / 确认未生效 / 作废，会记录处置人"
+                          @click="openTaimiDispose(r)">人工处置</button>
+                        <button v-if="!r.memberCardId && can('taimi:audit')" class="btn cl-mini"
+                          title="按手机号补建本地会员卡，并回填同手机号的历史台账" @click="linkTaimiMember(r)">补建会员</button>
+                        <span v-if="!can('taimi:audit')" class="text-muted">—</span>
+                      </td>
+                    </tr>
+                    <tr v-if="!tlRows.length"><td colspan="16" class="empty">所选条件下没有{{ tlChannelName }}积分记录</td></tr>
+                  </tbody>
+                </table>
+                </div>
+                <Pager :page="tlPage" :size="tlSize" :total="tlTotal" @update:page="loadTaimiLog($event)" @update:size="tlSize=$event;loadTaimiLog(1)"></Pager>
+              </div>
+            </div>
+
+            <!-- 交易详情（台账点订单号打开，只读） -->
+            <div v-if="tlOrderOpen" class="modal-mask" @click.self="closeTaimiOrder">
+              <div class="modal wide" style="width:960px;max-width:96vw;">
+                <div class="modal-head">
+                  <h3>交易详情 <span class="mono tl-ord-no">{{ tlOrderNo }}</span></h3>
+                  <button class="modal-x" @click="closeTaimiOrder">×</button>
+                </div>
+                <div class="modal-body" style="max-height:70vh;overflow-y:auto;">
+                  <div v-if="tlOrderLoading" class="ord-main-empty">正在读取交易详情…</div>
+                  <div v-else-if="!tlOrder" class="ord-main-empty">没取到这笔交易的详情（订单可能已删除，或不在当前账号可看的门店内）</div>
+                  <div v-else class="ord-main-in">
+                    <div class="ord-d-head">
+                      <div class="ord-d-title">
+                        <span class="mono">{{ tlOrder.orderNo }}</span>
+                        <span class="badge" :class="'st-'+tlOrder.status">{{ tlOrder.statusText }}</span>
+                      </div>
+                    </div>
+                    <div class="ord-d-info">
+                      <div class="ord-i"><span>门店</span><b>{{ tlOrder.storeName || '-' }}</b></div>
+                      <div class="ord-i"><span>收银员</span><b>{{ tlOrder.cashierName || '-' }}</b></div>
+                      <div class="ord-i"><span>会员</span><b>{{ tlOrder.memberNo ? (tlOrder.memberNo + ' ' + (tlOrder.memberName||'') + ' ' + (tlOrder.memberPhone||'')) : '非会员' }}</b></div>
+                      <div class="ord-i"><span>下单时间</span><b>{{ fmtTime(tlOrder.createdAt) }}</b></div>
+                      <div class="ord-i"><span>支付时间</span><b>{{ tlOrder.paidAt ? fmtTime(tlOrder.paidAt) : '-' }}</b></div>
+                      <div class="ord-i"><span>付款方式</span><b>{{ channelName(tlOrder.paymentMethod) }}</b></div>
+                      <div class="ord-i"><span>来源</span><b>{{ tlOrder.sourceText || '-' }}</b></div>
+                      <div class="ord-i" v-if="tlOrder.externalNo"><span>外部单号</span><b>{{ tlOrder.externalNo }}</b></div>
+                      <div class="ord-i" v-if="tlOrder.remark"><span>备注</span><b>{{ tlOrder.remark }}</b></div>
+                    </div>
+
+                    <div class="ord-d-sub">商品明细</div>
+                    <table class="ord-items">
+                      <thead><tr><th>商品编码</th><th>商品</th><th>条码</th><th class="ta-r">数量</th><th class="ta-r">单价</th><th class="ta-r">折扣</th><th class="ta-r">金额</th></tr></thead>
+                      <tbody>
+                        <tr v-for="(it,i) in (tlOrder.items||[])" :key="i">
+                          <td class="mono ord-td-code">{{ it.productCode || '-' }}</td>
+                          <td>{{ it.productName }}<span v-if="it.gradeName" class="ord-grade">（{{ it.gradeName }}）</span></td>
+                          <td class="mono ord-td-bar">{{ it.barcode || '-' }}</td>
+                          <td class="ta-r">{{ it.qty }}</td>
+                          <td class="ta-r">¥{{ money(it.unitPrice) }}</td>
+                          <td class="ta-r">{{ it.discountRate<100 ? (it.discountRate/10).toFixed(1)+' 折' : '-' }}</td>
+                          <td class="ta-r">¥{{ money(it.subtotal) }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+
+                    <div class="ord-d-bottom">
+                      <div class="ord-d-pay">
+                        <div class="ord-d-sub">支付明细</div>
+                        <div v-for="(p,i) in (tlOrder.payments||[])" :key="i" class="ord-pay-row">
+                          <span>{{ channelName(p.channel) }}</span>
+                          <b>¥{{ money(p.amount) }}</b>
+                        </div>
+                        <div v-if="!(tlOrder.payments||[]).length" class="ord-pay-row muted">无支付记录</div>
+                      </div>
+                      <div class="ord-d-sum">
+                        <div class="ord-s"><span>商品原价</span><b>¥{{ money(tlOrder.originalAmount) }}</b></div>
+                        <div class="ord-s"><span>优惠金额</span><b>-¥{{ money(tlOrder.discountAmount) }}</b></div>
+                        <div class="ord-s" v-if="tlOrder.promotionAmount>0"><span>促销优惠</span><b>-¥{{ money(tlOrder.promotionAmount) }}</b></div>
+                        <div class="ord-s" v-if="tlOrder.couponAmount>0"><span>券抵扣</span><b>-¥{{ money(tlOrder.couponAmount) }}</b></div>
+                        <div class="ord-s" v-if="tlOrder.pointsAmount>0"><span>积分抵扣</span><b>-¥{{ money(tlOrder.pointsAmount) }}</b></div>
+                        <div class="ord-s"><span>应收</span><b>¥{{ money(tlOrder.payableAmount) }}</b></div>
+                        <div class="ord-s"><span>实收</span><b class="ord-strong">¥{{ money((tlOrder.paidAmount||0) + (tlOrder.changeAmount||0)) }}</b></div>
+                        <div class="ord-s" v-if="tlOrder.changeAmount>0"><span>找零</span><b>¥{{ money(tlOrder.changeAmount) }}</b></div>
+                        <div class="ord-s" v-if="tlOrder.refundedAmount>0"><span>已退</span><b>¥{{ money(tlOrder.refundedAmount) }}</b></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="modal-foot">
+                  <span class="text-muted tl-ord-tip">台账只读；要退款请到「交易流水」里操作</span>
+                  <button class="btn primary" @click="closeTaimiOrder">关闭</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 人工处置：系统判断不了的单子必须有人收口，处置人+原因落库可查 -->
+            <div v-if="tlDisposeOpen" class="modal-mask" @click.self="closeTaimiDispose">
+              <div class="modal" style="width:560px;max-width:94vw;">
+                <div class="modal-head">
+                  <h3>人工处置台账</h3>
+                  <button class="modal-x" @click="closeTaimiDispose">×</button>
+                </div>
+                <div class="modal-body" v-if="tlDisposeRow">
+                  <p class="text-muted" style="margin:0 0 10px">
+                    订单 <b class="mono">{{ tlDisposeRow.orderNo }}</b>　手机号 <b class="mono">{{ tlDisposeRow.phone }}</b>
+                    　{{ tlDirectionText(tlDisposeRow.direction) }} <b>{{ tlDisposeRow.points }}</b> 分　当前状态
+                    <span class="badge" :class="tlStatusClass(tlDisposeRow.status)">{{ tlStatusText(tlDisposeRow.status) }}</span>
+                  </p>
+                  <p class="text-muted" style="margin:0 0 10px">{{ tlDisposeRow.respMsg || '无太米返回信息' }}</p>
+                  <div class="form-group">
+                    <label>处置结论</label>
+                    <label style="display:block;margin:4px 0">
+                      <input type="radio" value="confirm_charged" v-model="tlDisposeAction">
+                      已在太米侧生效（扣了/退了）→ 记为成功，额度按已生效处理
+                    </label>
+                    <label style="display:block;margin:4px 0">
+                      <input type="radio" value="confirm_not_charged" v-model="tlDisposeAction">
+                      太米侧没生效 → 记为「未扣」，这单可以重新收款
+                    </label>
+                    <label style="display:block;margin:4px 0">
+                      <input type="radio" value="retire" v-model="tlDisposeAction">
+                      作废这条台账（重复录入 / 测试单），不动额度
+                    </label>
+                  </div>
+                  <div class="form-group">
+                    <label>处置原因（必填，至少 4 个字）</label>
+                    <input class="full" v-model="tlDisposeNote" maxlength="80" placeholder="例：太米后台查到该会员 12:31 扣了 8 分，截图存档">
+                  </div>
+                  <p class="form-hint">处置人、时间、原因会写进这条台账，并在「日志中心」留一条操作日志。</p>
+                </div>
+                <div class="modal-foot">
+                  <button class="btn" @click="closeTaimiDispose" :disabled="tlDisposeBusy">取消</button>
+                  <button class="btn primary" @click="submitTaimiDispose" :disabled="tlDisposeBusy">{{ tlDisposeBusy ? '提交中…' : '确认处置' }}</button>
+                </div>
+              </div>
+            </div>
+          </section>

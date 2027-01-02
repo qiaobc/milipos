@@ -1,0 +1,82 @@
+      <div v-if="paymentStoresModal" class="modal-mask ws-page" @click.self="paymentStoresModal=false">
+        <div class="modal modal-wide">
+          <div class="modal-head">
+            <h3>门店设置 · {{ paymentStoreMethod.name }}</h3>
+            <button class="modal-close" @click="paymentStoresModal=false">×</button>
+          </div>
+          <div class="modal-body">
+            <p class="form-hint">
+              勾选的门店收银台才能使用该付款方式；门店名称留空则用总部名称（可改成别名，例如同一通道在 1 店叫「巨彩付」、2 店叫「随行付」）。
+              <template v-if="paymentStoreMethod.hasConfig">门店参数只填本店与总部不同的项，留空沿用总部。</template>
+            </p>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:64px">可用</th><th style="width:150px">门店</th><th>门店名称（别名）</th>
+                  <th v-if="paymentStoreMethod.hasConfig" style="width:150px">门店参数</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template v-for="r in paymentStoreRows" :key="r.storeId">
+                  <tr>
+                    <td class="pm-store-check"><input type="checkbox" v-model="r.enabled" :title="r.enabled ? '该门店可用' : '该门店不可用'"></td>
+                    <td><span class="mono">{{ r.storeCode }}</span> {{ r.storeName }}</td>
+                    <td><input v-model="r.name" class="full" :placeholder="paymentStoreMethod.name + '（沿用总部名称）'"></td>
+                    <td v-if="paymentStoreMethod.hasConfig" class="nowrap">
+                      <span class="badge" :class="storeCfgIsEmpty(r.configText)?'st-1':'st-3'">{{ storeCfgIsEmpty(r.configText)?'沿用总部':'已单独配置' }}</span>
+                      <button class="link-btn" @click="toggleStoreParam(r)">{{ storeParamOpen[r.storeId] ? '收起' : '参数' }}</button>
+                    </td>
+                  </tr>
+                  <tr v-if="paymentStoreMethod.hasConfig && storeParamOpen[r.storeId]">
+                    <td colspan="4">
+                      <div class="store-param-box">
+                        <template v-if="paymentStoreMethod.code==='JUCAI'">
+                          <div class="form-group"><label>商户号 mch_no</label><input v-model="r.config.mch_no"></div>
+                          <div class="form-group"><label>应用ID app_id</label><input v-model="r.config.app_id"></div>
+                          <div class="form-group"><label>密钥 secret</label><input v-model="r.config.secret" type="password" :placeholder="r.config.secret ? '已设置，留空不修改' : ''"></div>
+                          <div class="form-group"><label>终端号 term_id</label><input v-model="r.config.term_id"></div>
+                          <div class="form-group"><label>渠道号 business_source</label><input v-model="r.config.business_source" placeholder="沿用总部"></div>
+                          <div class="form-group"><label>回调地址 notify_url</label><input v-model="r.config.notify_url" class="full" placeholder="沿用总部"></div>
+                        </template>
+                        <template v-else-if="paymentStoreMethod.code==='CONGMINGPAY'">
+                          <div class="form-group"><label>商户id shop_id</label><input v-model="r.config.shop_id"></div>
+                          <div class="form-group"><label>秘钥 key</label><input v-model="r.config.key" type="password" :placeholder="r.config.key ? '已设置，留空不修改' : ''"></div>
+                          <div class="form-group"><label>设备ID device</label><input v-model="r.config.device" placeholder="沿用总部"></div>
+                        </template>
+                        <template v-else-if="paymentStoreMethod.code==='TAIMI'">
+                          <div class="form-group"><label>运行模式</label>
+                            <select v-model="r.config.mode" class="full">
+                              <option value="">沿用总部</option>
+                              <option value="demo">演示模式</option>
+                              <option value="production">正式模式</option>
+                            </select>
+                          </div>
+                          <div class="form-group"><label>太米后台地址 base_url</label><input v-model="r.config.base_url" class="full" placeholder="沿用总部"></div>
+                          <div class="form-group"><label>门店编号 shop_no</label><input v-model="r.config.shop_no"></div>
+                          <div class="form-group"><label>操作员账号 username</label><input v-model="r.config.username"></div>
+                          <div class="form-group"><label>操作员密码</label>
+                            <input v-model="r.config.password" type="password" autocomplete="new-password" :placeholder="r.config.password ? '已设置，留空不修改' : '留空沿用总部'">
+                          </div>
+                          <div class="form-group"><label>抵扣比例（1 元 = N 积分）</label>
+                            <input v-model="r.config.ratio" type="number" min="0.01" step="0.01" placeholder="沿用总部">
+                          </div>
+                          <p class="form-hint">太米登录会话按门店各自保存：门店参数保存后，到该门店收银台的付款方式里登录一次即可。</p>
+                        </template>
+                        <div class="store-param-foot">
+                          <button class="link-btn danger" @click="clearStoreParam(r)">清空为沿用总部</button>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
+                <tr v-if="!paymentStoreRows.length && reqBusy('/payment-methods/')"><td colspan="4" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                <tr v-else-if="!paymentStoreRows.length"><td colspan="4" class="empty">暂无门店</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="paymentStoresModal=false">取消</button>
+            <button class="btn primary" @click="savePaymentStores">保存门店设置</button>
+          </div>
+        </div>
+      </div>

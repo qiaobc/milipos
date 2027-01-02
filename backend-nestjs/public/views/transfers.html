@@ -1,0 +1,76 @@
+          <section v-if="pageTabsOn.transfers" v-show="page==='transfers'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>调拨单（仓库间 / 门店间）</h3>
+                <div class="head-tools">
+                  <button class="btn primary" @click="reloadTransfers">查询</button>
+                  <button class="btn" @click="resetTrFilter">重置</button>
+                  <button class="btn primary" @click="showDistModal('transfer')">+ 新建调拨单</button>
+                </div>
+              </div>
+              <filter-bar v-model:open="flt.transfers">
+                <div class="df-row">
+                  <div class="df-f"><label>查询日期</label>
+                    <div class="df-range">
+                      <date-pick v-model="trDateFrom" v-model:range-end="trDateTo" range></date-pick>
+                    </div>
+                  </div>
+                  <div class="df-f"><label>调拨单号</label><input v-model="trNo" placeholder="调拨单号" @keyup.enter="reloadTransfers"></div>
+                  <div class="df-f"><label>调出机构</label>
+                    <select v-model="trFromStoreId" @change="reloadTransfers">
+                      <option value="">全部机构</option>
+                      <option v-for="s in currentStoreOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>调入机构</label>
+                    <select v-model="trToStoreId" @change="reloadTransfers">
+                      <option value="">全部机构</option>
+                      <option v-for="s in currentStoreOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>单据状态</label>
+                    <select v-model="trStatus" @change="reloadTransfers">
+                      <option value="">全部状态</option>
+                      <option v-for="o in DIST_STATUS_OPTIONS" :key="o.value" :value="o.value">{{ o.text }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>关键字</label><input v-model="trKeyword" placeholder="单号 / 门店" @keyup.enter="reloadTransfers"></div>
+                </div>
+              </filter-bar>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>调拨单号</th><th>调出</th><th>调入</th><th>数量</th><th>成本金额</th><th>状态</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="d in trList" :key="d.id">
+                      <td class="mono">{{ d.distributionNo }}</td>
+                      <td>{{ d.fromStoreName }}<span class="muted"> / {{ d.fromWarehouseName }}</span></td>
+                      <td>{{ d.toStoreName }}<span class="muted"> / {{ d.toWarehouseName }}</span></td>
+                      <td>{{ d.totalQty }}</td><td>¥{{ money(d.totalAmount) }}</td>
+                      <td><span class="badge" :class="d.status===5?'st-1':(d.status===4?'st-3':'st-2')">{{ d.statusText }}</span></td>
+                      <td class="nowrap">
+                        <button v-if="d.status===1" class="link-btn" @click="shipDist(d)">发货</button>
+                        <button v-if="d.status===2" class="link-btn" @click="openReceiveDist(d)">收货</button>
+                        <button v-if="d.status===1" class="link-btn danger" @click="removeDist(d)">删除</button>
+                        <span v-if="d.status>2" class="muted">已完成</span>
+                      </td>
+                    </tr>
+                    <tr v-if="!trList.length && reqBusy('/distributions')"><td colspan="7" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!trList.length"><td colspan="7" class="empty">暂无调拨单</td></tr>
+                  </tbody>
+                  <!-- 表尾合计行（1.54.0）：本页调拨数量与成本金额合计 -->
+                  <tfoot v-if="trList.length">
+                    <tr class="sum-row">
+                      <td>本页合计</td>
+                      <td>{{ trList.length }} 张</td>
+                      <td></td>
+                      <td>{{ trList.reduce((s,d)=>s+Number(d.totalQty||0),0) }}</td>
+                      <td>¥{{ money(trList.reduce((s,d)=>s+Number(d.totalAmount||0),0)) }}</td>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <Pager :busy="reqBusy('/distributions')" :page="trPage" :size="trSize" :total="trTotal"
+                     @update:page="v=>{trPage=v;loadTransfers()}" @update:size="v=>{trSize=v;trPage=1;loadTransfers()}"/>
+            </div>
+          </section>

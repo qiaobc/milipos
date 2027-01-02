@@ -1,0 +1,56 @@
+          <section v-if="pageTabsOn.coupons" v-show="page==='coupons'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>优惠券</h3>
+                <div class="head-tools">
+                  <input v-model="cpKeyword" placeholder="券名称/编码" class="tool-input" @keyup.enter="loadCoupons">
+                  <select v-model="cpStatusFilter" class="tool-input" @change="loadCoupons">
+                    <option value="">全部状态</option><option value="1">启用</option><option value="0">停用</option>
+                  </select>
+                  <button class="btn" @click="loadCoupons">查询</button>
+                  <button class="btn primary" @click="showCpModal()">+ 新增优惠券</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table cp-table">
+                  <thead><tr>
+                    <th>券编码</th><th>券名称</th><th class="c">券种</th><th>优惠内容</th>
+                    <th class="c">使用门槛</th><th>适用范围</th><th>有效期</th>
+                    <th class="c">发放方式</th><th class="c">券码/发放</th><th class="c">状态</th><th>操作</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="c in cpRows" :key="c.id">
+                      <td class="mono">{{ c.code }}</td>
+                      <td class="bold">{{ c.name }}</td>
+                      <td class="c"><span class="cp-type" :class="'t' + c.couponType">{{ cpTypeName(c.couponType) }}</span></td>
+                      <td>{{ cpContentText(c) }}</td>
+                      <td class="c">{{ c.thresholdAmount > 0 ? '满 ¥' + money(c.thresholdAmount) : '无门槛' }}</td>
+                      <td>{{ cpScopeText(c) }}</td>
+                      <td class="cp-valid">{{ cpValidText(c) }}</td>
+                      <td class="c">
+                        <span class="badge" :class="Number(c.codeMode) === 2 ? 'st-1' : 'st-3'">
+                          {{ Number(c.codeMode) === 2 ? '券码制' : '会员领取' }}
+                        </span>
+                      </td>
+                      <td class="c">
+                        <template v-if="Number(c.codeMode) === 2">{{ c.codeUsed || 0 }} / {{ c.codeTotal || 0 }}</template>
+                        <template v-else>{{ c.issued || 0 }} / {{ c.usedCount || 0 }}</template>
+                      </td>
+                      <td class="c"><span class="badge" :class="c.status===1?'st-2':'st-4'">{{ c.status===1?'启用':'停用' }}</span></td>
+                      <td class="nowrap">
+                        <button class="link-btn" v-if="Number(c.codeMode) === 2" @click="showCpCodes(c)">券号</button>
+                        <button class="link-btn" v-else @click="showCpIssue(c)">发券</button>
+                        <button class="link-btn" @click="showCpInstances(c)" v-if="Number(c.codeMode) !== 2">明细</button>
+                        <button class="link-btn" @click="showCpModal(c)">修改</button>
+                        <button class="link-btn" @click="toggleCpStatus(c)">{{ c.status===1 ? '停用' : '启用' }}</button>
+                        <button class="link-btn danger" @click="removeCoupon(c)">删除</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!cpRows.length"><td colspan="11" class="empty">还没有优惠券，点右上角「新增优惠券」建一张（代金券 / 单品券 / 折扣券 / 兑换券）</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="panel-foot">
+                <span class="foot-hint">代金券直接减钱、单品券限定商品减钱、折扣券按折扣打折（可设最高优惠）、兑换券免掉指定商品。发放方式决定核销入口：会员领取的在收银台识别会员后自动列出；券码制的先批量生成券号、打印成纸质券，顾客持券来输券号（+密码）核销，兑换券会自动带出兑换商品。</span>
+              </div>
+            </div>
+          </section>

@@ -1,0 +1,28 @@
+          <section v-if="pageTabsOn.units" v-show="page==='units'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>商品单位</h3>
+                <div class="head-tools">
+                  <input v-model="unitKeyword" placeholder="单位名称" class="tool-input" @keyup.enter="loadUnits">
+                  <button class="btn" @click="loadUnits">查询</button>
+                  <button class="btn" @click="openIo('units')">导入</button>
+                  <button class="btn" @click="exportIo('units')">导出</button>
+                  <button class="btn primary" @click="showUnitModal()">+ 新增单位</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>ID</th><th>单位名称</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="u in unitPaged" :key="u.id">
+                      <td>{{ u.id }}</td><td>{{ u.name }}</td>
+                      <td class="nowrap"><button class="link-btn" @click="showUnitModal(u)">修改</button><button class="link-btn danger" @click="removeUnit(u)">删除</button></td>
+                    </tr>
+                    <tr v-if="!unitPaged.length && reqBusy('/product-units')"><td colspan="3" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!unitPaged.length"><td colspan="3" class="empty">暂无单位</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <Pager :busy="reqBusy('/product-units')" :page="unitPage" :size="unitSize" :total="units.length"
+                     @update:page="v=>unitPage=v" @update:size="v=>{unitSize=v;unitPage=1}"/>
+            </div>
+          </section>

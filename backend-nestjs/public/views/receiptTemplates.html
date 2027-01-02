@@ -1,0 +1,241 @@
+<!-- 页面：小票模板（page=receiptTemplates）
+     内容：模板列表 + 票面编辑器：区块对齐、字号、分隔符、空行、纸型与出票设置、小票二维码（电子小票/评价页），
+           可新建、设为默认、另存为新模板、调整上下顺序。
+     逻辑：public/vendor/app.js —— rtNew / rtOpen / rtSave / rtSaveAs / rtMove / saveQrConfig。 -->
+          <section v-if="pageTabsOn.receiptTemplates" v-show="page==='receiptTemplates'" class="page">
+            <div class="panel rt-panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">小票模板</div>
+                  <div class="panel-sub">内置十套版式（58mm / 80mm 各五套）可直接用；改版式请先「另存为新模板」。保存后收银台（Windows / 网页 / 安卓）下次同步即按这套出票</div>
+                </div>
+              </div>
+              <div class="rt-wrap">
+                <aside class="rt-side">
+                  <div class="rt-side-head">
+                    <span class="rt-side-t">模板</span>
+                    <button class="btn" @click="rtNew">新建</button>
+                  </div>
+                  <div class="rt-list">
+                    <div v-for="t in rtList" :key="t.key" class="rt-item" :class="{active: rtKey===t.key}" @click="rtOpen(t.key)">
+                      <div class="rt-item-n">
+                        {{ t.name }}
+                        <em v-if="t.isDefault">默认</em>
+                        <em v-if="t.builtin" class="bi">内置</em>
+                      </div>
+                      <div class="rt-item-m">{{ t.paper }}mm · {{ rtOnCount(t) }} 个区块</div>
+                    </div>
+                    <div class="rt-empty" v-if="!rtList.length">正在加载模板…</div>
+                  </div>
+                </aside>
+
+                <div class="rt-main">
+                  <div class="rt-bar">
+                    <button class="btn primary" @click="rtSave">保存</button>
+                    <button class="btn" @click="rtSetDefault" :disabled="!rtKey">设为默认</button>
+                    <button class="btn" @click="rtSaveAs">另存为新模板</button>
+                    <button class="btn danger" @click="rtDelete" :disabled="!rtKey || rtBuiltin">删除</button>
+                    <span class="rt-flag" v-if="rtBuiltin">内置模板只读：改之前请点「另存为新模板」</span>
+                  </div>
+
+                  <div class="rt-grid">
+                    <label>模板名称<input class="tool-input" v-model="rtForm.name" placeholder="例如：罗庄店·经典小票"></label>
+                    <label>纸宽
+                      <select class="tool-input" v-model="rtForm.paper">
+                        <option value="58">58mm（32 字符）</option>
+                        <option value="80">80mm（48 字符）</option>
+                      </select>
+                    </label>
+                    <label>字号
+                      <select class="tool-input" v-model="rtForm.font">
+                        <option value="sm">小（占纸宽 80%，推荐）</option>
+                        <option value="md">标准（占纸宽 90%）</option>
+                        <option value="lg">大（顶满可打印区 100%）</option>
+                      </select>
+                    </label>
+                    <label class="rt-grow">说明<input class="tool-input" v-model="rtForm.remark" placeholder="给收银员看的备注，不打印"></label>
+                  </div>
+
+                  <div class="rt-cols">
+                    <div class="rt-editor">
+                      <div class="rt-sec">
+                        <span>票面区块</span>
+                        <span class="rt-sec-hint">勾掉不打印；▲▼ 调顺序；拖动不改，点按钮即可</span>
+                      </div>
+                      <div class="rt-blk" v-for="(b, i) in rtForm.blocks" :key="i" :class="{ off: !b.on }">
+                        <div class="rt-blk-head">
+                          <label class="rt-sw"><input type="checkbox" v-model.number="b.on" :true-value="1" :false-value="0"></label>
+                          <span class="rt-blk-name">{{ rtBlockName(b.t) }}</span>
+                          <span class="rt-blk-tools">
+                            <button class="rt-mini" @click="rtMove(i, -1)" :disabled="i === 0" title="上移">▲</button>
+                            <button class="rt-mini" @click="rtMove(i, 1)" :disabled="i === rtForm.blocks.length - 1" title="下移">▼</button>
+                          </span>
+                        </div>
+                        <div class="rt-blk-body" v-if="b.on">
+                          <div class="rt-row" v-if="b.t !== 'shop' && b.t !== 'blank' && b.t !== 'meta' && b.t !== 'items' && b.t !== 'totals' && b.t !== 'payparts' && b.t !== 'member' && b.t !== 'qr'">
+                            <span class="rt-lb">对齐</span>
+                            <span class="rt-seg">
+                              <button :class="{ on: (b.align || 'left') === 'left' }" @click="b.align = 'left'">左</button>
+                              <button :class="{ on: b.align === 'center' }" @click="b.align = 'center'">中</button>
+                              <button :class="{ on: b.align === 'right' }" @click="b.align = 'right'">右</button>
+                            </span>
+                            <span class="rt-lb">字号</span>
+                            <span class="rt-seg">
+                              <button :class="{ on: (b.size || 'md') === 'sm' }" @click="b.size = 'sm'">小</button>
+                              <button :class="{ on: (b.size || 'md') === 'md' }" @click="b.size = 'md'">中</button>
+                              <button :class="{ on: b.size === 'lg' }" @click="b.size = 'lg'">大</button>
+                            </span>
+                            <label class="rt-chk"><input type="checkbox" v-model.number="b.bold" :true-value="1" :false-value="0"> 加粗</label>
+                          </div>
+
+                          <div class="rt-row" v-if="b.t === 'line'">
+                            <span class="rt-lb">分隔符</span>
+                            <span class="rt-seg">
+                              <button :class="{ on: (b.char || '-') === '-' }" @click="b.char = '-'">- 细线</button>
+                              <button :class="{ on: b.char === '=' }" @click="b.char = '='">= 双线</button>
+                              <button :class="{ on: b.char === '*' }" @click="b.char = '*'">* 星星</button>
+                            </span>
+                          </div>
+
+                          <div class="rt-row" v-if="b.t === 'blank'">
+                            <span class="rt-lb">空行</span>
+                            <input type="number" min="1" max="6" class="tool-input rt-num" v-model.number="b.lines">
+                          </div>
+
+                          <div class="rt-row rt-row-col" v-if="b.t === 'logo'">
+                            <span class="rt-lb">品牌名（没配图片时印它）</span>
+                            <input class="tool-input rt-grow" v-model="b.text" placeholder="留空 = 打本店门店名">
+                          </div>
+                          <div class="rt-row rt-row-col" v-if="b.t === 'logo'">
+                            <span class="rt-lb">品牌图片地址（留空则打品牌名）</span>
+                            <input class="tool-input" v-model="b.src" placeholder="/uploads/logo/xxx.png 或 https://…">
+                          </div>
+                          <div class="rt-tip" v-if="b.t === 'logo'">配了图片：Web 收银台与 Windows 收银台（打印驱动通路）都贴图；LPT 并口直写只打品牌名，老机器不出图不报错</div>
+
+                          <div class="rt-row rt-row-col" v-if="b.t === 'sub' || b.t === 'title' || b.t === 'footer' || b.t === 'recommend'">
+                            <span class="rt-lb">{{ b.t === 'footer' ? '页脚文字（一行一条）' : (b.t === 'recommend' ? '营销文字（一行一条）' : '文字') }}</span>
+                            <textarea v-if="b.t === 'footer' || b.t === 'recommend'" class="tool-input rt-ta" rows="5" v-model="b.text"></textarea>
+                            <input v-else class="tool-input rt-grow" v-model="b.text">
+                          </div>
+
+                          <div class="rt-meta" v-if="b.t === 'meta'">
+                            <label class="rt-chk" v-for="it in b.items" :key="it.k">
+                              <input type="checkbox" v-model.number="it.on" :true-value="1" :false-value="0">
+                              <input class="tool-input rt-lb-input" v-model="it.label" :title="'这项的标题文字'">
+                            </label>
+                          </div>
+
+                          <div class="rt-row" v-if="b.t === 'items'">
+                            <label class="rt-chk"><input type="checkbox" v-model.number="b.cols5" :true-value="1" :false-value="0"> 折后价明细（零售价/折后价/数量/金额）</label>
+                            <label class="rt-chk"><input type="checkbox" v-model.number="b.cols4" :true-value="1" :false-value="0"> 四列明细（数量/单价/小计）</label>
+                            <label class="rt-chk"><input type="checkbox" v-model.number="b.numbered" :true-value="1" :false-value="0"> 商品前加序号</label>
+                            <label class="rt-chk"><input type="checkbox" v-model.number="b.subline" :true-value="1" :false-value="0"> 印「单价 × 数量」</label>
+                            <label class="rt-chk"><input type="checkbox" v-model.number="b.barcode" :true-value="1" :false-value="0"> 印商品条码</label>
+                          </div>
+
+                          <div class="rt-row" v-if="b.t === 'totals'">
+                            <label class="rt-chk"><input type="checkbox" v-model.number="b.count" :true-value="1" :false-value="0"> 印件数</label>
+                            <label class="rt-chk"><input type="checkbox" v-model.number="b.ordertotal" :true-value="1" :false-value="0"> 印订单总价</label>
+                            <label class="rt-chk"><input type="checkbox" v-model.number="b.discount" :true-value="1" :false-value="0"> 印订单优惠</label>
+                            <label class="rt-chk"><input type="checkbox" v-model.number="b.received" :true-value="1" :false-value="0"> 印实收和找零</label>
+                            <label class="rt-chk"><input type="checkbox" v-model.number="b.method" :true-value="1" :false-value="0"> 印支付方式</label>
+                          </div>
+
+                          <div class="rt-row" v-if="b.t === 'member'">
+                            <label class="rt-chk"><input type="checkbox" v-model.number="b.phone" :true-value="1" :false-value="0"> 印会员手机号</label>
+                            <label class="rt-chk"><input type="checkbox" v-model.number="b.earn" :true-value="1" :false-value="0"> 印本次积分</label>
+                            <label class="rt-chk"><input type="checkbox" v-model.number="b.points" :true-value="1" :false-value="0"> 印会员积分</label>
+                          </div>
+
+                          <div class="rt-tip" v-if="b.t === 'shop'">店名自动取收银台所属门店，不用手填</div>
+                          <div class="rt-tip" v-if="b.t === 'payparts'">一笔支付一行，含支付时间和单号</div>
+                          <div class="rt-tip" v-if="b.t === 'member'">只在识别到会员的单据上打印</div>
+                          <div class="rt-row rt-row-col" v-if="b.t === 'store'">
+                            <span class="rt-lb">兜底文字（门店档案没填地址/电话时才印，一行一条）</span>
+                            <textarea class="tool-input rt-ta" rows="3" v-model="b.text"></textarea>
+                          </div>
+                          <div class="rt-tip" v-if="b.t === 'store'">门店地址、电话取自门店档案；营业时间、服务热线在右侧「门店信息」里填</div>
+                          <div class="rt-row rt-row-col" v-if="b.t === 'qr'">
+                            <span class="rt-lb">二维码下面那行提示（留空按用途自动）</span>
+                            <input class="tool-input rt-grow" v-model="b.text" placeholder="扫码查看电子小票">
+                          </div>
+                          <div class="rt-tip" v-if="b.t === 'qr'">二维码内容由右侧「小票二维码」决定：电子小票或评价系统。Web 收银台出票时贴的是真二维码图形，手机能直接扫</div>
+                        </div>
+                      </div>
+
+                      <div class="rt-sec">
+                        <span>纸型与出票</span>
+                      </div>
+                      <div class="rt-hint">
+                        收银台取值顺序：本店默认模板 → 收银台本机选的模板 → 内置经典超市版。换了模板不用重装收银台，下一次同步即生效。
+                      </div>
+
+                      <div class="rt-sec">
+                        <span>小票二维码</span>
+                      </div>
+                      <div class="rt-row">
+                        <span class="rt-lb">扫码后</span>
+                        <span class="rt-seg">
+                          <button :class="{ on: rtQrMode === 'ereceipt' }" @click="rtQrMode = 'ereceipt'">电子小票</button>
+                          <button :class="{ on: rtQrMode === 'review' }" @click="rtQrMode = 'review'">评价系统</button>
+                          <button :class="{ on: rtQrMode === 'none' }" @click="rtQrMode = 'none'">不打二维码</button>
+                        </span>
+                      </div>
+                      <div class="rt-hint" v-if="rtQrMode === 'ereceipt'">
+                        顾客扫码打开本单电子小票（后台按单号签发访问令牌，改不了别人的单）
+                      </div>
+                      <div class="rt-hint" v-if="rtQrMode === 'none'">模板里的二维码区块会整块跳过，不占纸</div>
+                      <div class="rt-hint" v-if="rtQrMode === 'review'">
+                        顾客扫开系统自带的评价页（五星 + 标签 + 文字），一单一评；二维码里自动带本单号和令牌
+                      </div>
+                      <div class="rt-row rt-row-col" v-if="rtQrMode === 'review'">
+                        <span class="rt-lb">评价页地址（留空用自建 /review.html，也可填第三方链接）</span>
+                        <input class="tool-input" v-model="rtQrReviewUrl" placeholder="/review.html  或  https://dianping.com/shop/xxx?order={no}">
+                      </div>
+                      <div class="rt-row">
+                        <button class="tool-btn sm" @click="saveQrConfig">保存二维码设置</button>
+                      </div>
+
+                      <div class="rt-sec">
+                        <span>门店信息（票面底部）</span>
+                      </div>
+                      <div class="rt-hint">
+                        地址、电话直接取门店档案（门店管理里改）；营业时间与服务热线在这里填，模板里有「门店信息」区块才印
+                      </div>
+                      <div class="rt-row">
+                        <span class="rt-lb">门店地址</span>
+                        <span class="text-muted" style="font-size:12px">{{ rtStore.address || '（门店档案里没填地址）' }}</span>
+                      </div>
+                      <div class="rt-row">
+                        <span class="rt-lb">门店电话</span>
+                        <span class="text-muted" style="font-size:12px">{{ rtStore.phone || '（门店档案里没填电话）' }}</span>
+                      </div>
+                      <div class="rt-row">
+                        <span class="rt-lb">营业时间</span>
+                        <input class="tool-input" v-model="rtStore.hours" placeholder="8:00-23:00">
+                      </div>
+                      <div class="rt-row">
+                        <span class="rt-lb">服务热线</span>
+                        <input class="tool-input" v-model="rtStore.hotline" placeholder="400-010-7777">
+                      </div>
+                      <div class="rt-row">
+                        <button class="tool-btn sm" @click="saveStoreConfig">保存门店信息</button>
+                      </div>
+                    </div>
+
+                    <div class="rt-preview-wrap">
+                      <div class="rt-sec">
+                        <span>实时预览</span>
+                        <span class="rt-sec-hint">{{ rtForm.paper }}mm · {{ rtCols }} 字符宽</span>
+                      </div>
+                      <div class="rt-paper-box">
+                        <img v-if="rtPreviewLogo" class="rt-logo-img" :src="rtPreviewLogo" alt="品牌标志">
+                        <pre class="rt-paper" :style="{ maxWidth: (rtCols * 8.4 + 28) + 'px' }">{{ rtPreviewText }}</pre>
+                      </div>
+                      <div class="rt-hint">预览按字符宽度排版（中文占 2 格），和热敏打印机实际出票一致</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>

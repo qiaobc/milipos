@@ -1,0 +1,34 @@
+      <div v-if="posCalModal" class="modal-mask ws-page" @click.self="posCalModal=false">
+        <div class="modal small cal-modal">
+          <div class="modal-head"><h3>小票打印校准</h3><button class="modal-close" @click="posCalModal=false">×</button></div>
+          <div class="modal-body">
+            <p class="form-hint" style="margin-top:0">
+              两台小票机一台字大居中、一台字小偏右，是打印机驱动里的纸张宽度不同造成的：浏览器把 58mm 的票面按驱动纸张重新排，字被整体缩了、内容被推到中间。
+              在这台电脑上调到满意，点「保存」，以后本机每张小票都按这个走。
+            </p>
+            <div class="form-group"><label>字号</label>
+              <select v-model="posPrintCal.font" class="full">
+                <option value="">跟随后台小票模板</option>
+                <option value="sm">小</option>
+                <option value="md">标准</option>
+                <option value="lg">大</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>左边距 <b class="cal-num">{{ posPrintCal.marginLeft }} mm</b></label>
+              <input type="range" min="0" max="10" step="0.5" v-model.number="posPrintCal.marginLeft" class="cal-range">
+              <div class="form-hint">整块内容距纸左边多少。打得偏右就往小调，左边空太多就加大；正常 2mm。</div>
+            </div>
+            <div class="form-group">
+              <label>整体缩放 <b class="cal-num">{{ posPrintCal.scale }}%</b></label>
+              <input type="range" min="80" max="130" step="1" v-model.number="posPrintCal.scale" class="cal-range">
+              <div class="form-hint">字太小往大调（110%~120%）；右侧最后一个数字被切就往小调。</div>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="resetPosPrintCal">恢复默认</button>
+            <button class="btn" @click="printCalTicket">打印校准样票</button>
+            <button class="btn primary" @click="savePosPrintCal(); posCalModal=false">保存</button>
+          </div>
+        </div>
+      </div>

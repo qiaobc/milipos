@@ -1,0 +1,51 @@
+<!-- 锁屏遮罩（1.45.1 补回界面）
+     管什么：后台网页闲置自动锁、右上角「临时离开」手动锁、会话过期要求重登，三种来源共用这一层。
+     关键：遮罩要盖住全部后台数据（z-index 12000，见 vendor/style.css 的 .lock-* 段）；
+           状态与解锁逻辑在 frontend/app/03-shell-routing.js（lockState / unlockScreen / lockRelogin）。
+     坑：这层必须挂在 #app 内部末尾，放到 body 直属或 #app 之外，Vue 就渲染不出来，
+         结果就是「计时器到点了、会话也作废了，界面上却什么都没变」，人回来一点就报登录过期。 -->
+<div class="lock-mask" v-if="lockState.on">
+  <div class="lock-card">
+    <div class="lock-stamp" v-if="lockStampText">{{ lockStampText }}</div>
+    <div class="lock-ico">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+           stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="10.5" width="16" height="9.5" rx="2.5"></rect>
+        <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path>
+      </svg>
+    </div>
+    <h2 class="lock-title">{{ lockTitle }}</h2>
+    <p class="lock-sub">{{ lockSubText }}</p>
+    <div class="lock-notice" v-if="lockState.notice">{{ lockState.notice }}</div>
+
+    <div class="lock-field">
+      <span class="lock-lab">
+        <span>登录密码</span>
+        <span class="lock-lab-r">{{ lockHoldText }}</span>
+      </span>
+      <span class="lock-ro">
+        <b>{{ lockState.user.name || lockState.user.username }}</b>
+        <span v-if="lockState.user.store">{{ lockState.user.store }}</span>
+        <span v-if="lockState.user.role">· {{ lockState.user.role }}</span>
+      </span>
+    </div>
+
+    <div class="lock-field">
+      <span class="lock-pwd">
+        <input id="lockPwdInput" class="lock-input" :type="lockState.showPwd ? 'text' : 'password'"
+               v-model="lockState.password" placeholder="输入密码，回车即可" autocomplete="off"
+               autocorrect="off" autocapitalize="off" spellcheck="false" name="lock-pwd"
+               @keyup.enter="unlockScreen">
+        <button type="button" class="lock-eye"
+                @click="lockState.showPwd = !lockState.showPwd">{{ lockState.showPwd ? '隐藏' : '显示' }}</button>
+      </span>
+    </div>
+
+    <div class="lock-err" v-if="lockState.err">{{ lockState.err }}</div>
+    <button type="button" class="lock-submit" :disabled="lockState.busy" @click="unlockScreen">{{ lockState.relogin ? '重新登录' : '解锁' }}</button>
+    <div class="lock-links">
+      <button type="button" class="lock-link" @click="lockSwitchUser">换人登录</button>
+      <button type="button" class="lock-link" @click="lockLogout">退出登录</button>
+    </div>
+  </div>
+</div>

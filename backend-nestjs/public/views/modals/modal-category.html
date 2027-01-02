@@ -1,0 +1,19 @@
+      <div v-if="categoryModal" class="modal-mask ws-page" @click.self="categoryModal=false">
+        <div class="modal">
+          <div class="modal-head"><h3>{{ categoryEditing ? '修改类别' : '新增类别' }}</h3><button class="modal-close" @click="categoryModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-group"><label>类别名称 *</label><input v-model="categoryForm.name" placeholder="请输入类别名称"></div>
+            <div class="form-group"><label>上级类别</label>
+              <select v-model="categoryForm.parentId"><option value="">无（一级类别）</option><option v-for="c in parentCategoryOptions" :key="c.id" :value="c.id">{{ c.path }}</option></select>
+            </div>
+            <div class="form-hint">类别最多三级；上级类别只能选一级或二级。</div>
+            <div class="form-group"><label>排序</label><input v-model.number="categoryForm.sort" type="number"></div>
+            <!-- 1.46.0：品类级按批次管理。全局口径选了「批次」时全部商品都按批，这里只留痕、不给改 -->
+            <div class="form-group">
+              <label>按批次管理</label>
+              <label class="switch-line" :title="initCfg && initCfg.costMethod==='batch' ? '初始化设置已选「批次核算」，全部商品都按批' : '打开后，这个品类下的商品都按批：入库自动生成批号，出库先进先出、按批价结算'"><input type="checkbox" v-model="categoryForm.batchManage" :disabled="!!(initCfg && initCfg.costMethod==='batch')"> 本类别商品按批次核算</label>
+            </div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="categoryModal=false">取消</button><button class="btn primary" @click="submitCategory">保存</button></div>
+        </div>
+      </div>

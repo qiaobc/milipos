@@ -1,0 +1,169 @@
+      <div v-if="pcModal" class="modal-mask ws-page" @click.self="closePriceChangeModal">
+        <div class="modal modal-pc">
+          <div class="modal-head">
+            <h3>{{ pcMode === 'view' ? '查看调价单' : (pcForm.id ? '修改调价单' : '新建调价单') }}</h3>
+            <span class="pchg-state" :class="pcForm.status===1?'ok':(pcForm.status===2?'dead':'wait')">{{ pcForm.status===0 ? '待审核' : (pcForm.statusName || '') }}</span>
+            <button class="modal-close" @click="closePriceChangeModal">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-sec">
+              <div class="form-sec-title">单据信息</div>
+              <div class="mf-grid">
+                <div class="form-group"><label>单据日期</label>
+                  <date-pick v-model="pcForm.billDate" default-today class="full" :disabled="pcMode==='view'"></date-pick>
+                </div>
+                <div class="form-group"><label>单号</label>
+                  <input :value="pcForm.billNo || '保存后自动生成'" class="full" readonly>
+                </div>
+
+                <!-- 适用门店：下拉多选（可输入检索），点一家立刻生效，不再整行平铺 + 二级弹窗 -->
+                <div class="form-group span-all pchg-store-cell">
+                  <label>适用门店<span class="form-hint">可多选，调价对勾选的每家门店分别生效；原价按选中的第一家取</span></label>
+                  <div class="pchg-drop" :class="{ open: pcStoreOpen, locked: pcStoreLocked || pcMode==='view' }">
+                    <div class="pchg-drop-box" @click="togglePcStoreDrop">
+                      <span v-for="s in pcForm.stores" :key="s.id" class="pchg-chip">
+                        <b v-if="s.code">{{ s.code }}</b>{{ s.name }}
+                        <i v-if="pcMode!=='view' && !pcStoreLocked" class="pchg-chip-x" @click.stop="togglePcStore(s)">×</i>
+                      </span>
+                      <input class="pchg-drop-input" v-model="pcStoreKw"
+                             :placeholder="pcStoreLocked ? '本店固定' : (pcForm.storeIds.length ? '继续添加门店…' : '点这里选门店，可输入检索')"
+                             :disabled="pcStoreLocked || pcMode==='view'" @click.stop="togglePcStoreDrop">
+                    </div>
+                    <div v-if="pcStoreOpen" class="pchg-drop-pop" @click.stop>
+                      <div class="pchg-drop-pop-head">
+                        <span>已选 {{ pcForm.storeIds.length }} 家</span>
+                        <span class="pchg-drop-links">
+                          <a href="javascript:;" @click="pcStorePickAll">全选</a>
+                          <a href="javascript:;" @click="pcStoreClearAll">清空</a>
+                          <a href="javascript:;" @click="closePcStoreDrop">完成</a>
+                        </span>
+                      </div>
+                      <label v-for="s in pcStoreMatches" :key="s.id" class="pchg-drop-item" :class="{ on: pcForm.storeIds.indexOf(Number(s.id)) >= 0 }">
+                        <input type="checkbox" :checked="pcForm.storeIds.indexOf(Number(s.id)) >= 0" @change="togglePcStore(s)">
+                        <b class="mono">{{ s.code }}</b>
+                        <span>{{ s.displayName || s.name }}</span>
+                        <span class="pchg-drop-hint" v-if="Number(s.id) === Number(currentStoreId)">当前登录门店</span>
+                      </label>
+                      <div v-if="!pcStoreMatches.length" class="pchg-drop-empty">没有匹配的门店</div>
+                    </div>
+                  </div>
+                  <div v-if="pcStoreLocked && pcMode!=='view'" class="form-hint">门店账号只能给本门店开调价单</div>
+                </div>
+
+                <div class="form-group span-all" v-if="pcMode==='view'">
+                  <label>单据状态</label>
+                  <input :value="pcForm.status===0 ? '待审核（未生效）' : (pcForm.auditUserName ? `${pcForm.statusName} · ${pcForm.auditUserName} ${pcForm.auditTime || ''}` : (pcForm.statusName || ''))" readonly>
+                </div>
+                <div class="form-group span-all"><label>调价类型<span class="form-hint">勾哪个改哪个，明细里就出现对应的「原价 / 新价」两列</span></label>
+                  <div class="pc-flags">
+                    <template v-if="pcMode==='view'">
+                      <span class="pc-flag on" v-for="k in pcForm.priceFlags" :key="k">{{ pcKindName(k) }}</span>
+                      <span class="form-hint" v-if="!pcForm.priceFlags.length">未设置</span>
+                    </template>
+                    <template v-else>
+                      <label class="pc-flag" v-for="k in pcKinds" :key="k.key" :class="{ on: pcForm.priceFlags.includes(k.key) }"><input type="checkbox" :value="k.key" v-model="pcForm.priceFlags" @change="pcOnFlagsChange">{{ k.name }}</label>
+                    </template>
+                  </div>
+                </div>
+                <div class="form-group span-all"><label>备注</label>
+                  <input v-model="pcForm.remark" class="full" maxlength="200" :disabled="pcMode==='view'" placeholder="调价原因，如 供应商涨价 / 季末促销">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-sec">
+              <div class="form-sec-title">调价商品<span class="form-sec-note">原价取「{{ pcForm.stores && pcForm.stores.length ? pcForm.stores[0].name : '本店' }}」当前生效价</span></div>
+              <div v-if="!pcForm.priceFlags.length" class="pc-empty-hint">请先在上面勾选「调价类型」，再录入调价商品</div>
+              <template v-else>
+                <!-- 商品操作条：选商品 + 批量设置（先选商品，再一次性把价格算到全部行上） -->
+                <div v-if="pcMode!=='view'" class="pchg-bar">
+                  <button class="btn primary pick-open-btn" type="button" @click="openPcProdPicker">＋ 选择商品</button>
+                  <div class="pchg-batch">
+                    <span class="pchg-batch-t">批量设置</span>
+                    <select v-model="pcBatchKind" class="tool-select">
+                      <option value="">改价标识</option>
+                      <option v-for="k in pcCols" :key="k.key" :value="k.key">{{ k.name }}</option>
+                    </select>
+                    <select v-model="pcBatchMode" class="tool-select">
+                      <option v-for="m in pcBatchModes" :key="m.key" :value="m.key">{{ m.name }}</option>
+                    </select>
+                    <input v-model="pcBatchValue" class="pchg-batch-input" type="number" step="0.01"
+                           :placeholder="pcBatchMode==='set' ? '价格' : (pcBatchMode==='rate' ? '百分比 ±' : '金额 ±')"
+                           @keyup.enter="applyPcBatch">
+                    <button class="btn" type="button" :disabled="!pcForm.items.length" @click="applyPcBatch">应用到全部</button>
+                  </div>
+                </div>
+                <div class="pc-table-wrap">
+                  <table class="data-table pc-table pchg-table">
+                    <thead>
+                      <tr>
+                        <th class="pchg-c-name" rowspan="1">商品 / 规格</th>
+                        <th v-for="k in pcCols" :key="k.key" colspan="2" class="pchg-c-group">{{ k.name }}</th>
+                        <th class="pchg-c-diff" v-if="pcCols.length">差额</th>
+                        <th class="pchg-c-note">备注</th>
+                        <th class="pchg-c-op" v-if="pcMode!=='view'">操作</th>
+                      </tr>
+                      <tr>
+                        <th></th>
+                        <template v-for="k in pcCols" :key="'h-' + k.key">
+                          <th class="pchg-c-old">原价</th>
+                          <th class="pchg-c-new">新价</th>
+                        </template>
+                        <th v-if="pcCols.length"></th>
+                        <th></th>
+                        <th v-if="pcMode!=='view'"></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="(it, i) in pcForm.items" :key="it.productId">
+                        <td class="pchg-c-name">
+                          <div class="pc-name">{{ it.productName }}</div>
+                          <div class="pc-sub mono">{{ it.barcode || '-' }} · {{ it.spec || '-' }} · {{ it.unitName || '-' }}</div>
+                        </td>
+                        <template v-for="k in pcCols" :key="'r-' + k.key">
+                          <td class="pchg-c-old mono">
+                            <span :class="pcLineClass(it, k.key)">{{ Number(it.prices[k.key] ? it.prices[k.key].old : 0) ? money(it.prices[k.key].old) : '—' }}</span>
+                          </td>
+                          <td class="pchg-c-new">
+                            <b v-if="pcMode==='view'" class="mono" :class="pcLineClass(it, k.key)">¥{{ money(it.prices[k.key] ? it.prices[k.key].new : 0) }}</b>
+                            <input v-else v-model="it.prices[k.key].new" type="number" step="0.01" min="0" class="pc-price" :class="pcLineClass(it, k.key)" @input="it.diffAmount = pcDiff(it)">
+                          </td>
+                        </template>
+                        <td class="pchg-c-diff mono" v-if="pcCols.length">
+                          <span :class="Number(it.diffAmount) < 0 ? 'pc-down' : (Number(it.diffAmount) > 0 ? 'pc-up' : '')">
+                            {{ Number(it.diffAmount) > 0 ? '+' : '' }}{{ money(it.diffAmount) }}
+                          </span>
+                        </td>
+                        <!-- 查看态不渲染输入框，直接出文字，避免被禁用输入框挤成一条缝 -->
+                        <td class="pchg-c-note">
+                          <span v-if="pcMode==='view'" class="pchg-note-txt">{{ it.remark || '—' }}</span>
+                          <input v-else v-model="it.remark" class="pc-note" maxlength="100" placeholder="选填">
+                        </td>
+                        <td class="pchg-c-op" v-if="pcMode!=='view'"><button class="link-btn danger" @click="removePcItem(i)">移除</button></td>
+                      </tr>
+                      <tr v-if="!pcForm.items.length"><td :colspan="pcSpan" class="empty">还没有添加商品，请点上方「选择商品」</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </template>
+            </div>
+          </div>
+          <!-- 保存与审核同一个页面：保存后留在本单上，直接点「审核生效」，不用回列表再找 -->
+          <div class="modal-foot pchg-foot">
+            <span class="form-hint" v-if="pcForm.items.length">共 {{ pcForm.items.length }} 个商品 · 差额合计 {{ money(pcTotalDiff()) }}</span>
+            <span class="pchg-foot-sp"></span>
+            <button class="btn" @click="closePriceChangeModal">关闭</button>
+            <template v-if="pcMode!=='view'">
+              <button class="btn" @click="submitPriceChange(false)">保存</button>
+              <button class="btn primary" @click="submitPriceChange(true)">{{ pcForm.id ? '保存并审核' : '保存并审核生效' }}</button>
+              <button class="btn primary" v-if="pcForm.id && pcForm.status===0" @click="auditPcInModal">审核生效</button>
+              <button class="btn danger" v-if="pcForm.id && pcForm.status===0" @click="voidPcInModal">作废</button>
+            </template>
+            <template v-else>
+              <button class="btn primary" v-if="pcForm.status===0" @click="auditPcInModal">审核生效</button>
+              <button class="btn danger" v-if="pcForm.status===0" @click="voidPcInModal">作废</button>
+              <button class="btn danger" v-if="pcForm.status!==1" @click="removePriceChange(pcForm)">删除</button>
+            </template>
+          </div>
+        </div>
+      </div>

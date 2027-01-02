@@ -1,0 +1,14 @@
+      <div v-if="priceModal" class="modal-mask ws-page" @click.self="priceModal=false">
+        <div class="modal small">
+          <div class="modal-head"><h3>商品改价</h3><button class="modal-close" @click="priceModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-group"><label>商品</label><div class="bold">{{ priceTarget.name }}</div></div>
+            <div class="two-col">
+              <div class="form-group"><label>原价</label><input :value="money(priceTarget.basePrice)" class="setting-input" disabled></div>
+              <div class="form-group"><label>新单价</label><input v-model="priceInput" type="number" step="0.01" min="0" class="setting-input" @keyup.enter="submitPrice"></div>
+            </div>
+            <div class="form-hint">当前角色限制：{{ limitText }}</div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="priceModal=false">取消</button><button class="btn primary" @click="submitPrice">确认改价</button></div>
+        </div>
+      </div>

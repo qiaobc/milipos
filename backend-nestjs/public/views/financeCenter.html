@@ -1,0 +1,282 @@
+          <!-- 页面：账务中心（page=financeCenter）
+               内容：① 待补记（记账失败/被月结挡住的分录留底，可补记或写原因忽略）
+                     ② 区间汇总卡 + 账户/来源类型汇总
+                     ③ 账务台账明细（按区间、账户、来源类型筛选）
+                     ④ 会计期间月结/反月结
+                     ⑤ 对账结果（源表 vs 台账逐账户比差额）
+               逻辑：public/vendor/app.js —— loadFinanceCenter / loadFinPending / loadFinLedger /
+                     finRetryPending / finDiscardPending / finReconcile / finClose / finReopen / finReverse。
+               口径：金额一律走后端按「分」算好的结果，前端只展示；月结不平默认拒绝，强结必须写原因。 -->
+          <section v-if="pageTabsOn.financeCenter" v-show="page==='financeCenter'" class="page">
+            <div class="stat-grid">
+              <div class="stat-card">
+                <div class="stat-icon green">↓</div>
+                <div class="stat-body">
+                  <span class="stat-label">区间流入</span>
+                  <strong class="stat-value">¥{{ money(finTotals.inflow) }}</strong>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon red">↑</div>
+                <div class="stat-body">
+                  <span class="stat-label">区间流出</span>
+                  <strong class="stat-value">¥{{ money(finTotals.outflow) }}</strong>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon blue">=</div>
+                <div class="stat-body">
+                  <span class="stat-label">净额（流入 − 流出）</span>
+                  <strong class="stat-value">¥{{ money(finTotals.net) }}</strong>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon purple">!</div>
+                <div class="stat-body">
+                  <span class="stat-label">待补记（记账未成功）</span>
+                  <strong class="stat-value">{{ finPendStat.pending }}<em class="cl-of">/ 共 {{ finPendStat.total }}</em></strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- 待补记：这里每多一条，说明有一笔业务没进账，必须处理掉 -->
+            <div class="panel" v-if="finPendStat.total > 0">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">待补记（记账没成功的分录）</div>
+                  <div class="panel-sub">业务提交时如果撞上月结期间、或者写台账失败，这一笔会留在这里。补记＝现在补进账；忽略＝承认这笔不记账，必须写原因，事后仍可查。</div>
+                </div>
+                <div class="head-tools">
+                  <button class="btn primary" :disabled="finPendBusy || !finPendStat.pending" @click="finRetryPending(null)">全部补记</button>
+                  <button class="btn" @click="loadFinPending()">刷新</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="toolbar-line">
+                  <button class="lc-tab" :class="{active: finPendStatus===0}" @click="finPendFilter(0)">待补 {{ finPendStat.pending }}</button>
+                  <button class="lc-tab" :class="{active: finPendStatus===1}" @click="finPendFilter(1)">已补 {{ finPendStat.done }}</button>
+                  <button class="lc-tab" :class="{active: finPendStatus===2}" @click="finPendFilter(2)">已忽略 {{ finPendStat.ignored }}</button>
+                </div>
+                <table class="data-table">
+                  <thead><tr>
+                    <th>业务时间</th><th>来源类型</th><th>业务单号</th><th>账户</th><th>方向</th>
+                    <th class="ta-r">金额</th><th>期间</th><th>原因</th><th>重试</th><th>处理</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="p in finPend" :key="p.id">
+                      <td class="mono">{{ fmtTime(p.occurredAt) }}</td>
+                      <td>{{ p.bizType }}</td>
+                      <td class="mono">{{ p.bizNo }}</td>
+                      <td>{{ p.account }}</td>
+                      <td>{{ p.direction === 1 ? '流入' : '流出' }}</td>
+                      <td class="ta-r mono">¥{{ money(p.amount) }}</td>
+                      <td class="mono">{{ p.period }}</td>
+                      <td class="text-wrap">{{ p.reason }}</td>
+                      <td class="ta-c">{{ p.retryCount }}</td>
+                      <td>
+                        <template v-if="p.status === 0">
+                          <button class="btn xs" :disabled="finPendBusy" @click="finRetryPending(p)">补记</button>
+                          <button class="btn xs" :disabled="finPendBusy" @click="finDiscardPending(p)">忽略</button>
+                        </template>
+                        <span v-else class="muted">{{ p.status === 1 ? '已补记' : '已忽略' }} {{ p.handledBy }}</span>
+                      </td>
+                    </tr>
+                    <tr v-if="!finPend.length"><td colspan="10" class="empty">这一栏是空的</td></tr>
+                  </tbody>
+                  <tfoot v-if="finPend.length">
+                    <tr class="sum-row">
+                      <td colspan="5">本页合计 {{ finPend.length }} 笔待处理</td>
+                      <td class="bold">¥{{ money(finPend.reduce((s,p)=>s+Number(p.amount||0),0)) }}</td>
+                      <td></td><td></td><td></td><td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+
+            <!-- 账户 / 来源类型汇总：看钱在哪个账户、哪类业务上进出的 -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">账户汇总</div>
+                  <div class="panel-sub">区间 {{ finRangeText }} ~ {{ finTo }}，共 {{ finTotals.entryCount }} 条分录</div>
+                </div>
+                <div class="head-tools">
+                  <button class="btn" :disabled="finPostBusy" @click="finReconcile()">对账</button>
+                  <button class="btn" :disabled="finPostBusy" @click="finRebuild()">历史回填</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <table class="data-table">
+                  <thead><tr><th>账户</th><th>方向</th><th class="ta-r">金额</th><th class="ta-r">条数</th></tr></thead>
+                  <tbody>
+                    <tr v-for="a in finAccounts" :key="a.account + a.direction">
+                      <td>{{ a.accountTitle }}</td>
+                      <td>{{ a.directionTitle }}</td>
+                      <td class="ta-r mono">¥{{ money(a.amount) }}</td>
+                      <td class="ta-r">{{ a.count }}</td>
+                    </tr>
+                    <tr v-if="!finAccounts.length"><td colspan="4" class="empty">该区间没有账务流水</td></tr>
+                  </tbody>
+                  <tfoot v-if="finAccounts.length">
+                    <tr class="sum-row">
+                      <td colspan="2">合计 {{ finAccounts.length }} 个账户方向</td>
+                      <td class="bold">¥{{ money(finAccounts.reduce((s,a)=>s+Number(a.amount||0),0)) }}</td>
+                      <td>{{ finAccounts.reduce((s,a)=>s+Number(a.count||0),0) }}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+
+            <!-- 台账明细 -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">账务台账</div>
+                  <div class="panel-sub">一行一笔：来源单号 + 账户 + 方向 + 金额。已冲红的单会补一条反向流水，原流水标「已冲红」。</div>
+                </div>
+                <div class="head-tools">
+                  <button class="btn primary" @click="finSearch()">查询</button>
+                  <button class="btn" @click="finReset()">重置</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="toolbar-line">
+                  <date-pick v-model="finFrom" v-model:range-end="finTo" range class="tool-input"></date-pick>
+                  <select v-model="finAcc" class="tool-select" @change="finFilter()" title="账户">
+                    <option value="">全部账户</option>
+                    <option v-for="o in finAccountOpts" :key="o.value" :value="o.value">{{ o.label }}</option>
+                  </select>
+                  <select v-model="finBiz" class="tool-select" @change="finFilter()" title="来源类型">
+                    <option value="">全部来源</option>
+                    <option v-for="o in finBizOpts" :key="o.value" :value="o.value">{{ o.label }}</option>
+                  </select>
+                </div>
+                <table class="data-table">
+                  <thead><tr>
+                    <th>业务时间</th><th>来源类型</th><th>来源单号</th><th>账户</th><th>方向</th>
+                    <th class="ta-r">金额</th><th>门店</th><th>状态</th><th>备注</th><th>操作</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="r in finRows" :key="r.id">
+                      <td class="mono">{{ fmtTime(r.occurredAt) }}</td>
+                      <td>{{ r.bizTypeTitle }}</td>
+                      <td class="mono">{{ r.bizNo }}</td>
+                      <td>{{ r.accountTitle }}</td>
+                      <td>{{ r.directionTitle }}</td>
+                      <td class="ta-r mono">¥{{ money(r.amount) }}</td>
+                      <td>{{ r.storeName || '' }}</td>
+                      <td>{{ r.statusTitle }}</td>
+                      <td class="text-wrap">{{ r.remark || '' }}</td>
+                      <td>
+                        <button class="btn xs" v-if="r.status === 1 && r.bizType !== 'REVERSAL'"
+                                :disabled="finPostBusy" @click="finReverse(r)">冲红</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!finRows.length"><td colspan="10" class="empty">该区间没有流水</td></tr>
+                  </tbody>
+                  <tfoot v-if="finRows.length">
+                    <tr class="sum-row">
+                      <td colspan="5">本页合计 {{ finRows.length }} 笔</td>
+                      <td class="bold">¥{{ money(finRows.reduce((s,r)=>s+Number(r.amount||0),0)) }}</td>
+                      <td></td><td></td><td></td><td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <Pager :page="finPage" :size="finSize" :total="finTotal"
+                     @update:page="v=>{finPage=v;loadFinLedger(v)}" @update:size="v=>{finPage=1;loadFinLedger(1)}"/>
+            </div>
+
+            <!-- 会计期间 -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">会计期间（月结）</div>
+                  <div class="panel-sub">月结后该期间不能再改账：退款、补传、回填都会被拦下并进「待补记」。反月结只能反最近一个已结期间，必须写原因。</div>
+                </div>
+                <div class="head-tools">
+                  <input v-model="finNote" class="tool-input" placeholder="月结/反月结原因（强结与反结必填）">
+                </div>
+              </div>
+              <div class="panel-body">
+                <table class="data-table">
+                  <thead><tr>
+                    <th>期间</th><th class="ta-r">流入</th><th class="ta-r">流出</th><th class="ta-r">净额</th>
+                    <th class="ta-r">条数</th><th>状态</th><th>结账人</th><th>结账时间</th><th>操作</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="p in finPeriods" :key="p.period">
+                      <td class="mono">{{ p.period }}</td>
+                      <td class="ta-r mono">¥{{ money(p.inflow) }}</td>
+                      <td class="ta-r mono">¥{{ money(p.outflow) }}</td>
+                      <td class="ta-r mono">¥{{ money(p.net) }}</td>
+                      <td class="ta-r">{{ p.entryCount }}</td>
+                      <td>{{ p.statusTitle }}</td>
+                      <td>{{ p.closedBy }}</td>
+                      <td class="mono">{{ p.closedAt ? fmtTime(p.closedAt) : '' }}</td>
+                      <td>
+                        <template v-if="p.status === 2">
+                          <button class="btn xs" :disabled="finPostBusy" @click="finReopen(p.period)">反月结</button>
+                        </template>
+                        <template v-else>
+                          <button class="btn xs" :disabled="finPostBusy" @click="finClose(p.period, false)">月结</button>
+                          <button class="btn xs" :disabled="finPostBusy" @click="finClose(p.period, true)">强结</button>
+                        </template>
+                      </td>
+                    </tr>
+                    <tr v-if="!finPeriods.length"><td colspan="9" class="empty">还没有可月结的期间</td></tr>
+                  </tbody>
+                  <tfoot v-if="finPeriods.length">
+                    <tr class="sum-row">
+                      <td>合计 {{ finPeriods.length }} 期</td>
+                      <td>¥{{ money(finPeriods.reduce((s,p)=>s+Number(p.inflow||0),0)) }}</td>
+                      <td>¥{{ money(finPeriods.reduce((s,p)=>s+Number(p.outflow||0),0)) }}</td>
+                      <td class="bold">¥{{ money(finPeriods.reduce((s,p)=>s+Number(p.net||0),0)) }}</td>
+                      <td>{{ finPeriods.reduce((s,p)=>s+Number(p.entryCount||0),0) }}</td>
+                      <td></td><td></td><td></td><td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+
+            <!-- 对账结果 -->
+            <div class="panel" v-if="finRecon">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">对账结果</div>
+                  <div class="panel-sub">
+                    {{ finRecon.balanced ? '源表与台账一致，可以月结' : `有 ${finRecon.diffCount} 处差额，合计 ¥${money(finRecon.diffTotal)}，先查清再月结` }}
+                  </div>
+                </div>
+                <div class="head-tools"><button class="btn" @click="finRecon=null">收起</button></div>
+              </div>
+              <div class="panel-body">
+                <table class="data-table">
+                  <thead><tr><th>账户</th><th>方向</th><th class="ta-r">源表金额</th><th class="ta-r">台账金额</th><th class="ta-r">差额</th><th>结果</th></tr></thead>
+                  <tbody>
+                    <tr v-for="r in (finRecon.rows || [])" :key="r.account + r.direction">
+                      <td>{{ r.accountTitle }}</td>
+                      <td>{{ r.directionTitle }}</td>
+                      <td class="ta-r mono">¥{{ money(r.sourceAmount) }}</td>
+                      <td class="ta-r mono">¥{{ money(r.ledgerAmount) }}</td>
+                      <td class="ta-r mono" :class="{ 'text-red': !r.ok }">¥{{ money(r.diffAmount) }}</td>
+                      <td>{{ r.ok ? '平' : '不平' }}</td>
+                    </tr>
+                    <tr v-if="!(finRecon.rows || []).length"><td colspan="6" class="empty">该区间没有可对账的数据</td></tr>
+                  </tbody>
+                  <tfoot v-if="(finRecon.rows||[]).length">
+                    <tr class="sum-row">
+                      <td colspan="2">本页合计 {{ (finRecon.rows||[]).length }} 组</td>
+                      <td>¥{{ money((finRecon.rows||[]).reduce((s,r)=>s+Number(r.sourceAmount||0),0)) }}</td>
+                      <td>¥{{ money((finRecon.rows||[]).reduce((s,r)=>s+Number(r.ledgerAmount||0),0)) }}</td>
+                      <td class="bold">¥{{ money((finRecon.rows||[]).reduce((s,r)=>s+Number(r.diffAmount||0),0)) }}</td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          </section>

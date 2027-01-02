@@ -1,0 +1,406 @@
+          <section v-if="pageTabsOn.processOrders" v-show="page==='processOrders'" class="page">
+            <!-- 列表态 -->
+            <div v-if="!processEditing && !processBomEditing" class="panel wl-wide">
+              <div class="panel-head"><h3>生产加工</h3>
+                <div class="head-tools">
+                  <button class="btn" :class="{primary: processTab==='orders'}" @click="switchProcessTab('orders')">加工单</button>
+                  <button class="btn" :class="{primary: processTab==='boms'}" @click="switchProcessTab('boms')">BOM 配方</button>
+                  <button v-if="processTab==='orders'" class="btn primary" @click="newProcessOrder(1)">+ 新建加工单</button>
+                  <button v-else class="btn primary" @click="newBom(1)">+ 新建配方</button>
+                </div>
+              </div>
+              <template v-if="processTab==='orders'">
+                <div class="df-row" style="padding:12px 16px;display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;">
+                  <div class="df-f"><label>类型</label>
+                    <select v-model="processFilter.type" @change="searchProcessOrders">
+                      <option value="">全部</option>
+                      <option v-for="t in PROCESS_TYPES" :key="t.value" :value="t.value">{{ t.label }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>状态</label>
+                    <select v-model="processFilter.status" @change="searchProcessOrders">
+                      <option value="">全部</option><option value="1">待审核</option>
+                      <option value="2">已审核</option><option value="3">已作废</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>日期</label>
+                    <div class="df-range">
+                      <date-pick v-model="processFilter.dateFrom" v-model:range-end="processFilter.dateTo" range style="width:116px;"></date-pick>
+                    </div>
+                  </div>
+                  <div class="df-f" style="flex:1;min-width:140px;"><label>关键字</label>
+                    <input v-model="processFilter.keyword" placeholder="单号 / 商品名称" @keyup.enter="searchProcessOrders">
+                  </div>
+                  <div style="display:flex;gap:8px;flex-shrink:0;">
+                    <button class="btn primary" @click="searchProcessOrders">查询</button>
+                    <button class="btn" @click="resetProcessFilter">重置</button>
+                  </div>
+                </div>
+                <div class="panel-body no-pad">
+                  <table class="data-table">
+                    <thead><tr>
+                      <th>单据号</th><th>类型</th><th>商品</th><th>投入 / 产出</th>
+                      <th>投入成本</th><th>状态</th><th>操作</th>
+                    </tr></thead>
+                    <tbody>
+                      <tr v-for="o in processOrders" :key="o.id">
+                        <td><span class="mono">{{ o.orderNo }}</span><span class="muted" style="display:block;font-size:11px;">{{ o.createdDate }} · {{ o.operatorName || '-' }}</span></td>
+                        <td>{{ o.typeText }}</td>
+                        <td class="ellipsis">{{ o.finishedName || '-' }}<span v-if="o.finishedSpec" class="muted"> / {{ o.finishedSpec }}</span></td>
+                        <td>{{ o.inCount }} 入 · {{ o.outCount }} 出 · 产出 {{ o.actualQty || o.planQty }}</td>
+                        <td>¥{{ money(o.totalCost) }}</td>
+                        <td><span class="badge" :class="'st-'+o.status">{{ o.statusText }}</span></td>
+                        <td class="nowrap">
+                          <button class="link-btn" @click="openProcessOrder(o)">查看</button>
+                          <button v-if="o.status===1" class="link-btn" @click="auditProcessOrder(o)">审核</button>
+                          <button v-if="o.status===2" class="link-btn danger" @click="voidProcessOrder(o)">作废</button>
+                        </td>
+                      </tr>
+                      <tr v-if="!processOrders.length && reqBusy('/process/orders')"><td colspan="7" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                      <tr v-else-if="!processOrders.length"><td colspan="7" class="empty">暂无加工单</td></tr>
+                    </tbody>
+                    <tfoot v-if="processOrders.length">
+                      <tr class="sum-row">
+                        <td colspan="4">本页合计 {{ processOrders.length }} 单</td>
+                        <td class="bold">¥{{ money(processOrders.reduce((s,o)=>s+Number(o.totalCost||0),0)) }}</td>
+                        <td></td><td></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+                <div class="proc-sum">
+                  <span>共 <b>{{ processSummary.orders }}</b> 单</span>
+                  <span>待审 <b>{{ processSummary.pending }}</b></span>
+                  <span>已审投入成本 <b>¥{{ money(processSummary.cost) }}</b></span>
+                  <span>已审产出数量 <b>{{ processSummary.outQty }}</b></span>
+                </div>
+                <Pager :busy="reqBusy('/process/orders')" :page="processPage" :size="processSize" :total="processTotal"
+                       @update:page="v=>{processPage=v;loadProcessOrders()}" @update:size="v=>{processSize=v;loadProcessOrders()}"></Pager>
+              </template>
+              <template v-else>
+                <div class="panel-body no-pad">
+                  <table class="data-table">
+                    <thead><tr>
+                      <th>成品 / 主商品</th><th>类型</th><th>标准产出</th><th>明细</th>
+                      <th>分摊方式</th><th>版本 / 生效</th><th>状态</th><th>操作</th>
+                    </tr></thead>
+                    <tbody>
+                      <tr v-for="b in processBoms" :key="b.id">
+                        <td class="ellipsis">{{ b.finishedName }}<span v-if="b.finishedSpec" class="muted"> / {{ b.finishedSpec }}</span></td>
+                        <td>{{ processTypeText(b.bomType) }}</td>
+                        <td>{{ b.outputQty }} {{ b.outputUnit || '' }}</td>
+                        <td>{{ b.matCount }} 料 · {{ b.outCount }} 出</td>
+                        <td>{{ processCostModeText(b.costMode) }}</td>
+                        <td class="nowrap">V{{ b.versionNo }}<span class="muted" style="display:block;font-size:11px;">{{ b.effectiveFrom || '未设置生效' }}<span v-if="Number(b.lossRate)>0"> · 损耗 {{ b.lossRate }}%</span></span></td>
+                        <td><span class="badge" :class="b.status===1 ? 'st-2' : 'st-4'">{{ b.status===1 ? '启用' : '停用' }}</span></td>
+                        <td class="nowrap">
+                          <button class="link-btn" @click="editBom(b)">编辑</button>
+                          <button v-if="b.status===1" class="link-btn" @click="openBatch(b)">排产</button>
+                          <button class="link-btn danger" @click="deleteBom(b)">停用</button>
+                        </td>
+                      </tr>
+                      <tr v-if="!processBoms.length"><td colspan="8" class="empty">还没有配方，点右上「+ 新建配方」</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </template>
+            </div>
+
+            <!-- 加工单编辑（整页，底部固定操作条） -->
+            <div v-if="processEditing" class="panel">
+              <div class="panel-head"><h3>新建{{ processTypeText(processDraft.type) }}加工单</h3>
+                <div class="head-tools">
+                  <span class="muted" v-if="processDraft.id">单号内修改，保存后仍为待审核</span>
+                </div>
+              </div>
+              <div style="padding:14px 16px;display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;border-bottom:1px solid var(--line);">
+                <div class="df-f"><label>加工类型</label>
+                  <select v-model.number="processDraft.type" :disabled="!!processDraft.id">
+                    <option v-for="t in PROCESS_TYPES" :key="t.value" :value="t.value">{{ t.label }}</option>
+                  </select>
+                </div>
+                <div class="df-f"><label>作业仓</label>
+                  <select v-model.number="processDraft.warehouseId">
+                    <option v-for="w in processWarehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
+                  </select>
+                </div>
+                <div class="df-f"><label>{{ processDraft.type===2 ? '原料（被拆分）' : '成品' }}</label>
+                  <div style="display:flex;gap:6px;align-items:center;">
+                    <input :value="processDraft.finishedProductName" readonly placeholder="点右侧选择商品" style="width:200px;">
+                    <button class="btn" @click="pickProcessFinished">选择</button>
+                  </div>
+                </div>
+                <div class="df-f"><label>计划数量</label>
+                  <input v-model.number="processDraft.planQty" type="number" min="0.001" step="0.001" style="width:110px;">
+                </div>
+                <div class="df-f"><label>成本分摊</label>
+                  <select v-model.number="processDraft.costMode">
+                    <option v-for="m in PROCESS_COST_MODES" :key="m.value" :value="m.value">{{ m.label }}</option>
+                  </select>
+                </div>
+                <div class="df-f" style="flex:1;min-width:180px;"><label>备注</label>
+                  <input v-model="processDraft.remark" placeholder="选填">
+                </div>
+              </div>
+
+              <div class="panel-body no-pad" style="padding:0 16px 12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px;">
+                  <strong>投入（领料出库）</strong>
+                  <button class="link-btn" @click="addProcessItem(1)">＋ 添加投入行</button>
+                </div>
+                <table class="data-table">
+                  <thead><tr><th>商品</th><th>标准用量</th><th>实际用量</th><th>单位</th><th>可用库存</th><th>成本价</th><th>金额</th><th></th></tr></thead>
+                  <tbody>
+                    <template v-for="(it,idx) in processDraft.items" :key="'in'+idx">
+                    <tr v-if="it.direction===1">
+                      <td style="min-width:220px;">
+                        <button v-if="!it.productId" class="link-btn" @click="pickProcessItem(it)">＋ 选择商品</button>
+                        <span v-else>{{ it.productName }}<span v-if="it.spec" class="muted"> / {{ it.spec }}</span></span>
+                      </td>
+                      <td><input v-model.number="it.qty" type="number" step="0.001" style="width:90px;"></td>
+                      <td><input v-model.number="it.actualQty" type="number" step="0.001" style="width:90px;"></td>
+                      <td style="white-space:nowrap;">{{ it.unitName || '-' }}</td>
+                      <td>{{ it.stock }}</td>
+                      <td>{{ it.costPrice }}</td>
+                      <td>¥{{ money((it.actualQty||0)*(it.costPrice||0)) }}</td>
+                      <td><button class="ci-del" @click="removeProcessItem(idx)">×</button></td>
+                    </tr>
+                    </template>
+                    <tr v-if="!processDraft.items.some(i=>i.direction===1)"><td colspan="8" class="empty">还没有投入行</td></tr>
+                  </tbody>
+                </table>
+
+                <div style="display:flex;align-items:center;justify-content:space-between;margin:18px 0 8px;">
+                  <strong>产出（成品入库）</strong>
+                  <button class="link-btn" @click="addProcessItem(2)">＋ 添加产出行</button>
+                </div>
+                <table class="data-table">
+                  <thead><tr><th>商品</th><th>标准数量</th><th>实际数量</th><th>售价</th><th>分摊比例%</th><th>分摊金额</th><th></th></tr></thead>
+                  <tbody>
+                    <template v-for="(it,idx) in processDraft.items" :key="'out'+idx">
+                    <tr v-if="it.direction===2">
+                      <td style="min-width:220px;">
+                        <button v-if="!it.productId" class="link-btn" @click="pickProcessItem(it)">＋ 选择商品</button>
+                        <span v-else>{{ it.productName }}<span v-if="it.spec" class="muted"> / {{ it.spec }}</span></span>
+                      </td>
+                      <td><input v-model.number="it.qty" type="number" step="0.001" style="width:90px;"></td>
+                      <td><input v-model.number="it.actualQty" type="number" step="0.001" style="width:90px;"></td>
+                      <td>{{ it.salePrice }}</td>
+                      <td><input v-model.number="it.shareRatio" type="number" step="0.01" style="width:80px;"></td>
+                      <td>¥{{ money((it.actualQty||0)*(it.shareRatio||0)/100*processInTotal/100) }}</td>
+                      <td><button class="ci-del" @click="removeProcessItem(idx)">×</button></td>
+                    </tr>
+                    </template>
+                    <tr v-if="!processDraft.items.some(i=>i.direction===2)"><td colspan="7" class="empty">还没有产出行</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div style="position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;">
+                <div style="display:flex;gap:22px;font-size:13px;color:var(--text-2);">
+                  <span>投入成本合计 <strong style="color:var(--text);">¥{{ money(processInTotal) }}</strong></span>
+                  <span>产出数量合计 <strong style="color:var(--text);">{{ processOutQty }}</strong></span>
+                  <span>产出零售额 <strong style="color:var(--text);">¥{{ money(processOutSale) }}</strong></span>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn" @click="cancelProcessEdit">取消</button>
+                  <button class="btn primary" @click="saveProcessOrder">保存草稿</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- BOM 配方编辑 -->
+            <div v-if="processBomEditing" class="panel">
+              <div class="panel-head"><h3>{{ processBomDraft.id ? '编辑配方' : '新建配方' }}</h3>
+                <div class="head-tools"><span class="muted">一个成品同一类型只允许一条启用配方；保存修改会自动升版本</span></div>
+              </div>
+              <div style="padding:14px 16px;display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;border-bottom:1px solid var(--line);">
+                <div class="df-f"><label>配方类型</label>
+                  <select v-model.number="processBomDraft.bomType">
+                    <option v-for="t in PROCESS_TYPES" :key="t.value" :value="t.value">{{ t.label }}</option>
+                  </select>
+                </div>
+                <div class="df-f"><label>成品 / 主商品</label>
+                  <div style="display:flex;gap:6px;align-items:center;">
+                    <input :value="processBomDraft.finishedProductName" readonly placeholder="点右侧选择商品" style="width:200px;">
+                    <button class="btn" @click="pickBomFinished">选择</button>
+                  </div>
+                </div>
+                <div class="df-f"><label>标准产出/基准数量</label>
+                  <input v-model.number="processBomDraft.outputQty" type="number" min="0.001" step="0.001" style="width:120px;">
+                </div>
+                <div class="df-f"><label>分摊方式</label>
+                  <select v-model.number="processBomDraft.costMode">
+                    <option v-for="m in PROCESS_COST_MODES" :key="m.value" :value="m.value">{{ m.label }}</option>
+                  </select>
+                </div>
+                <div class="df-f"><label>标准损耗%</label>
+                  <input v-model.number="processBomDraft.lossRate" type="number" step="0.01" style="width:90px;">
+                </div>
+                <div class="df-f"><label>生效日期</label>
+                  <date-pick v-model="processBomDraft.effectiveFrom" default-today  style="width:150px;"></date-pick>
+                </div>
+                <div class="df-f"><label>版本</label>
+                  <input :value="processBomDraft.id ? 'V' + processBomDraft.versionNo : '新建 V1'" readonly style="width:90px;">
+                </div>
+              </div>
+              <div class="panel-body no-pad" style="padding:0 16px 12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px;">
+                  <strong>投入原料</strong>
+                  <button class="link-btn" @click="addBomItem(1)">＋ 添加原料</button>
+                </div>
+                <table class="data-table">
+                  <thead><tr><th>商品</th><th>用量</th><th>单位</th><th>损耗%</th><th>单价</th><th>金额</th><th></th></tr></thead>
+                  <tbody>
+                    <template v-for="(it,idx) in processBomDraft.items" :key="'bi'+idx">
+                    <tr v-if="it.direction===1">
+                      <td style="min-width:220px;">
+                        <button v-if="!it.productId" class="link-btn" @click="pickBomItem(it)">＋ 选择商品</button>
+                        <span v-else>{{ it.productName }}<span v-if="it.spec" class="muted"> / {{ it.spec }}</span></span>
+                      </td>
+                      <td><input v-model.number="it.qty" type="number" step="0.001" style="width:90px;"></td>
+                      <td style="white-space:nowrap;">{{ it.unitName || '-' }}</td>
+                      <td><input v-model.number="it.lossRate" type="number" step="0.01" style="width:80px;"></td>
+                      <td>{{ it.costPrice }}</td>
+                      <td>¥{{ money((it.qty||0)*(it.costPrice||0)) }}</td>
+                      <td><button class="ci-del" @click="removeBomItem(idx)">×</button></td>
+                    </tr>
+                    </template>
+                    <tr v-if="!processBomDraft.items.some(i=>i.direction===1)"><td colspan="7" class="empty">还没有原料行</td></tr>
+                  </tbody>
+                </table>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin:18px 0 8px;">
+                  <strong>产出商品</strong>
+                  <button class="link-btn" @click="addBomItem(2)">＋ 添加产出</button>
+                </div>
+                <table class="data-table">
+                  <thead><tr><th>商品</th><th>产出数量</th><th>单位</th><th>售价</th><th>手工比例%</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <template v-for="(it,idx) in processBomDraft.items" :key="'bo'+idx">
+                    <tr v-if="it.direction===2">
+                      <td style="min-width:220px;">
+                        <button v-if="!it.productId" class="link-btn" @click="pickBomItem(it)">＋ 选择商品</button>
+                        <span v-else>{{ it.productName }}<span v-if="it.spec" class="muted"> / {{ it.spec }}</span></span>
+                      </td>
+                      <td><input v-model.number="it.qty" type="number" step="0.001" style="width:90px;"></td>
+                      <td style="white-space:nowrap;">{{ it.unitName || '-' }}</td>
+                      <td>{{ it.salePrice }}</td>
+                      <td><input v-model.number="it.ratio" type="number" step="0.01" style="width:80px;"></td>
+                      <td><button class="ci-del" @click="removeBomItem(idx)">×</button></td>
+                    </tr>
+                    </template>
+                    <tr v-if="!processBomDraft.items.some(i=>i.direction===2)"><td colspan="6" class="empty">还没有产出行</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div style="position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--border);padding:12px 16px;display:flex;justify-content:flex-end;gap:8px;">
+                <button class="btn" @click="processBomEditing=false">取消</button>
+                <button class="btn primary" @click="saveBom">保存配方</button>
+              </div>
+            </div>
+
+            <!-- 加工单详情 -->
+            <div v-if="processDetail" class="modal-mask" @click.self="closeProcessDetail">
+              <div class="modal wide" style="width:860px;">
+                <div class="modal-head"><h3>加工单 {{ processDetail.orderNo }}</h3>
+                  <button class="modal-x" @click="closeProcessDetail">×</button>
+                </div>
+                <div class="modal-body">
+                  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px 18px;margin-bottom:14px;font-size:13px;">
+                    <div><span class="muted">类型：</span>{{ processTypeText(processDetail.type) }}</div>
+                    <div><span class="muted">作业仓：</span>{{ processDetail.warehouseName || '-' }}</div>
+                    <div><span class="muted">状态：</span>{{ processDetail.statusText }}</div>
+                    <div><span class="muted">主商品：</span>{{ processDetail.finishedName || '-' }}</div>
+                    <div><span class="muted">计划数量：</span>{{ processDetail.planQty }}</div>
+                    <div><span class="muted">分摊方式：</span>{{ processCostModeText(processDetail.costMode) }}</div>
+                    <div><span class="muted">制单人：</span>{{ processDetail.operatorName || '-' }}</div>
+                    <div><span class="muted">制单时间：</span>{{ processDetail.createdDate }}</div>
+                    <div><span class="muted">审核人：</span>{{ processDetail.auditName || '-' }}</div>
+                  </div>
+                  <div style="font-weight:600;margin:0 0 6px;">投入（领料）</div>
+                  <table class="data-table">
+                    <thead><tr><th>商品</th><th>标准</th><th>实际</th><th>差异</th><th>成本价</th><th>金额</th></tr></thead>
+                    <tbody>
+                      <template v-for="(it,idx) in processDetail.items" :key="'di'+idx">
+                        <tr v-if="it.direction===1">
+                          <td>{{ it.productName }}<span v-if="it.spec" class="muted"> / {{ it.spec }}</span></td>
+                          <td>{{ it.qty }} {{ it.unitName || '' }}</td>
+                          <td>{{ it.actualQty }}</td>
+                          <td>{{ it.diffQty }}</td>
+                          <td>{{ it.costPrice }}</td>
+                          <td>¥{{ money(it.amount) }}</td>
+                        </tr>
+                      </template>
+                    </tbody>
+                  </table>
+                  <div style="font-weight:600;margin:16px 0 6px;">产出（入库）</div>
+                  <table class="data-table">
+                    <thead><tr><th>商品</th><th>标准</th><th>实际</th><th>差异</th><th>售价</th><th>分摊成本</th><th>单位成本</th></tr></thead>
+                    <tbody>
+                      <template v-for="(it,idx) in processDetail.items" :key="'do'+idx">
+                        <tr v-if="it.direction===2">
+                          <td>{{ it.productName }}<span v-if="it.spec" class="muted"> / {{ it.spec }}</span></td>
+                          <td>{{ it.qty }}</td>
+                          <td>{{ it.actualQty }}</td>
+                          <td>{{ it.diffQty }}</td>
+                          <td>{{ it.salePrice }}</td>
+                          <td><span v-if="processDetail.status===1" class="muted">审核后分摊</span><span v-else>¥{{ money(it.amount) }}</span></td>
+                          <td>{{ processDetail.status===1 ? '—' : (it.actualQty ? money(it.amount / it.actualQty) : '-') }}</td>
+                        </tr>
+                      </template>
+                    </tbody>
+                  </table>
+                  <div style="margin-top:12px;font-size:13px;color:var(--text-2);">
+                    投入成本合计 <strong style="color:var(--text);">¥{{ money(processDetail.totalCost) }}</strong>
+                    <span v-if="processDetail.remark">　备注：{{ processDetail.remark }}</span>
+                  </div>
+                </div>
+                <div class="modal-foot">
+                  <button class="btn" @click="closeProcessDetail">关闭</button>
+                  <button v-if="processDetail.status===1" class="btn" @click="editProcessOrder">修改</button>
+                  <button v-if="processDetail.status===1" class="btn primary" @click="auditProcessOrder(processDetail)">审核并出入库</button>
+                  <button v-if="processDetail.status===2" class="btn danger" @click="voidProcessOrder(processDetail)">作废并回滚</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 按配方批量排产 -->
+            <div v-if="processBatch.open" class="modal-mask" @click.self="closeProcessBatch">
+              <div class="modal" style="width:540px;">
+                <div class="modal-head"><h3>按配方排产</h3>
+                  <button class="modal-x" @click="closeProcessBatch">×</button>
+                </div>
+                <div class="modal-body">
+                  <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:13px;">
+                    <div><span class="muted">成品：</span><strong>{{ processBatch.finishedName }}</strong>
+                      <span class="muted">　{{ processTypeText(processBatch.bomType) }} · V{{ processBatch.versionNo }}</span></div>
+                    <div style="margin-top:4px;"><span class="muted">配方标准产出：</span>{{ processBatch.baseQty }} {{ processBatch.outputUnit || '' }}
+                      <span class="muted">· 标准损耗 {{ processBatch.lossRate }}%</span></div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                    <div class="df-f"><label>作业仓</label>
+                      <select v-model.number="processBatch.warehouseId">
+                        <option v-for="w in processWarehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
+                      </select>
+                    </div>
+                    <div class="df-f"><label>排产总量</label>
+                      <input v-model.number="processBatch.totalQty" type="number" min="0.001" step="0.001">
+                    </div>
+                    <div class="df-f"><label>每批数量</label>
+                      <input v-model.number="processBatch.perBatch" type="number" min="0" step="0.001" placeholder="留空=单张不分批">
+                    </div>
+                    <div class="df-f"><label>备注</label>
+                      <input v-model="processBatch.remark" placeholder="按配方批量排产">
+                    </div>
+                  </div>
+                  <div style="margin-top:12px;font-size:13px;color:var(--text-2);">
+                    预计生成 <strong style="color:var(--text);">{{ processBatchCount }}</strong> 张待审核加工单，明细按配方比例自动带出，审核时才扣减库存。
+                  </div>
+                </div>
+                <div class="modal-foot">
+                  <button class="btn" @click="closeProcessBatch">取消</button>
+                  <button class="btn primary" :disabled="processBatch.saving" @click="submitBatch">{{ processBatch.saving ? '生成中…' : '生成加工单' }}</button>
+                </div>
+              </div>
+            </div>
+          </section>

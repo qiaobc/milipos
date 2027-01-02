@@ -1,0 +1,27 @@
+      <div v-if="otherModal" class="modal-mask ws-page" @click.self="otherModal=false">
+        <div class="modal wide">
+          <div class="modal-head"><h3>{{ otherDraft.type===5?'其他入库单':(otherDraft.type===6?'其他出库单':'报损单') }}</h3><button class="modal-close" @click="otherModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-hint">{{ otherDraft.type===5?'入库将增加库存（如赠品入库、盘盈）':'出库将减少库存（如领用、报损）' }}。</div>
+            <div class="draft-head"><strong>商品明细</strong>
+              <span class="draft-tip">点行内「＋ 选择商品」填本行，或点右上「批量选择商品」一次选多个；保存时空行自动清理</span>
+              <button class="link-btn" @click="addBlankRow('other')">＋ 添加空行</button>
+              <button class="link-btn" @click="openProdPicker('other', '')">批量选择商品</button>
+            </div>
+            <div v-for="(item,idx) in otherDraft.items" :key="item._rowKey || idx" class="draft-row" :class="{ 'rc-blank-row': !item.productId }">
+              <button v-if="!item.productId" class="pp-row-btn" type="button" @click="openProdPickForRow('other', item)">＋ 选择商品</button>
+              <span v-else class="draft-prod-name" :title="otherDraftProductName(item)">{{ otherDraftProductName(item) }}</span>
+              <input v-if="item.productId" v-model.number="item.qty" type="number" min="1" step="1" class="draft-qty" placeholder="数量">
+              <span v-else class="draft-dash">-</span>
+              <input v-if="item.productId" v-model.number="item.price" type="number" min="0" step="0.01" class="draft-price" placeholder="成本价">
+              <span v-else class="draft-dash">-</span>
+              <span class="draft-amount">{{ item.productId ? '¥' + money(item.qty*item.price) : '-' }}</span>
+              <button class="ci-del" @click="removeOtherItem(idx)">×</button>
+            </div>
+            <div v-if="!otherDraft.items.length" class="draft-empty">还没有商品明细，点右上「＋ 添加空行」后用行内「＋ 选择商品」逐行录入，或点「批量选择商品」一次选多个</div>
+            <div class="draft-total"><span>金额合计</span><strong>¥{{ money(otherDraft.items.reduce((s,i)=>s+Number(i.qty||0)*Number(i.price||0),0)) }}</strong></div>
+            <div class="form-group"><label>备注</label><input v-model="otherDraft.remark" class="full"></div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="otherModal=false">取消</button><button class="btn primary" @click="submitOtherStock">保存单据</button></div>
+        </div>
+      </div>

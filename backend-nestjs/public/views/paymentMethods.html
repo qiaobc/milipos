@@ -1,0 +1,59 @@
+          <section v-if="pageTabsOn.paymentMethods" v-show="page==='paymentMethods'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>收付款方式</h3>
+                <div class="head-tools">
+                  <input v-model="paymentKeyword" placeholder="名称/编码" class="tool-input" @keyup.enter="loadPaymentMethods(1)">
+                  <select v-model="paymentStatusFilter" class="tool-select">
+                    <option value="">全部状态</option><option value="1">启用</option><option value="0">停用</option>
+                  </select>
+                  <button class="btn" @click="loadPaymentMethods(1)">查询</button>
+                  <button class="btn primary" @click="showPaymentModal()">+ 新增收付款方式</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table pm-table">
+                  <thead><tr><th>编码</th><th>名称</th><th>通道类型</th><th>折算汇率</th><th>可用门店</th><th>充值 / 收银台显示</th><th>状态</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="p in paymentRows" :key="p.id">
+                      <td class="mono">{{ p.code }}</td>
+                      <td>
+                        <div class="bold pm-name">
+                          <img v-if="p.code==='JINGYOUMI'" class="pm-logo" src="img/jingyoumi-logo.png?v=1.40.0.20261228.12" alt="鲸有米">
+                          <img v-else-if="p.code==='TAIMI'" class="pm-logo" src="img/taimi-logo.png?v=1.40.0.20261228.12" alt="太米">
+                          <span v-if="p.code!=='TAIMI'">{{ p.name }}</span>
+                        </div>
+                        <span class="badge" :class="p.systemDefault?'st-3':'st-1'">{{ p.systemDefault?'系统默认':'自定义' }}</span>
+                      </td>
+                      <td class="nowrap">
+                        <span :class="p.channelType?'':'muted'">{{ p.channelType ? channelTypeName(p.channelType) : '未设置' }}</span>
+                      </td>
+                      <td class="nowrap">
+                        <template v-if="p.fxEnabled">
+                          <span class="pm-fx">1 {{ p.fxCurrency }} = ¥{{ Number(p.fxRate || 0).toFixed(4) }}</span>
+                        </template>
+                        <span v-else class="muted">—</span>
+                      </td>
+                      <td class="nowrap">
+                        <span v-if="p.storeTotal">{{ p.storeEnabled }}/{{ p.storeTotal }} 家</span>
+                        <span v-else class="muted">—</span>
+                        <button class="link-btn" @click="showPaymentStores(p)">门店设置</button>
+                      </td>
+                      <td class="nowrap">
+                        <label class="switch-cell"><input type="checkbox" :checked="p.allowRecharge" @change="togglePaymentMethod(p,'allowRecharge')"> 充值</label>
+                        <label class="switch-cell pm-switch-gap"><input type="checkbox" :checked="p.showPos" @change="togglePaymentMethod(p,'showPos')"> 显示</label>
+                      </td>
+                      <td><label class="switch-cell"><input type="checkbox" :checked="p.status===1" @change="togglePaymentMethod(p,'status')"> {{ p.status===1?'启用':'停用' }}</label></td>
+                      <td class="nowrap">
+                        <button v-if="p.hasConfig" class="link-btn" @click="showChannelConfig(p)">通道</button>
+                        <button class="link-btn" @click="showPaymentModal(p)">设置</button>
+                        <button class="link-btn danger" :disabled="p.systemDefault" :title="p.systemDefault?'系统默认不允许删除':''" @click="removePaymentMethod(p)">删除</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!paymentRows.length && reqBusy('/payment-methods')"><td colspan="8" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!paymentRows.length"><td colspan="8" class="empty">暂无收付款方式</td></tr>
+                  </tbody>
+                </table>
+                <Pager :busy="reqBusy('/payment-methods')" :page="paymentPage" :size="paymentSize" :total="paymentTotal" @update:page="loadPaymentMethods($event)" @update:size="paymentSize=$event;loadPaymentMethods(1)"></Pager>
+              </div>
+            </div>
+          </section>

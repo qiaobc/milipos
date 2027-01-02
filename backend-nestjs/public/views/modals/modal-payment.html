@@ -1,0 +1,58 @@
+      <div v-if="paymentModal" class="modal-mask ws-page" @click.self="paymentModal=false">
+        <div class="modal pm-form-modal">
+          <div class="modal-head"><h3>{{ paymentEditing ? (paymentForm.systemDefault?'收付款方式配置':'修改收付款方式') : '新增收付款方式' }}</h3><button class="modal-close" @click="paymentModal=false">×</button></div>
+          <div class="modal-body pm-form-body">
+            <div class="pm-grid">
+              <div class="form-group"><label>编码</label><input v-model="paymentForm.code" :disabled="paymentForm.systemDefault" placeholder="如 USD"></div>
+              <div class="form-group"><label>名称</label><input v-model="paymentForm.name" :disabled="paymentForm.systemDefault" placeholder="给顾客看的叫法，如 美元"></div>
+              <div class="form-group"><label>通道类型</label>
+                <select v-model="paymentForm.channelType" class="full" :disabled="paymentForm.systemDefault">
+                  <optgroup v-for="g in channelTypeGroups" :key="g.group" :label="g.group">
+                    <option v-for="o in g.items" :key="o.value" :value="o.value">{{ o.name }}（{{ o.hint }}）</option>
+                  </optgroup>
+                </select>
+                <div class="form-hint">收款逻辑按通道类型走：选「现金」就是按现金收钱（可加汇率折外币），选「巨彩付」就走巨彩付网关。</div>
+              </div>
+              <div class="form-group"><label>排序</label><input v-model.number="paymentForm.sort" type="number"></div>
+              <div class="form-group"><label>允许充值使用</label><label class="switch-cell"><input type="checkbox" v-model="paymentForm.allowRecharge"> 允许</label></div>
+              <div class="form-group"><label>收银台显示</label><label class="switch-cell"><input type="checkbox" v-model="paymentForm.showPos"> 显示</label></div>
+              <div class="form-group"><label>状态</label><label class="switch-cell"><input type="checkbox" :checked="paymentForm.status===1" @change="paymentForm.status=paymentForm.status===1?0:1"> 启用</label></div>
+              <div class="form-group"><label>备注</label><input v-model="paymentForm.remark" class="full"></div>
+            </div>
+
+            <!-- 外币折算：只有店内收付（现金/银行卡/其他）能用，在线通道按通道金额收，不挂汇率 -->
+            <div class="pm-fx-block" :class="{ off: !paymentForm.fxEnabled }">
+              <div class="pm-fx-head">
+                <label class="switch-cell"><input type="checkbox" v-model="paymentForm.fxEnabled" :disabled="!fxAllowedForType"> 外币折算</label>
+                <span class="form-hint" v-if="!fxAllowedForType">当前通道类型是在线通道，按通道回传金额收款，不能设汇率。</span>
+                <span class="form-hint" v-else>美元、港币这类外币当现金收：按汇率折成人民币记账，账上仍是人民币。</span>
+              </div>
+              <div class="pm-grid" v-if="paymentForm.fxEnabled && fxAllowedForType">
+                <div class="form-group"><label>货币单位</label><input v-model="paymentForm.fxCurrency" placeholder="如 美元 / 港币 / USD"></div>
+                <div class="form-group"><label>折算汇率（1 外币 = ? 人民币）</label><input v-model.number="paymentForm.fxRate" type="number" min="0" step="0.0001" placeholder="如 7.0000"></div>
+                <div class="form-group"><label>外币录入小数位</label>
+                  <select v-model.number="paymentForm.fxDecimals">
+                    <option :value="0">0 位（整数）</option><option :value="1">1 位</option>
+                    <option :value="2">2 位（常用）</option><option :value="3">3 位</option>
+                  </select>
+                </div>
+                <div class="form-group"><label>找零方式</label>
+                  <select v-model.number="paymentForm.fxChangeMode">
+                    <option :value="1">人民币找零（推荐）</option>
+                    <option :value="2">外币找零</option>
+                  </select>
+                </div>
+                <div class="form-group pm-fx-preview"><label>试算</label>
+                  <div class="pm-fx-calc">
+                    10 {{ paymentForm.fxCurrency || '外币' }} = <b>¥{{ fxPreview(10) }}</b>
+                    <span class="muted">（应收 ¥100 需收 {{ fxReverse(100) }} {{ paymentForm.fxCurrency || '外币' }}）</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div v-if="paymentForm.systemDefault" class="form-hint">系统默认收付款方式的编码和名称不允许修改，也不允许删除；通道类型随编码固定，可调整开关和外币折算。</div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="paymentModal=false">取消</button><button class="btn primary" @click="submitPaymentMethod">保存</button></div>
+        </div>
+      </div>

@@ -1,0 +1,98 @@
+          <!-- 页面：单据流转（page=docFlow）
+               内容：左边按「单据类型 + 单号」查当前状态与轨迹，右边是最近流转动态；
+                     能推进的动作按钮由后端字典给出（actions 里的 allowed/hasPerm 决定显示与可用）。
+               逻辑：public/vendor/app.js —— initDocFlow / dfQuery / dfApply / dfBackfill / loadDfRecent。
+               口径：状态与按钮顺序一律读后端 doc-flow/meta，前端不再自己写「状态===1 才能审核」这种判断；
+                     历史老单没有轨迹的，用「补录历史轨迹」按当前状态补一条最短路径（幂等，不动业务数据）。 -->
+          <section v-if="pageTabsOn.docFlow" v-show="page==='docFlow'" class="page">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">单据流转</div>
+                  <div class="panel-sub">统一状态机：草稿 → 已提交 → 已审核 → 已完成 / 已作废。每张单的每一次状态变化都留一条轨迹（谁、什么时候、因为什么）。</div>
+                </div>
+                <div class="head-tools">
+                  <button class="btn" :disabled="dfBackfillBusy" @click="dfBackfill()">补录历史轨迹</button>
+                  <button class="btn" :disabled="dfBusy" @click="initDocFlow()">刷新</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="toolbar-line">
+                  <select v-model="dfKind" class="tool-select" @change="dfQuery(false)" title="单据类型">
+                    <option v-for="o in dfKindOpts" :key="o.value" :value="o.value">{{ o.label }}</option>
+                  </select>
+                  <input v-model="dfNo" class="tool-input" placeholder="单号（回车查询）" @keyup.enter="dfQuery(false)">
+                  <button class="btn primary" :disabled="dfBusy" @click="dfQuery(false)">查询</button>
+                </div>
+
+                <!-- 当前单据 -->
+                <div class="df-current" v-if="dfCur">
+                  <div class="df-cur-head">
+                    <div>
+                      <span class="df-cur-kind">{{ dfCur.label }}</span>
+                      <span class="mono df-cur-no">{{ dfCur.docNo }}</span>
+                      <span class="df-cur-status">{{ dfCur.statusTitle }}</span>
+                      <span class="muted">原状态：{{ dfCur.legacyTitle }}</span>
+                    </div>
+                    <div class="head-tools">
+                      <template v-if="dfCur.canOperate">
+                        <button v-for="a in dfCur.actions" :key="a.action" class="btn"
+                                :class="{ primary: a.allowed && !a.danger, danger: a.danger }"
+                                :disabled="!a.allowed || !a.hasPerm"
+                                @click="dfApply(a.action)">
+                          {{ a.label }}<template v-if="!a.hasPerm">（无权限）</template>
+                        </button>
+                      </template>
+                      <span v-else class="muted">这张单不纳入统一流转（只读）</span>
+                    </div>
+                  </div>
+
+                  <table class="data-table">
+                    <thead><tr><th>时间</th><th>动作</th><th>从</th><th>到</th><th>原因</th><th>操作人</th><th>来源</th></tr></thead>
+                    <tbody>
+                      <tr v-for="t in dfTime" :key="t.id">
+                        <td class="mono">{{ fmtTime(t.createdAt) }}</td>
+                        <td>{{ t.actionTitle }}</td>
+                        <td>{{ t.fromTitle || '-' }}</td>
+                        <td>{{ t.toTitle || '-' }}</td>
+                        <td class="text-wrap">{{ t.reason || '' }}</td>
+                        <td>{{ t.operatorName }}</td>
+                        <td>{{ t.source }}</td>
+                      </tr>
+                      <tr v-if="!dfTime.length"><td colspan="7" class="empty">这张单还没有流转轨迹（可用「补录历史轨迹」补一条）</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div v-else class="df-empty muted">输入单号查询状态与轨迹；右侧是最近流转动态。</div>
+              </div>
+            </div>
+
+            <!-- 最近动态 -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">最近流转动态</div>
+                  <div class="panel-sub">最新 30 条，用来确认轨迹有没有在长</div>
+                </div>
+                <div class="head-tools"><button class="btn" @click="loadDfRecent()">刷新</button></div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>时间</th><th>单据类型</th><th>单号</th><th>动作</th><th>从</th><th>到</th><th>操作人</th><th>来源</th></tr></thead>
+                  <tbody>
+                    <tr v-for="r in dfRecent" :key="r.id">
+                      <td class="mono">{{ fmtTime(r.createdAt) }}</td>
+                      <td>{{ r.kindLabel }}</td>
+                      <td class="mono">{{ r.docNo }}</td>
+                      <td>{{ r.actionTitle }}</td>
+                      <td>{{ r.fromTitle || '-' }}</td>
+                      <td>{{ r.toTitle || '-' }}</td>
+                      <td>{{ r.operatorName }}</td>
+                      <td>{{ r.source }}</td>
+                    </tr>
+                    <tr v-if="!dfRecent.length"><td colspan="8" class="empty">还没有流转记录</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>

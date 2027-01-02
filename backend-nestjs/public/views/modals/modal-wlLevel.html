@@ -1,0 +1,21 @@
+      <div v-if="wlLevelModal" class="modal-mask ws-page" @click.self="wlLevelModal=false">
+        <div class="modal">
+          <div class="modal-head"><h3>{{ wlLevelEditing ? '修改客户等级' : '新增客户等级' }}</h3><button class="modal-close" @click="wlLevelModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-group"><label>等级名称</label><input v-model="wlLevelForm.name" class="full" placeholder="如：一级批发商"></div>
+            <div class="form-group"><label>折扣率（%）</label>
+              <input v-model.number="wlLevelForm.rate" type="number" min="1" max="100" step="0.5" class="full" placeholder="75 表示按零售价 75% 供货">
+            </div>
+            <div class="form-group"><label>新客户默认等级</label>
+              <select v-model="wlLevelForm.isDefault" class="tool-select full">
+                <option :value="false">否</option><option :value="true">是</option>
+              </select>
+            </div>
+            <div class="form-group"><label>说明</label><input v-model="wlLevelForm.remark" class="full" placeholder="如：走量大客户"></div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="wlLevelModal=false">取消</button>
+            <button class="btn primary" @click="submitWlLevel">保存</button>
+          </div>
+        </div>
+      </div>

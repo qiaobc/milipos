@@ -1,0 +1,29 @@
+      <div v-if="cpPickerModal" class="modal-mask ws-page cp-picker-mask" @click.self="cpPickerModal=false">
+        <div class="modal cp-picker-modal">
+          <div class="modal-head"><h3>选择{{ cpPickerTitle }}</h3><button class="modal-close" @click="cpPickerModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="cp-picker-bar">
+              <input v-model="cpPickerKeyword" class="cp-pick-search" :placeholder="cpPickerPlaceholder" @input="searchCpPicker" @keyup.enter="searchCpPicker">
+              <button class="btn" @click="searchCpPicker">检索</button>
+              <span class="cp-picker-count">已选 {{ cpPickerChecked.length }} 项</span>
+            </div>
+            <div class="cp-picker-list">
+              <label v-for="o in cpPickerOptions" :key="o.id" class="cp-picker-item" :class="{ on: cpPickerIds.includes(Number(o.id)) }">
+                <input type="checkbox" :value="Number(o.id)" v-model="cpPickerIds">
+                <span class="cp-picker-name">{{ o.name }}</span>
+                <span class="cp-picker-sub" v-if="o.sub">{{ o.sub }}</span>
+              </label>
+              <div class="cp-empty" v-if="!cpPickerOptions.length">{{ cpPickerEmptyText }}</div>
+            </div>
+            <div class="cp-chips" v-if="cpPickerChecked.length">
+              <span class="cp-chip" v-for="x in cpPickerChecked.slice(0, 12)" :key="x.id">{{ x.name }}<i class="cp-chip-x" @click="removeCpPicker(x.id)">×</i></span>
+              <span class="cp-chip more" v-if="cpPickerChecked.length > 12">等 {{ cpPickerChecked.length }} 个</span>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <span class="foot-hint left">输入关键词后回车检索，只查当前一页，不会把全库拉下来。</span>
+            <button class="btn" @click="cpPickerModal=false">取消</button>
+            <button class="btn primary" @click="confirmCpPicker">确定（{{ cpPickerIds.length }}）</button>
+          </div>
+        </div>
+      </div>

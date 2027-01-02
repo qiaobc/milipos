@@ -1,0 +1,201 @@
+      <div v-if="retModal" class="modal-mask doc-ws" :class="{collapsed: sidebarCollapsed}" @click.self="retModal=false">
+        <div class="modal doc-modal-lg">
+          <div class="modal-head">
+            <h3>
+              <span>{{ retForm.id ? '采购退货单 ' + retForm.returnNo : '新增采购退货单' }}</span>
+              <span class="doc-state" :class="Number(retForm.status)===2?'ok':'wait'">{{ Number(retForm.status)===2?'已生效':'待审核' }}</span>
+            </h3>
+            <button class="modal-close" @click="retModal=false">×</button>
+          </div>
+
+          <div class="doc-toolbar">
+            <template v-if="!retForm.id">
+              <button class="doc-btn primary" @click="submitReturn(false)">保存</button>
+              <button class="doc-btn primary" @click="submitReturn(true)">保存并审核</button>
+            </template>
+            <template v-else>
+              <button class="doc-btn" v-if="Number(retForm.status)!==2" @click="auditCurrentReturn">审核</button>
+              <button class="doc-btn" v-if="Number(retForm.status)===2" @click="unauditCurrentReturn">反审核</button>
+              <button class="doc-btn" @click="printCurrentReturn">打印</button>
+              <button class="doc-btn" :disabled="Number(retForm.status)===2" :title="Number(retForm.status)===2?'已生效单据不能删除，需先反审核':''" @click="deleteCurrentReturn">删除</button>
+              <button class="doc-btn" v-if="Number(retForm.status)!==2 && !Number(retForm.voidStatus)" title="作废：库存与应付写红冲流水，单据保留可查" @click="voidCurrentReturn">作废</button>
+            </template>
+            <button class="doc-btn" @click="copyCurrentReturn">复制</button>
+            <button class="doc-btn" @click="navigateReturn(-1)">上一条</button>
+            <button class="doc-btn" @click="navigateReturn(1)">下一条</button>
+            <span class="doc-bar-space"></span>
+            <button class="doc-btn" @click="retModal=false">关闭</button>
+          </div>
+
+          <div class="modal-body doc-body">
+            <div class="rc-grid">
+              <div class="rc-col">
+                <div class="rc-field rc-combo">
+                  <label class="req">退货机构</label>
+                  <div class="rc-combo-box">
+                    <input v-model.trim="retForm.storeKeyword" :readonly="!retEditing" autocomplete="off"
+                           placeholder="输入门店名称/编码检索，回车确认"
+                           @input="onRetStoreInput" @keyup.enter="resolveRetStore()" @keydown.esc="retForm.storeKeyword = receiptStoreNameOf(retForm.storeId)"
+                           @focus="retStoreSuggestOpen = true" @blur="onRetStoreBlur">
+                    <svg class="rc-combo-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
+                    <div v-if="retStoreSuggestOpen && retEditing && retStoreMatches.length" class="rc-combo-list">
+                      <div class="rc-combo-item" v-for="s in retStoreMatches" :key="s.id" @mousedown.prevent="applyRetStore(s)">
+                        <span>{{ s.displayName || s.name }}</span>
+                        <em>编码 {{ s.code || s.id }}</em>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="rc-field"><label class="req">退货仓</label>
+                  <select v-model="retForm.warehouseId" :disabled="!retEditing" @change="onRetWarehouseChange">
+                    <option v-for="w in retWarehouseOptions" :key="w.id" :value="w.id">{{ w.name }}</option>
+                  </select>
+                </div>
+                <div class="rc-field"><label>关联入库单</label>
+                  <div class="rc-pick">
+                    <input v-model="retForm.relatedNo" :readonly="!retEditing" placeholder="引用的验收入库单号，选填">
+                    <button class="doc-btn" v-if="retEditing" @click="openReturnPick">引用</button>
+                  </div>
+                </div>
+                <div class="rc-field"><label>退货日期</label><date-pick  v-model="retForm.returnDate" default-today :readonly="!retEditing"></date-pick></div>
+                <div class="rc-field"><label>备注</label><input v-model="retForm.remark" :readonly="!retEditing" placeholder="退货原因等"></div>
+              </div>
+              <div class="rc-col">
+                <div class="rc-field"><label class="req">供应商</label>
+                  <div class="lf-wrap">
+                    <input class="lf-in" v-model="retSupplierKw" :disabled="!retEditing"
+                           placeholder="输编码/名称" title="输入供应商编码或名称，回车或 Tab 自动定位"
+                           @keyup.enter="pickDocSupplier('ret')" @keydown.tab.prevent="pickDocSupplier('ret')">
+                    <select v-model="retForm.supplierId" :disabled="!retEditing">
+                      <option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.code ? '[' + s.code + '] ' : '' }}{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="rc-field"><label>业务员</label><input v-model="retForm.buyer" :readonly="!retEditing" placeholder="选填"></div>
+                <div class="rc-field"><label>有效期号</label><input v-model="retForm.validityNo" :readonly="!retEditing" placeholder="选填"></div>
+                <div class="rc-field"><label>制单人</label><input :value="retForm.operatorName || '当前登录人'" readonly class="rc-readonly"></div>
+              </div>
+              <div class="rc-col">
+                <div class="rc-field"><label>单据编号</label><input :value="retForm.returnNo || '保存后自动生成'" readonly class="rc-readonly"></div>
+                <div class="rc-field"><label>制单日期</label><input :value="retForm.createdAt ? fmtTime(retForm.createdAt) : '保存时自动生成'" readonly class="rc-readonly"></div>
+                <div class="rc-field"><label>审核人</label><input :value="retForm.auditBy || '-'" readonly class="rc-readonly"></div>
+                <div class="rc-field"><label>审核日期</label><input :value="retForm.auditAt ? fmtTime(retForm.auditAt) : '-'" readonly class="rc-readonly"></div>
+                <div class="rc-field"><label>供应商电话</label><input :value="retForm.supplierPhone || '-'" readonly class="rc-readonly"></div>
+                <div class="rc-field"><label>供应商地址</label><input :value="retForm.supplierAddress || '-'" readonly class="rc-readonly"></div>
+              </div>
+            </div>
+
+            <div class="rc-subbar">
+              <div class="rc-search-group">
+                <input class="rc-search-input" v-model="retProductKeyword" :disabled="!retEditing"
+                       placeholder="扫码 / 输入条码、编码、名称或首字母（如 xbc），回车快速录入"
+                       @keyup.enter="searchRetProducts">
+                <button class="doc-btn primary" v-if="retEditing" @click="searchRetProducts">查找并添加</button>
+                <button class="doc-btn" v-if="retEditing" @click="openProdPicker('ret', '')">批量选择商品</button>
+                <button class="doc-btn" v-if="retEditing" @click="addBlankRow('ret')">＋ 添加空行</button>
+              </div>
+              <span class="doc-bar-space"></span>
+              <span class="rc-subhint">细细空行可直接输入条码 / 名称 / 首字母检索（条码命中自动录入本行）；也可用商品选择器批量加入，优先覆盖空行、不足自动追加；保存时空行自动清理</span>
+            </div>
+
+            <div class="rc-table-wrap">
+              <table class="rc-table rc-table-doc">
+                <thead><tr>
+                  <th class="w-idx">序号</th><th class="w-act">操作</th><th class="w-code">商品编码</th>
+                  <th class="w-unit">单位</th><th class="w-bar">国际条码</th><th class="w-name">商品名称</th>
+                  <th class="w-spec">规格</th><th class="w-num">退货数量</th><th class="w-num">皮重</th><th class="w-num">净重</th><th class="w-num">库存数</th>
+                  <th class="w-amt">金额</th><th class="w-num" title="按最小单位折算的库存数量">库存单位数</th><th class="w-num">单价</th>
+                  <th class="w-num">进价</th><th class="w-num">零售价</th><th class="w-num">会员价</th>
+                  <th class="w-num">特价</th><th class="w-amt">零售金额</th><th class="w-num">税率%</th>
+                  <th class="w-amt">未税金额</th>
+                </tr></thead>
+                <tbody>
+                  <tr v-for="(it, pidx) in rtPagedItems" :key="it._rowKey || pidx" :class="{ 'rc-blank-row': !it.productId, 'doc-row-danger': rtLineDanger(it), 'doc-row-warn': rtLineWarn(it) }">
+                    <td class="num">{{ (rtItemPage - 1) * rtItemSize + pidx + 1 }}</td>
+                    <td class="nowrap">
+                      <template v-if="retEditing">
+                        <button class="link-btn" v-if="it.productId" @click="copyRetItem(it)">复制</button>
+                        <button class="link-btn danger" @click="removeRetItem(it)">删除</button>
+                      </template>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td class="mono">{{ rprodRet(it).sku || '-' }}</td>
+                    <td>
+                      <select v-if="retEditing && it.productId" v-model="it.packageId" @change="onRetUnitChange(it)">
+                        <option v-for="pk in retPkgList(it)" :key="pk.id" :value="pk.id">{{ pk.name }}</option>
+                      </select>
+                      <span v-else-if="it.productId">{{ retPkgName(it) }}</span>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td class="mono">{{ rprodRet(it).barcode || it.barcode || '-' }}</td>
+                    <td>
+                      <button v-if="retEditing && !it.productId" class="pp-row-btn" type="button" @click="openProdPickForRow('ret', it)">＋ 选择商品</button>
+                      <span v-else class="rc-prod-name" :title="it.productName || rprodRet(it).name">{{ it.productName || rprodRet(it).name || '-' }}</span>
+                    </td>
+                    <td>{{ rprodRet(it).spec || it.spec || '-' }}</td>
+                    <td>
+                      <input v-if="retEditing && it.productId" type="number" min="0" step="0.001" class="rc-in num" v-model.number="it.qty">
+                      <span v-else-if="it.productId" class="num">{{ it.qty }}</span>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td>
+                      <input v-if="it.isFresh && it.productId" type="number" min="0" step="0.001" class="rc-in num" v-model.number="it.tareWeight" :readonly="!retEditing" placeholder="0">
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td class="num bold">{{ it.productId && it.isFresh ? num3(retLineNet(it)) : '-' }}</td>
+                    <td class="num txt-muted">{{ !it.productId ? '-' : (it.stockQty != null ? it.stockQty : 0) }}</td>
+                    <td class="num bold">{{ it.productId ? money(retLineAmount(it)) : '-' }}</td>
+                    <td class="num">{{ it.productId ? retStockQty(it) : '-' }}</td>
+                    <td>
+                      <input v-if="retEditing && it.productId" type="number" min="0" step="0.01" class="rc-in num" v-model.number="it.price">
+                      <span v-else-if="it.productId" class="num">{{ money2(it.price) }}</span>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td class="num">{{ it.productId ? money2(retCostPrice(it)) : '-' }}</td>
+                    <td>
+                      <input v-if="retEditing && it.productId" type="number" min="0" step="0.01" class="rc-in num" v-model.number="it.retailPrice">
+                      <span v-else-if="it.productId" class="num">{{ money2(it.retailPrice) }}</span>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td>
+                      <input v-if="retEditing && it.productId" type="number" min="0" step="0.01" class="rc-in num" v-model.number="it.memberPrice">
+                      <span v-else-if="it.productId" class="num">{{ money2(it.memberPrice) }}</span>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td>
+                      <input v-if="retEditing && it.productId" type="number" min="0" step="0.01" class="rc-in num" v-model.number="it.specialPrice">
+                      <span v-else-if="it.productId" class="num">{{ money2(it.specialPrice) }}</span>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td class="num">{{ it.productId ? money(retRetailAmount(it)) : '-' }}</td>
+                    <td>
+                      <input v-if="retEditing && it.productId" type="number" min="0" step="0.01" class="rc-in num" v-model.number="it.taxRate">
+                      <span v-else-if="it.productId" class="num">{{ it.taxRate }}</span>
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td class="num">{{ it.productId ? money(retNetAmount(it)) : '-' }}</td>
+                  </tr>
+                  <tr v-if="!retForm.items.length" class="empty-row">
+                    <td colspan="21" class="empty">输入条码 / 编码 / 名称 / 首字母后回车即可快速添加商品，或点「商品选择器」挑选细细，也可点工具条「引用入库单」带出整单</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="rc-list-foot" v-if="retForm.items.length">
+              <span class="rc-list-count">已录入 {{ filledCount(retForm.items) }} 条明细<span v-if="blankCount(retForm.items)" class="rc-blank-hint"> · 另有 {{ blankCount(retForm.items) }} 个空行（保存时不保存）</span> · 每页 {{ rtItemSize }} 条</span>
+              <Pager :page="rtItemPage" :size="rtItemSize" :total="retForm.items.length"
+                     @update:page="setRtItemPage" @update:size="setRtItemSize"></Pager>
+            </div>
+          </div>
+
+          <div class="modal-foot rc-foot">
+            <span>退货金额 <b>¥{{ money(retTotalAmount) }}</b></span>
+            <span>数量合计 <b>{{ retTotalQty }}</b></span>
+            <span class="rc-grand">应退合计 <b>¥{{ money(retTotalAmount) }}</b></span>
+            <span class="doc-bar-space"></span>
+            <button class="doc-btn" @click="retModal=false">关闭</button>
+            <button class="doc-btn primary" v-if="retEditing" @click="submitReturn(false)">保存</button>
+            <button class="doc-btn primary" v-if="retEditing" @click="submitReturn(true)">保存并审核</button>
+          </div>
+        </div>
+      </div>

@@ -1,0 +1,150 @@
+<!-- 页面：收银操作日志（page=cashierLog）
+     内容：顶部是本区间动作数、影响金额（让利/少收）、挂单丢弃等汇总；下面是按动作类型与风险等级筛选的明细，
+           每条可看详情，可整体导出 CSV。
+     逻辑：public/vendor/app.js —— cashierLogSearch / loadCashierLog / openCashierLog / exportCashierLog。
+     口径：风险 0 正常、1 关注、2 及以上高风险（后端按动作类型判定，前端只做配色）。 -->
+          <section v-if="pageTabsOn.cashierLog" v-show="page==='cashierLog'" class="page">
+            <div class="stat-grid">
+              <div class="stat-card">
+                <div class="stat-icon blue">≡</div>
+                <div class="stat-body">
+                  <span class="stat-label">本区间动作数 / 今日</span>
+                  <strong class="stat-value">{{ clSum.total }}<em class="cl-of">/ {{ clSum.today }}</em></strong>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon red">!</div>
+                <div class="stat-body">
+                  <span class="stat-label">高危动作（改价·折扣·赠送·授权）</span>
+                  <strong class="stat-value">{{ clSum.high }}<em class="cl-of">今日 {{ clSum.todayHigh }}</em></strong>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon purple">¥</div>
+                <div class="stat-body">
+                  <span class="stat-label">影响金额（让利 / 少收）</span>
+                  <strong class="stat-value">¥{{ money(clSum.diff) }}</strong>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon green">⇄</div>
+                <div class="stat-body">
+                  <span class="stat-label">挂单 / 丢弃挂单</span>
+                  <strong class="stat-value">{{ clSum.holdTimes }}<em class="cl-of">/ {{ clSum.holdDropTimes }}</em></strong>
+                </div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">收银操作日志</div>
+                  <div class="panel-sub">收银台上每个可能动到钱的按键都在这里：挂单、取单、丢弃挂单、删除商品行、改价、改数量、单品／整单折扣、手工赠送、权限授权放行、退款。影响金额为正表示少收／让利；日志只读，后台不能改也不能删</div>
+                </div>
+              </div>
+              <div class="lc-tabs">
+                <button v-for="t in CL_TYPES" :key="t.key" class="lc-tab" :class="{active: clType===t.key}" @click="switchCashierLogType(t.key)">{{ t.name }}</button>
+              </div>
+              <div class="panel-body">
+                <div class="toolbar-line">
+                  <date-pick v-model="clFrom" v-model:range-end="clTo" range class="tool-input"></date-pick>
+                  <select v-model="clRisk" class="tool-select" @change="cashierLogSearch()" title="风险等级">
+                    <option value="">全部风险</option>
+                    <option value="high">只看高危</option>
+                    <option value="warn">只看关注</option>
+                    <option value="normal">只看正常</option>
+                  </select>
+                  <select v-model="clStore" class="tool-select" v-if="storeOptions.length>1" @change="cashierLogSearch()" title="门店">
+                    <option value="">全部门店</option>
+                    <option v-for="s in storeOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                  </select>
+                  <input v-model="clCashier" class="tool-input" style="width:132px" placeholder="收银员" @keyup.enter="cashierLogSearch()">
+                  <input v-model="clKw" class="tool-input" placeholder="单号 / 小票号 / 商品 / 条码 / 说明" @keyup.enter="cashierLogSearch()">
+                  <button class="btn primary" @click="cashierLogSearch()">查询</button>
+                  <button class="btn" @click="resetCashierLog">重置</button>
+                  <button class="btn" @click="exportCashierLog">导出</button>
+                  <span class="lc-tip">共 {{ clTotal }} 条</span>
+                </div>
+                <div class="table-wrap lc-table-wrap">
+                <table class="data-table lc-table">
+                  <thead>
+                    <tr>
+                      <th class="nowrap">时间</th>
+                      <th class="nowrap">门店</th>
+                      <th class="nowrap">收银员</th>
+                      <th class="nowrap">动作</th>
+                      <th class="nowrap">风险</th>
+                      <th>商品</th>
+                      <th>变更</th>
+                      <th class="nowrap">影响金额</th>
+                      <th class="nowrap">单号</th>
+                      <th>说明</th>
+                      <th class="nowrap">明细</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="r in clRows" :key="r.id">
+                      <td class="mono nowrap">{{ r.logAt }}</td>
+                      <td class="nowrap">{{ clStoreText(r) }}</td>
+                      <td class="nowrap">{{ clCashierText(r) }}<span class="text-muted mono" v-if="r.cashierCode && r.cashierName">（{{ r.cashierCode }}）</span></td>
+                      <td class="nowrap">{{ r.actionName }}</td>
+                      <td class="nowrap"><span class="badge" :class="clRiskClass(r)">{{ r.riskText }}</span></td>
+                      <td class="ellipsis" :title="r.goodsName">{{ r.goodsName || '—' }}</td>
+                      <td class="ellipsis" :title="clDelta(r)">{{ clDelta(r) }}</td>
+                      <td class="mono nowrap cl-diff">{{ clDiff(r) }}</td>
+                      <td class="mono nowrap">{{ r.orderNo || r.ticketNo || '—' }}</td>
+                      <td class="lc-detail" :title="r.detail">{{ r.detail || '—' }}</td>
+                      <td class="nowrap"><button class="btn cl-mini" @click="openCashierLog(r)">查看</button></td>
+                    </tr>
+                    <tr v-if="!clRows.length"><td colspan="11" class="empty">所选条件下没有收银操作记录</td></tr>
+                  </tbody>
+                  <!-- 表尾合计行（1.54.0）：本页记录数与影响金额净额，正负相加后再显示 -->
+                  <tfoot v-if="clRows.length">
+                    <tr class="sum-row">
+                      <td>本页合计</td>
+                      <td>{{ clRows.length }} 条</td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                      <td class="mono nowrap">{{ clDiff(clPageSum) }}</td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+                </div>
+                <Pager :page="clPage" :size="clSize" :total="clTotal" @update:page="loadCashierLog($event)" @update:size="clSize=$event;loadCashierLog(1)"></Pager>
+              </div>
+            </div>
+
+            <div v-if="clDetail" class="modal-mask" @click.self="closeCashierLog">
+              <div class="modal wide" style="width:720px;max-width:94vw;">
+                <div class="modal-head">
+                  <h3>{{ clDetail.actionName }}<span class="text-muted" style="font-size:13px;font-weight:400">　{{ clDetail.logAt }}</span></h3>
+                  <button class="modal-close" @click="closeCashierLog">×</button>
+                </div>
+                <div class="modal-body">
+                  <table class="data-table cl-detail-table">
+                    <tbody>
+                      <tr><th>风险等级</th><td><span class="badge" :class="clRiskClass(clDetail)">{{ clDetail.riskText }}</span></td></tr>
+                      <tr><th>门店</th><td>{{ clStoreText(clDetail) }}</td></tr>
+                      <tr><th>收银员</th><td>{{ clCashierText(clDetail) }}<span class="text-muted mono" v-if="clDetail.cashierCode">（{{ clDetail.cashierCode }}）</span></td></tr>
+                      <tr><th>收银机</th><td class="mono">{{ clDetail.deviceNo || '—' }}</td></tr>
+                      <tr><th>单号 / 小票</th><td class="mono">{{ clDetail.orderNo || '—' }} / {{ clDetail.ticketNo || '—' }}</td></tr>
+                      <tr><th>商品</th><td>{{ clDetail.goodsName || '—' }}<span class="text-muted mono" v-if="clDetail.barcode">（{{ clDetail.barcode }}）</span></td></tr>
+                      <tr><th>变更</th><td>{{ clDelta(clDetail) }}</td></tr>
+                      <tr><th>影响金额</th><td class="mono">{{ clDiff(clDetail) }}</td></tr>
+                      <tr><th>说明</th><td>{{ clDetail.detail || '—' }}</td></tr>
+                      <tr><th>日志号</th><td class="mono">{{ clDetail.logNo }}</td></tr>
+                      <tr v-if="clDetail.extra"><th>原始明细</th><td><pre class="cl-extra">{{ clDetail.extra }}</pre></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="modal-foot">
+                  <button class="btn" @click="closeCashierLog">关闭</button>
+                </div>
+              </div>
+            </div>
+          </section>

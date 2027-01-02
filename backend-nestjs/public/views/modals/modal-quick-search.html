@@ -1,0 +1,21 @@
+      <!-- 全站快捷搜索（F8）：菜单 / 页面直达，1.49.0 -->
+      <div class="qs-mask" v-if="qsOpen" @click.self="closeQuickSearch">
+        <div class="qs-panel" role="dialog" aria-label="全站搜索">
+          <div class="qs-head">
+            <span class="qs-title">去哪儿</span>
+            <span class="qs-hint">↑↓ 选 · Enter 进入 · Esc 关闭</span>
+          </div>
+          <input id="qsInput" class="qs-input" v-model="qsKw" autocomplete="off"
+                 placeholder="输入菜单名或页面名，如 入库、调价、盘点、会员"
+                 @keydown.down.prevent="qsMove(1)" @keydown.up.prevent="qsMove(-1)"
+                 @keydown.enter.prevent="qsPick(qsRows[qsIndex])" @keydown.esc.prevent="closeQuickSearch">
+          <div class="qs-list">
+            <div class="qs-row" v-for="(r,i) in qsRows" :key="r.page" :class="{ on: i === qsIndex }"
+                 @click="qsPick(r)" @mouseenter="qsIndex=i">
+              <span class="qs-grp">{{ r.group }}</span>
+              <span class="qs-name">{{ r.name }}</span>
+            </div>
+            <div class="qs-empty" v-if="!qsRows.length">没有匹配的菜单，换个词试试</div>
+          </div>
+        </div>
+      </div>

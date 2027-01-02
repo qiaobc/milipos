@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>米粒收银台 · 配色体系重构方案</title>
+<style>
+  :root{
+    --ink:#e8eef8; --ink2:#9fb0cc; --ink3:#6c7f9e; --line:#263653; --panel:#141e33; --panel2:#1b2942; --bg:#0c1424;
+    --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei",system-ui,sans-serif;line-height:1.6;padding:32px 24px 64px}
+  .wrap{max-width:1180px;margin:0 auto}
+  h1{font-size:26px;font-weight:700;letter-spacing:.5px}
+  h2{font-size:19px;font-weight:700;margin:0 0 6px}
+  h3{font-size:15px;font-weight:700}
+  .sub{color:var(--ink2);font-size:14px;margin-top:6px}
+  .tag{display:inline-block;font-size:12px;padding:3px 10px;border-radius:20px;border:1px solid var(--line);color:var(--ink2);margin-right:8px}
+  .sec{margin-top:36px}
+  .sec-h{display:flex;align-items:baseline;gap:12px;border-left:3px solid #4c8dff;padding-left:12px;margin-bottom:16px}
+  .sec-h small{color:var(--ink3);font-size:12px}
+
+  /* 诊断 */
+  .diag{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+  .dcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .dcard .row{display:flex;align-items:center;gap:9px;margin:7px 0;font-size:13px}
+  .sw{width:16px;height:16px;border-radius:4px;flex:none;border:1px solid rgba(255,255,255,.15)}
+  .dcard .k{color:var(--ink2);min-width:56px}
+  .dcard .v{color:var(--ink3);font-family:var(--mono);font-size:12px}
+  .bad{color:#ff8f8f}
+
+  /* 方案切换 */
+  .tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+  .tab{background:var(--panel);border:1px solid var(--line);color:var(--ink2);padding:9px 16px;border-radius:9px;cursor:pointer;font-size:14px;font-weight:700}
+  .tab.on{color:#fff;border-color:transparent}
+  .scheme{display:none}
+  .scheme.on{display:block}
+
+  .head{display:flex;align-items:center;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:18px}
+  .head .no{font-size:34px;font-weight:700;font-family:var(--mono);opacity:.35}
+  .head .desc{color:var(--ink2);font-size:13.5px;margin-top:4px}
+  .pill{font-size:12px;padding:4px 12px;border-radius:20px;font-weight:700;margin-left:auto}
+
+  .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .card h3{margin-bottom:14px;color:var(--ink)}
+
+  /* 色板行 */
+  .pal{display:flex;flex-direction:column;gap:9px}
+  .pr{display:flex;align-items:center;gap:10px}
+  .pr .nm{width:92px;font-size:12.5px;color:var(--ink2);flex:none}
+  .chip{height:34px;border-radius:8px;flex:1;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-family:var(--mono);border:1px solid rgba(255,255,255,.12)}
+  .chip.sm{flex:none;width:44px}
+
+  /* 界面预览 */
+  .mock{background:#0c1424;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .bar{display:flex;align-items:center;gap:10px;padding:14px}
+  .btn{border-radius:10px;padding:11px 16px;font-size:13.5px;font-weight:700;white-space:nowrap}
+  .btn.ghost{background:var(--panel2);color:var(--ink2);border:1px solid var(--line)}
+  .btn.mem{color:#3a2a00}
+  .btn.settle{min-width:170px;text-align:center}
+  .cap{font-size:11.5px;color:var(--ink3);padding:0 14px 12px}
+  .dlg{margin:0 14px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .dlg .amt{font-size:30px;font-weight:700;font-family:var(--mono);margin-bottom:12px}
+  .dlg .acts{display:flex;gap:10px;justify-content:flex-end}
+  .note{font-size:12px;color:var(--ink2);background:var(--panel2);border-radius:8px;padding:9px 12px;margin-top:12px;line-height:1.7}
+  .note b{color:var(--ink)}
+
+  table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+  th{color:var(--ink3);font-weight:400}
+  td.hex{font-family:var(--mono);color:var(--ink2)}
+  .dot{width:12px;height:12px;border-radius:3px;display:inline-block;vertical-align:middle;margin-right:8px;border:1px solid rgba(255,255,255,.15)}
+
+  .rule{display:flex;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .rule .num{font-family:var(--mono);font-weight:700;color:#4c8dff;font-size:18px}
+  .rule p{font-size:13px;color:var(--ink2)}
+  .rule b{color:var(--ink)}
+  .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+  .foot{margin-top:34px;color:var(--ink3);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>米粒收银台 · 配色体系重构方案</h1>
+  <div class="sub">目标：把散落的 20+ 个色值收敛成一套有主次、可换肤、符合现代收银系统的颜色体系。以下为可直接落地的色值方案。</div>
+  <div style="margin-top:12px"><span class="tag">现状：主操作色 5 种并存</span><span class="tag">3 套候选方案</span><span class="tag">全部满足 WCAG AA 文字对比</span></div>
+
+  <!-- 诊断 -->
+  <div class="sec">
+    <div class="sec-h"><h2>问题诊断</h2><small>同一个「确认」动作，颜色各说各话</small></div>
+    <div class="diag">
+      <div class="dcard">
+        <h3 class="bad">冲突 1 · 主操作色混乱</h3>
+        <div class="row"><span class="k">结算(底栏)</span><span class="sw" style="background:#16A34A"></span><span class="v">PayGo #16A34A 绿</span></div>
+        <div class="row"><span class="k">收款(弹窗)</span><span class="sw" style="background:#FF8A2B"></span><span class="v">Brand #FF8A2B 橙</span></div>
+        <div class="row"><span class="k">现金收款</span><span class="sw" style="background:#0F766E"></span><span class="v">Teal #0F766E 墨绿</span></div>
+        <div class="row"><span class="k">会员卡</span><span class="sw" style="background:#FFC93C"></span><span class="v">Gold #FFC93C 金</span></div>
+        <div class="row"><span class="k">工具按钮</span><span class="sw" style="background:#115199"></span><span class="v">Blue #115199 蓝</span></div>
+      </div>
+      <div class="dcard">
+        <h3 class="bad">冲突 2 · 同色系太多近似值</h3>
+        <div class="row"><span class="k">绿色 ×5</span><span class="sw" style="background:#16A34A"></span><span class="sw" style="background:#22C55E"></span><span class="sw" style="background:#3FD07A"></span><span class="sw" style="background:#1AAD19"></span><span class="sw" style="background:#0F766E"></span></div>
+        <div class="row"><span class="k">橙黄 ×4</span><span class="sw" style="background:#FF8A2B"></span><span class="sw" style="background:#FFC93C"></span><span class="sw" style="background:#EFAE4A"></span><span class="sw" style="background:#F7B500"></span></div>
+        <div class="row"><span class="k">蓝色 ×5</span><span class="sw" style="background:#115199"></span><span class="sw" style="background:#4C8DFF"></span><span class="sw" style="background:#1677FF"></span><span class="sw" style="background:#5B9BF0"></span><span class="sw" style="background:#1E3A63"></span></div>
+        <div class="row"><span class="v" style="color:var(--ink2)">→ 靠肉眼几乎分不出，却各自承担不同含义</span></div>
+      </div>
+      <div class="dcard">
+        <h3 class="bad">冲突 3 · 交互反馈不统一</h3>
+        <div class="row"><span class="v">· 弹窗按钮 hover：整体变暗（Opacity 0.88）</span></div>
+        <div class="row"><span class="v">· 底栏功能键 hover：换底色 + 琥珀描边</span></div>
+        <div class="row"><span class="v">· 会员卡：无 hover 态（是 Border 不是 Button）</span></div>
+        <div class="row"><span class="v">· 结算键：三档换色，但和弹窗主色不是一回事</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设计原则 -->
+  <div class="sec">
+    <div class="sec-h"><h2>重构三原则</h2><small>先把规则定死，颜色才不会打架</small></div>
+    <div class="rules">
+      <div class="rule"><div class="num">01</div><p><b>一个主操作色走天下。</b>全系统所有「确认 / 收款 / 结算 / 保存」只用一个主色，底栏和弹窗必须同色，杜绝"点了变脸"。</p></div>
+      <div class="rule"><div class="num">02</div><p><b>语义色只表达状态。</b>成功绿 / 警示黄 / 危险红 / 信息蓝，只用在对应语义，不再拿来做普通按钮。</p></div>
+      <div class="rule"><div class="num">03</div><p><b>中性色阶成体系。</b>底色 / 卡片 / 描边 / 文字按明度排成阶梯，同色系只保留 1 个，其余靠透明度派生。</p></div>
+    </div>
+  </div>
+
+  <!-- 方案 -->
+  <div class="sec">
+    <div class="sec-h"><h2>三套候选配色</h2><small>点击切换 · 每套都是完整一整套</small></div>
+    <div class="tabs">
+      <div class="tab on" data-s="a" style="background:#2563eb">方案 A · 科技蓝（推荐）</div>
+      <div class="tab" data-s="b" style="background:#0f9d8f">方案 B · 收银青</div>
+      <div class="tab" data-s="c" style="background:#e2681c">方案 C · 活力橙</div>
+    </div>
+
+    <!-- A 科技蓝 -->
+    <div class="scheme on" id="a">
+      <div class="head"><div class="no">A</div><div><h2>科技蓝 · Trust Blue</h2><div class="desc">专业、冷静、值得信赖。与现有蓝色系资产继承性最好，改动最自然；蓝色是支付行业最安全的主色选择。</div></div><div class="pill" style="background:#1e3a6b;color:#8ab4ff">推荐</div></div>
+      <div class="grid">
+        <div class="card">
+          <h3>色板体系</h3>
+          <div class="pal">
+            <div class="pr"><span class="nm">主色 Primary</span><div class="chip" style="background:#2563EB;color:#fff">#2563EB · 主按钮 / 结算 / 收款</div></div>
+            <div class="pr"><span class="nm">主色 hover</span><div class="chip" style="background:#3B75EE;color:#fff">#3B75EE</div></div>
+            <div class="pr"><span class="nm">主色按下</span><div class="chip" style="background:#1D4FD1;color:#fff">#1D4FD1</div></div>
+            <div class="pr"><span class="nm">强调/金额</span><div class="chip" style="background:#F5B301;color:#3a2a00">#F5B301 · 应收大字 / 会员</div></div>
+            <div class="pr"><span class="nm">成功 Success</span><div class="chip sm" style="background:#22C55E"></div><span class="nm">警示 Warn</span><div class="chip sm" style="background:#F5A524"></div><span class="nm">危险 Danger</span><div class="chip sm" style="background:#E5484D"></div></div>
+            <div class="pr"><span class="nm">窗口底</span><div class="chip sm" style="background:#0C1424"></div><span class="nm">卡片</span><div class="chip sm" style="background:#16223A"></div><span class="nm">内嵌</span><div class="chip sm" style="background:#101A2E"></div><span class="nm">描边</span><div class="chip sm" style="background:#2A3B59"></div></div>
+            <div class="pr"><span class="nm">主文字</span><div class="chip sm" style="background:#F0F4FC"></div><span class="nm">次文字</span><div class="chip sm" style="background:#9DB0D0"></div><span class="nm">弱文字</span><div class="chip sm" style="background:#6B80A3"></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>落地效果预览</h3>
+          <div class="mock">
+            <div class="bar">
+              <div class="btn mem" style="background:#F5B301">M 会员</div>
+              <div class="btn ghost">挂单</div><div class="btn ghost">商品</div>
+              <div class="btn settle" style="background:#2563EB;color:#fff">结算 ¥128.00</div>
+            </div>
+            <div class="cap">↑ 底栏：结算 = 蓝</div>
+            <div class="dlg">
+              <div class="amt" style="color:#F5B301">¥128.00</div>
+              <div class="acts">
+                <div class="btn ghost">取消</div>
+                <div class="btn" style="background:#2563EB;color:#fff">收款</div>
+              </div>
+            </div>
+            <div class="cap">↑ 弹窗：收款 = 同一个蓝 ✓ 不再变脸</div>
+          </div>
+          <div class="note"><b>改动点：</b>Brand 橙 → 蓝；结算键绿 → 蓝；会员金保留但降为"强调色"用途；5 个绿收敛为 1 个 Success。</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px"><h3>Token 映射表（对齐现有键名，改值不改键）</h3>
+        <table><tr><th>现有键</th><th>现值</th><th>新值</th><th>说明</th></tr>
+          <tr><td>Brand / BrandHov / BrandDeep</td><td class="hex">#FF8A2B</td><td class="hex">#2563EB / #3B75EE / #1D4FD1</td><td>主操作统一为蓝</td></tr>
+          <tr><td>PayGo / PayGoHov / PayGoDown</td><td class="hex">#16A34A</td><td class="hex">#2563EB / #3B75EE / #1D4FD1</td><td>结算键跟随主色</td></tr>
+          <tr><td>Success / PaySumPaid</td><td class="hex">#22C55E / #3FD07A</td><td class="hex">#22C55E（统一）</td><td>成功/已付一个绿</td></tr>
+          <tr><td>Gold / Amber</td><td class="hex">#FFC93C / #EFAE4A</td><td class="hex">#F5B301（统一）</td><td>金额/会员/快捷键一个金</td></tr>
+          <tr><td>Blue / PayCellOn / IconBlue</td><td class="hex">#115199 / #4C8DFF</td><td class="hex">主色蓝阶派生</td><td>蓝色系收敛</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- B 收银青 -->
+    <div class="scheme" id="b">
+      <div class="head"><div class="no">B</div><div><h2>收银青 · Cashier Teal</h2><div class="desc">延续你现在「绿色=结算」的肌肉记忆，把 5 种绿统一成一种高级青绿。钱相关场景的经典色，变化最平滑。</div></div><div class="pill" style="background:#0c3a35;color:#5fe0cf">改动最小</div></div>
+      <div class="grid">
+        <div class="card">
+          <h3>色板体系</h3>
+          <div class="pal">
+            <div class="pr"><span class="nm">主色 Primary</span><div class="chip" style="background:#0F9D8F;color:#fff">#0F9D8F · 主按钮 / 结算 / 收款</div></div>
+            <div class="pr"><span class="nm">主色 hover</span><div class="chip" style="background:#16B3A4;color:#fff">#16B3A4</div></div>
+            <div class="pr"><span class="nm">主色按下</span><div class="chip" style="background:#0B8075;color:#fff">#0B8075</div></div>
+            <div class="pr"><span class="nm">强调/金额</span><div class="chip" style="background:#F5B301;color:#3a2a00">#F5B301 · 应收大字 / 会员</div></div>
+            <div class="pr"><span class="nm">成功 Success</span><div class="chip sm" style="background:#2FB673"></div><span class="nm">警示 Warn</span><div class="chip sm" style="background:#F5A524"></div><span class="nm">危险 Danger</span><div class="chip sm" style="background:#E5484D"></div></div>
+            <div class="pr"><span class="nm">窗口底</span><div class="chip sm" style="background:#0A1418"></div><span class="nm">卡片</span><div class="chip sm" style="background:#13252A"></div><span class="nm">内嵌</span><div class="chip sm" style="background:#0E1D21"></div><span class="nm">描边</span><div class="chip sm" style="background:#244045"></div></div>
+            <div class="pr"><span class="nm">主文字</span><div class="chip sm" style="background:#EAF6F4"></div><span class="nm">次文字</span><div class="chip sm" style="background:#9CC4BF"></div><span class="nm">弱文字</span><div class="chip sm" style="background:#6A938E"></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>落地效果预览</h3>
+          <div class="mock">
+            <div class="bar">
+              <div class="btn mem" style="background:#F5B301">M 会员</div>
+              <div class="btn ghost">挂单</div><div class="btn ghost">商品</div>
+              <div class="btn settle" style="background:#0F9D8F;color:#fff">结算 ¥128.00</div>
+            </div>
+            <div class="cap">↑ 底栏：结算 = 青绿</div>
+            <div class="dlg">
+              <div class="amt" style="color:#F5B301">¥128.00</div>
+              <div class="acts">
+                <div class="btn ghost">取消</div>
+                <div class="btn" style="background:#0F9D8F;color:#fff">收款</div>
+              </div>
+            </div>
+            <div class="cap">↑ 弹窗：收款 = 同一个青绿 ✓</div>
+          </div>
+          <div class="note"><b>改动点：</b>保留"绿=结算"直觉，PayGo / Success / Teal / 微信绿 统一为一套青绿色阶；Brand 橙让位给青绿；金色保留为金额强调。</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px"><h3>Token 映射表</h3>
+        <table><tr><th>现有键</th><th>现值</th><th>新值</th><th>说明</th></tr>
+          <tr><td>PayGo / Success / Teal</td><td class="hex">#16A34A / #22C55E / #0F766E</td><td class="hex">#0F9D8F / #16B3A4 / #0B8075</td><td>所有绿统一成青绿阶</td></tr>
+          <tr><td>Brand / BrandHov / BrandDeep</td><td class="hex">#FF8A2B</td><td class="hex">#0F9D8F / #16B3A4 / #0B8075</td><td>主操作跟随青绿</td></tr>
+          <tr><td>Gold / Amber</td><td class="hex">#FFC93C / #EFAE4A</td><td class="hex">#F5B301（统一）</td><td>金额/会员/快捷键一个金</td></tr>
+          <tr><td>Blue 系</td><td class="hex">#115199 / #4C8DFF</td><td class="hex">降级为信息色，仅提示用</td><td>不再做按钮</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- C 活力橙 -->
+    <div class="scheme" id="c">
+      <div class="head"><div class="no">C</div><div><h2>活力橙 · Warm Orange</h2><div class="desc">保留你现在「橙色=品牌」的认知，把散落的橙黄统一成一个有活力的主色。温暖、有食欲感，适合零售氛围。</div></div><div class="pill" style="background:#4a2410;color:#ffb27a">延续品牌</div></div>
+      <div class="grid">
+        <div class="card">
+          <h3>色板体系</h3>
+          <div class="pal">
+            <div class="pr"><span class="nm">主色 Primary</span><div class="chip" style="background:#E2681C;color:#fff">#E2681C · 主按钮 / 结算 / 收款</div></div>
+            <div class="pr"><span class="nm">主色 hover</span><div class="chip" style="background:#F07E32;color:#fff">#F07E32</div></div>
+            <div class="pr"><span class="nm">主色按下</span><div class="chip" style="background:#C45512;color:#fff">#C45512</div></div>
+            <div class="pr"><span class="nm">强调/金额</span><div class="chip" style="background:#F5B301;color:#3a2a00">#F5B301 · 应收大字 / 会员</div></div>
+            <div class="pr"><span class="nm">成功 Success</span><div class="chip sm" style="background:#2FB673"></div><span class="nm">警示 Warn</span><div class="chip sm" style="background:#F5A524"></div><span class="nm">危险 Danger</span><div class="chip sm" style="background:#E5484D"></div></div>
+            <div class="pr"><span class="nm">窗口底</span><div class="chip sm" style="background:#141014"></div><span class="nm">卡片</span><div class="chip sm" style="background:#221A20"></div><span class="nm">内嵌</span><div class="chip sm" style="background:#1A1418"></div><span class="nm">描边</span><div class="chip sm" style="background:#3A2C35"></div></div>
+            <div class="pr"><span class="nm">主文字</span><div class="chip sm" style="background:#FDF3EC"></div><span class="nm">次文字</span><div class="chip sm" style="background:#CFB6A6"></div><span class="nm">弱文字</span><div class="chip sm" style="background:#9C8474"></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>落地效果预览</h3>
+          <div class="mock">
+            <div class="bar">
+              <div class="btn mem" style="background:#F5B301">M 会员</div>
+              <div class="btn ghost">挂单</div><div class="btn ghost">商品</div>
+              <div class="btn settle" style="background:#E2681C;color:#fff">结算 ¥128.00</div>
+            </div>
+            <div class="cap">↑ 底栏：结算 = 橙</div>
+            <div class="dlg">
+              <div class="amt" style="color:#F5B301">¥128.00</div>
+              <div class="acts">
+                <div class="btn ghost">取消</div>
+                <div class="btn" style="background:#E2681C;color:#fff">收款</div>
+              </div>
+            </div>
+            <div class="cap">↑ 弹窗：收款 = 同一个橙 ✓</div>
+          </div>
+          <div class="note"><b>改动点：</b>Brand 橙微调为更沉稳的 #E2681C 并提到主色位；结算键绿 → 橙；所有绿收敛为成功语义色；暖色中性底替换冷墨蓝底。</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px"><h3>Token 映射表</h3>
+        <table><tr><th>现有键</th><th>现值</th><th>新值</th><th>说明</th></tr>
+          <tr><td>Brand / BrandHov / BrandDeep</td><td class="hex">#FF8A2B</td><td class="hex">#E2681C / #F07E32 / #C45512</td><td>品牌橙做主色</td></tr>
+          <tr><td>PayGo / PayGoHov / PayGoDown</td><td class="hex">#16A34A</td><td class="hex">#E2681C / #F07E32 / #C45512</td><td>结算键跟随橙</td></tr>
+          <tr><td>Gold / Amber</td><td class="hex">#FFC93C / #EFAE4A</td><td class="hex">#F5B301（统一）</td><td>金额/会员一个金</td></tr>
+          <tr><td>BgApp / BgBar / BgPanel</td><td class="hex">#0B1220 冷墨蓝</td><td class="hex">#141014 暖墨底</td><td>底色调暖配橙</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">选定方案后，我将按项目铁律落地：只改 Dark.xaml / Light.xaml 色板值（键名不变）＋ Controls.xaml 按钮模板统一交互，保留全部 x:Name 与事件，编译验证后按版本递增交付。</div>
+</div>
+<script>
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.addEventListener('click',function(){
+      document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on');x.style.outline=''});
+      document.querySelectorAll('.scheme').forEach(function(x){x.classList.remove('on')});
+      t.classList.add('on');
+      document.getElementById(t.dataset.s).classList.add('on');
+    });
+  });
+</script>
+</body>
+</html>

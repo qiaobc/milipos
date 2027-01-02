@@ -1,0 +1,29 @@
+          <section v-if="pageTabsOn.wholesaleLevels" v-show="page==='wholesaleLevels'" class="page wl-wide">
+            <div class="panel">
+              <div class="panel-head"><h3>客户等级</h3>
+                <div class="head-tools">
+                  <span class="rpt-hint">不同等级看到不同批发价：等级价优先，没设等级价就按「零售价 × 折扣率」</span>
+                  <button class="btn primary" @click="showWlLevelModal(null)">+ 新增等级</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>等级名称</th><th>折扣率</th><th>新客户默认</th><th>说明</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="l in wlLevels" :key="l.id">
+                      <td class="bold">{{ l.name }}</td>
+                      <td>{{ l.rate }}%</td>
+                      <td><span v-if="l.isDefault" class="badge st-2">默认</span><span v-else class="muted">-</span></td>
+                      <td class="ellipsis">{{ l.remark || '-' }}</td>
+                      <td class="nowrap">
+                        <button class="link-btn" @click="showWlLevelModal(l)">修改</button>
+                        <button class="link-btn danger" @click="removeWlLevel(l)">删除</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!wlLevels.length && reqBusy('/wholesale/levels')"><td colspan="5" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!wlLevels.length"><td colspan="5" class="empty">暂无等级</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>

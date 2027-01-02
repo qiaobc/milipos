@@ -1,0 +1,60 @@
+      <!--
+        收货弹窗（1.33.7 加扫码收货）
+        两种方式共存：
+          普通：默认按应发全收，人只改少收的行（老用法，不改）；
+          扫码：实收从 0 开始，扫一件 +1；扫到不在本单的条码单独列出来当「异常」，
+                提交时仍然只按实收数量入库，差异照旧进「配送差异」。
+      -->
+      <div v-if="recvDistModal" class="modal-mask ws-page" @click.self="recvDistModal=false">
+        <div class="modal modal-wide">
+          <div class="modal-head"><h3>收货 · {{ recvDist.no }}</h3><button class="modal-close" @click="recvDistModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-hint">按实际到货数量填写，少于发货数量将记为配送差异。有扫码枪可开「扫码收货」，扫一件加一件。</div>
+
+            <!-- 扫码收货工具条 -->
+            <div class="recv-scan-bar">
+              <label class="recv-scan-switch">
+                <input type="checkbox" :checked="recvDist.scanMode" @change="toggleRecvScan($event.target.checked)">
+                扫码收货
+              </label>
+              <template v-if="recvDist.scanMode">
+                <input
+                  class="recv-scan-input" ref="recvScanInput" v-model="recvDist.scanCode"
+                  placeholder="扫商品条码（扫码枪自动回车），也可手输后回车"
+                  @keyup.enter="onRecvScan" autocomplete="off">
+                <span class="recv-scan-progress">已扫 <b>{{ recvScanProgress.got }}</b> / 应发 {{ recvScanProgress.send }}</span>
+                <button class="btn sm" @click="fillRecvAll">按应发填入</button>
+                <button class="btn sm" @click="clearRecvAll">清零重扫</button>
+              </template>
+            </div>
+
+            <!-- 扫码反馈：成功绿、异常红 -->
+            <div v-if="recvDist.scanMode && recvDist.scanMsg" class="recv-scan-msg" :class="recvDist.scanErr ? 'is-err' : 'is-ok'">
+              {{ recvDist.scanMsg }}
+            </div>
+
+            <!-- 不在本单内的条码：多发、串货、或这张单没这货 -->
+            <div v-if="recvDist.scanMode && recvDist.scanAbnormal.length" class="recv-scan-abn">
+              <div class="recv-scan-abn-head">不在本单内的条码（{{ recvDist.scanAbnormal.length }}）</div>
+              <div v-for="a in recvDist.scanAbnormal" :key="a.code" class="recv-scan-abn-item">
+                {{ a.name }} <span class="muted">{{ a.code }}</span>
+              </div>
+              <div class="muted">这些货不会入库，请与调出方核对是补单还是退回。</div>
+            </div>
+
+            <table class="data-table">
+              <thead><tr><th>商品</th><th>条码</th><th>发货数量</th><th style="width:140px">实收数量</th><th>差异</th></tr></thead>
+              <tbody>
+                <tr v-for="it in recvDist.items" :key="it.id">
+                  <td>{{ it.productName }}</td>
+                  <td class="muted">{{ it.barcode || '-' }}</td>
+                  <td>{{ it.sendQty }}</td>
+                  <td><input v-model.number="it.receiveQty" type="number" min="0" step="1"></td>
+                  <td class="text-red bold">{{ (Number(it.sendQty) - Number(it.receiveQty||0)).toFixed(3) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="recvDistModal=false">取消</button><button class="btn primary" @click="submitReceiveDist">确认收货</button></div>
+        </div>
+      </div>

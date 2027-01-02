@@ -1,0 +1,124 @@
+          <section v-if="pageTabsOn.reportCenter" v-show="page==='reportCenter'" class="page wl-wide rc-page">
+            <div class="rpt-toolbar">
+              <select class="tool-select rc-picker" :value="'rc:' + rcKey" @change="switchReport($event.target.value)">
+                <optgroup v-for="g in rcGroups" :key="g.group" :label="g.group">
+                  <option v-for="i in g.items" :key="i.key" :value="'rc:' + i.key">{{ i.name }}</option>
+                </optgroup>
+              </select>
+              <span class="rc-scope" v-if="rcScopeText">{{ rcScopeText }}</span>
+              <template v-if="!rcUseDays">
+                <span class="rpt-label">日期</span>
+                <!-- 报表中心日期区间：双联日历选起止，选定即标记用户已手动挑过日期 -->
+                <date-pick  v-model="rcStart" v-model:range-end="rcEnd" range class="tool-input"
+                            @update:modelValue="rcUserPicked = true" @update:range-end="rcUserPicked = true"></date-pick>
+                <button class="btn btn-ghost" @click="rcQuick(1)">今天</button>
+                <button class="btn btn-ghost" @click="rcQuick(7)">近7天</button>
+                <button class="btn btn-ghost" @click="rcQuick(30)">近30天</button>
+                <button class="btn btn-ghost" @click="rcMonth">本月</button>
+              </template>
+              <template v-else>
+                <span class="rpt-label">天数</span>
+                <input type="number" v-model.number="rcDays" class="tool-input" style="width:88px" min="1" max="3650">
+                <span class="rc-unit">天</span>
+              </template>
+              <input v-model="rcKeyword" placeholder="关键字：商品 / 单号 / 客户" class="tool-input" @keyup.enter="loadReportCenter">
+              <select v-model.number="rcLimit" class="tool-select" @change="loadReportCenter">
+                <option :value="100">100 行</option>
+                <option :value="200">200 行</option>
+                <option :value="500">500 行</option>
+                <option :value="1000">1000 行</option>
+              </select>
+              <button class="btn primary" @click="loadReportCenter">查询</button>
+              <button class="btn btn-ghost" @click="exportReportCsv">导出 CSV</button>
+              <!-- 一键体检：一次跑完全部报表，用来自查「到底哪几张没数据」 -->
+              <button class="btn btn-ghost" @click="rcRunHealth">一键体检</button>
+            </div>
+            <div class="stat-grid rc-totals" v-if="rcTotals.length">
+              <div class="stat-card" v-for="(t,i) in rcTotals" :key="i">
+                <div class="stat-body">
+                  <span class="stat-label">{{ t.label }}</span>
+                  <strong class="stat-value">
+                    <template v-if="t.type==='money'">¥{{ rcMoney(t.value) }}</template>
+                    <template v-else-if="t.type==='rate'">{{ Number(t.value).toFixed(2) }}%</template>
+                    <template v-else-if="t.type==='qty'">{{ rcQty(t.value) }}</template>
+                    <template v-else>{{ t.value }}</template>
+                  </strong>
+                </div>
+              </div>
+            </div>
+            <!-- 超储 / 断货缺阈值时的引导条：客户没填就直说差多少、去哪填，避免当成报表坏了 -->
+            <div class="rc-tip" v-if="rcLimitTip">
+              <span class="rc-tip-text">{{ rcLimitTip.text }}</span>
+              <button class="btn btn-sm" @click="go('products')">去商品档案填写</button>
+            </div>
+            <div class="panel">
+              <div class="panel-head rc-titlebar">
+                <h3>{{ rcName }}</h3>
+                <span class="rpt-hint">{{ rcDesc }}</span>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table rc-table">
+                  <thead><tr><th v-for="c in rcCols" :key="c.k" :class="c.type==='money'?'num':''">{{ c.label }}</th></tr></thead>
+                  <tbody>
+                    <tr v-for="(row,i) in rcRows" :key="i">
+                      <td v-for="c in rcCols" :key="c.k"
+                          :class="[rcCellClass(row,c), c.type==='money'?'num':'']">{{ rcCell(row,c) }}</td>
+                    </tr>
+                    <tr v-if="rcLoading"><td :colspan="rcCols.length || 1" class="empty">加载中...</td></tr>
+                    <tr v-else-if="rcErr"><td :colspan="rcCols.length || 1" class="empty rc-err">{{ rcErr }}，请点上方「查询」重试</td></tr>
+                    <tr v-else-if="!rcRows.length"><td :colspan="rcCols.length || 1" class="empty">{{ rcLimitTip ? '没有数据，原因见上方提示' : '这个条件下没有数据' }}</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="rc-foot" v-if="!rcErr">共 {{ rcRows.length }} 行（最多显示 {{ rcLimit }} 行，更多请导出或缩小日期）</div>
+            </div>
+
+            <!-- 一键体检结果弹窗：全部报表逐张跑一遍，只列结论，点「打开」直接跳到那张报表 -->
+            <div v-if="rcHealthOpen" class="modal-mask" @click.self="rcHealthOpen = false">
+              <div class="modal rc-health-modal">
+                <div class="modal-head">
+                  <h3>报表一键体检</h3>
+                  <button class="modal-close" @click="rcHealthOpen = false">×</button>
+                </div>
+                <div class="modal-body">
+                  <div v-if="rcHealthLoading" class="empty">正在逐张跑全部报表，稍等…</div>
+                  <template v-else-if="rcHealth">
+                    <div class="rc-health-sum">
+                      <span>共 <b>{{ rcHealth.total }}</b> 张</span>
+                      <span class="rc-hs rc-hs-ok">有数据 {{ rcHealth.okCnt }}</span>
+                      <span class="rc-hs rc-hs-empty">空表 {{ rcHealth.emptyCnt }}</span>
+                      <span class="rc-hs rc-hs-error">报错 {{ rcHealth.errCnt }}</span>
+                      <span class="rc-health-meta">{{ rcHealth.from }} 至 {{ rcHealth.to }} · 耗时 {{ rcHealth.costMs }} ms · {{ rcHealth.checkedAt }} · 行数按 {{ rcHealth.limit || 200 }} 行采集，显示「200+」表示还有更多</span>
+                      <label class="rc-health-only"><input type="checkbox" v-model="rcHealthOnlyBad"> 只看有问题的</label>
+                    </div>
+                    <div class="rc-health-list">
+                      <table class="data-table">
+                        <thead>
+                          <tr><th>分组</th><th>报表</th><th>状态</th><th>行数</th><th>耗时</th><th>备注</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                          <tr v-for="it in rcHealthItems" :key="it.key">
+                            <td>{{ it.group }}</td>
+                            <td>{{ it.name }}</td>
+                            <td><span :class="'rc-hs rc-hs-' + it.status">{{ rcHealthText(it.status) }}</span></td>
+                            <td>{{ it.count >= (rcHealth.limit || 200) ? rcHealth.limit + '+' : it.count }}</td>
+                            <td>{{ it.costMs }} ms</td>
+                            <td class="rc-health-hint">{{ it.hint || '-' }}</td>
+                            <td><button class="btn btn-sm" @click="rcHealthGo(it.key)">打开</button></td>
+                          </tr>
+                          <tr v-if="!rcHealthItems.length">
+                            <td colspan="7" class="empty">没有符合筛选条件的报表</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </template>
+                  <div v-else class="empty">还没体检，点「重新体检」开始</div>
+                </div>
+                <div class="modal-foot">
+                  <button class="btn btn-ghost" @click="rcHealthOpen = false">关闭</button>
+                  <button class="btn" @click="rcRunHealth">重新体检</button>
+                </div>
+              </div>
+            </div>
+          </section>

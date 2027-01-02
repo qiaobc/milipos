@@ -1,0 +1,68 @@
+                <!--
+                  客户赊账（1.34.0 赊账四件套的「额度」与「对账」入口）
+                  一行一个批发客户：额度、已挂应收、还能挂多少；点「对账」看这个客户每一笔
+                  挂账/还款/退货冲减，点「收款」登记还款（冲减应收）。
+                  挂账本身在批发开单弹窗里选「赊账」发生。
+                -->
+                <section v-if="pageTabsOn.wholesaleCredit" v-show="page==='wholesaleCredit'" class="page wl-wide">
+                  <div class="panel">
+                    <div class="panel-head"><h3>客户赊账</h3>
+                      <div class="head-tools">
+                        <input v-model="wcKeyword" placeholder="客户名/编号/电话" class="tool-input" @keyup.enter="reloadWcList">
+                        <label class="wc-only-debt">
+                          <input type="checkbox" v-model="wcOnlyDebt" @change="reloadWcList"> 只看欠款
+                        </label>
+                        <button class="btn" @click="reloadWcList">查询</button>
+                      </div>
+                    </div>
+                    <div class="panel-body">
+                      <div class="wc-stat">
+                        <div class="wc-stat-item"><span class="muted">欠款客户</span><b>{{ wcStat.debtCustomers }}</b></div>
+                        <div class="wc-stat-item"><span class="muted">应收合计</span><b class="text-red">{{ Number(wcStat.debt).toFixed(2) }}</b></div>
+                        <div class="wc-stat-item"><span class="muted">授信合计</span><b>{{ Number(wcStat.quota).toFixed(2) }}</b></div>
+                        <div class="wc-stat-item"><span class="muted">还款记录</span>
+                          <button class="link-btn" @click="openWcRepayList">查看</button>
+                        </div>
+                      </div>
+
+                      <table class="data-table">
+                        <thead>
+                          <tr>
+                            <th>客户</th><th>等级</th><th>电话</th>
+                            <th class="ta-r">赊账额度</th><th class="ta-r">当前应收</th><th class="ta-r">可用额度</th>
+                            <th style="width:150px">操作</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr v-for="r in wcList" :key="r.id">
+                            <td>{{ r.name }}<span v-if="r.code" class="muted"> {{ r.code }}</span></td>
+                            <td class="muted">{{ r.levelName || '-' }}</td>
+                            <td class="muted">{{ r.phone || '-' }}</td>
+                            <td class="ta-r">{{ Number(r.creditLimit).toFixed(2) }}</td>
+                            <td class="ta-r" :class="r.creditBalance > 0 ? 'text-red bold' : 'muted'">{{ Number(r.creditBalance).toFixed(2) }}</td>
+                            <td class="ta-r" :class="r.creditAvailable < 0 ? 'text-red' : ''">{{ Number(r.creditAvailable).toFixed(2) }}</td>
+                            <td>
+                              <button class="link-btn" @click="openWcLedger(r)">对账</button>
+                              <button v-if="r.creditBalance > 0" class="link-btn" @click="openWcRepay(r)">收款</button>
+                            </td>
+                          </tr>
+                          <tr v-if="!wcList.length">
+                            <td colspan="7" class="muted" style="text-align:center;padding:18px">没有符合条件的客户</td>
+                          </tr>
+                        </tbody>
+                        <tfoot v-if="wcList.length">
+                          <tr class="sum-row">
+                            <td colspan="3">本页合计 {{ wcList.length }} 户</td>
+                            <td>¥{{ money(wcList.reduce((s,r)=>s+Number(r.creditLimit||0),0)) }}</td>
+                            <td class="bold">¥{{ money(wcList.reduce((s,r)=>s+Number(r.creditUsed||0),0)) }}</td>
+                            <td>¥{{ money(wcList.reduce((s,r)=>s+Number(r.creditAvailable||0),0)) }}</td>
+                            <td></td>
+                          </tr>
+                        </tfoot>
+                      </table>
+
+                      <Pager :page="wcPage" :size="wcSize" :total="wcTotal"
+                        @update:page="v=>{wcPage=v;loadWcList()}" @update:size="v=>{wcSize=v;wcPage=1;loadWcList()}"></Pager>
+                    </div>
+                  </div>
+                </section>

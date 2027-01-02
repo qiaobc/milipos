@@ -1,0 +1,54 @@
+零售系统 V1.0.0 · 交接说明（打包日期 2026-12-15）
+====================================================
+
+一、这套东西是什么
+  1) backend-nestjs   —— 零售后台（NestJS + MySQL），既提供后台管理界面，也提供收银台用的 /api/pos/* 兼容接口
+  2) client\零售系统收银台 —— WPF/.NET 8 收银台源码（由「米粒收银台前台」复制改名而来，已适配本后台）
+  3) client\发布\零售系统收银台 —— 已发布好的收银台（零售系统收银台.exe，framework-dependent，需 .NET 8 Desktop Runtime）
+  4) database        —— 数据库脚本
+  5) docs            —— 文档（收银员权限细则等）
+
+二、换机器怎么跑起来
+  1. 装 Node 18+（当前开发机是 v22）、MySQL 8、.NET 8 SDK（含 Windows Desktop Runtime）
+  2. 建库导入：mysql -uroot -p < database\*.sql（库名 jsh_pos，字符集 utf8mb4）
+  3. 改 backend-nestjs\.env：
+       DB_HOST=127.0.0.1  DB_PORT=3306  DB_USER=root  DB_PASSWORD=你的密码  DB_NAME=jsh_pos
+       PORT=54619        （换机器端口冲突就改这个，客户端配置要同步改）
+  4. cd backend-nestjs
+       npm install          ← 压缩包里已带 node_modules，一般可跳过；换 Node 大版本才需要重装
+       npx tsc -p tsconfig.json
+       node dist/main.js    ← 启动后访问 http://127.0.0.1:54619/
+  5. 后台账号：admin / 123456（超级管理员）
+     收银员数字工号（收银台登录用）：1001 / 100100（张小明，收银员）、1002 / 100200（李店长，店长）
+
+三、收银台（.exe）怎么连本机后台
+  客户端按顺序读三处配置，后读的覆盖先读的：
+    1) exe 同目录 appsettings.json（发布目录里那份，日常改这个）
+    2) 当前工作目录 appsettings.json
+    3) %LOCALAPPDATA%\MiLiCashier\appsettings.json（激活信息会写这里）
+  要改的关键项（Backend 段）：
+    "Url": "http://127.0.0.1:54619"
+    "Token": ""            ← 留空则首次启动弹「初始化」，填后台网址 + 管理员账号密码拿令牌
+    "ShopName": "临沂罗庄店"
+    "Offline": false
+    Login 段是断网兜底账号（纯数字，如 1001 / 100100）
+  改完 exe 源码重新编译：
+    cd client\零售系统收银台
+    dotnet build  -c Release
+    dotnet publish -c Release -r win-x64 --self-contained false -o ..\发布\零售系统收银台
+
+四、今天这版改了什么（2026-12-15）
+  1) 新增 /api/pos/* 兼容层（pos-compat 模块）：商品下发(分页,默认全部)、分类、配置、权限、支付方式、
+     结账、查单、退货、今日汇总、条码查商品、快速建档，字段严格对齐 .exe 客户端的解析口径
+  2) 收银台源码适配：登录解析本后台返回结构、/pos/perms 权限映射、程序改名「零售系统收银台」
+  3) 【修】收银台登录优先级：原来本机设备账号优先且一律按管理员放行 → 后台角色/权限形同虚设；
+     改为后台可达时以后台答复为准，仅断网用本机账号兜底
+  4) 【修】客户端配置文件互相覆盖导致「后台地址为空、商品同步失败」
+  5) 收银台权限从 14 项扩到 29 项（按钮级），三角色默认值落库，SQL 见
+     backend-nestjs\sql\20261215_pos_perms_detail.sql
+  6) 【修】PUT /api/system/users/:id 同时支持 roleIds 与 roles(角色代码)
+
+五、这份压缩包里没带的东西（节省体积，可自行重装/重建）
+  - 旧的安装包 client\零售系统收银台\安装包\（旧 1.0.07/1.0.09 setup，与本系统无关）
+  - 旧的自包含单文件 client\零售系统收银台\dist\MiLiCashier.exe（70MB，老客户端产物）
+  - 编译中间产物 bin\ obj\

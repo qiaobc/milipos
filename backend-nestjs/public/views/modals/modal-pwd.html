@@ -1,0 +1,10 @@
+      <div v-if="pwdModal" class="modal-mask ws-page" @click.self="pwdModal=false">
+        <div class="modal small">
+          <div class="modal-head"><h3>重置密码 · {{ pwdTarget.username }}</h3><button class="modal-close" @click="pwdModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-group"><label>新密码</label><input v-model="pwdValue" type="password" class="setting-input" placeholder="至少 6 位" @keyup.enter="submitPwd"></div>
+            <div class="form-hint">重置后该用户的旧登录令牌立即失效，需要重新登录。</div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="pwdModal=false">取消</button><button class="btn primary" @click="submitPwd">确认重置</button></div>
+        </div>
+      </div>

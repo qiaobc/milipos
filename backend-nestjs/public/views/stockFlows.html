@@ -1,0 +1,79 @@
+          <section v-if="pageTabsOn.stockFlows" v-show="page==='stockFlows'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>库存流水</h3>
+                <div class="head-tools">
+                  <button class="btn primary" @click="reloadStockFlows">查询</button>
+                  <button class="btn" @click="resetStockFlowFilter">重置</button>
+                </div>
+              </div>
+              <filter-bar v-model:open="flt.stockFlows" hint="入库数量为正、出库为负，转仓与盘盈盘亏同一单据双向记账">
+                <div class="df-row">
+                  <div class="df-f"><label>查询日期</label>
+                    <div class="df-range">
+                      <date-pick v-model="stockFlowDateFrom" v-model:range-end="stockFlowDateTo" range></date-pick>
+                    </div>
+                  </div>
+                  <div class="df-f"><label>机构</label>
+                    <select v-model="stockFlowStoreId" @change="reloadStockFlows">
+                      <option value="">全部机构</option>
+                      <option v-for="s in currentStoreOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>仓库</label>
+                    <select v-model="stockFlowWarehouseId" @change="reloadStockFlows">
+                      <option value="">全部仓库</option>
+                      <option v-for="w in inventoryWarehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>单据类型</label>
+                    <select v-model="stockFlowType">
+                      <option :value="undefined">全部类型</option>
+                      <option v-for="t in FLOW_TYPES" :key="t.value" :value="t.value">{{ t.text }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>出入库标志</label>
+                    <div class="df-radios">
+                      <label><input type="radio" value="" v-model="stockFlowDirection" @change="reloadStockFlows">全部</label>
+                      <label><input type="radio" value="in" v-model="stockFlowDirection" @change="reloadStockFlows">入库</label>
+                      <label><input type="radio" value="out" v-model="stockFlowDirection" @change="reloadStockFlows">出库</label>
+                    </div>
+                  </div>
+                  <div class="df-f"><label>单据编号</label><input v-model="stockFlowNo" placeholder="单据编号" @keyup.enter="reloadStockFlows"></div>
+                  <div class="df-f"><label>商品名称</label><input v-model="stockFlowProductName" placeholder="商品名称" @keyup.enter="reloadStockFlows"></div>
+                  <div class="df-f"><label>国际条码</label><input v-model="stockFlowBarcode" placeholder="条码 / 辅码" @keyup.enter="reloadStockFlows"></div>
+                  <div class="df-f"><label>关键字</label><input v-model="stockFlowKeyword" placeholder="单号 / 关联单号 / 商品" @keyup.enter="reloadStockFlows"></div>
+                </div>
+              </filter-bar>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>单据号</th><th>类型</th><th>商品</th><th>仓库</th><th>数量</th><th>成本价</th><th>金额</th><th>关联单号</th><th>时间</th></tr></thead>
+                  <tbody>
+                    <tr v-for="f in stockFlows" :key="f.id">
+                      <td class="mono">{{ f.changeNo }}</td><td>{{ flowTypeName(f.type) }}</td><td>{{ f.productName }}</td>
+                      <td>{{ f.warehouseName }}</td><td>{{ f.qty }}</td><td>¥{{ money(f.costPrice) }}</td>
+                      <td>¥{{ money(f.amount) }}</td><td class="mono">{{ f.relatedNo||'-' }}</td>
+                      <td class="time">{{ fmtTime(f.createdAt) }}</td>
+                    </tr>
+                    <tr v-if="!stockFlows.length && reqBusy('/inventory/flows')"><td colspan="9" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!stockFlows.length"><td colspan="9" class="empty">暂无出入库流水</td></tr>
+                  </tbody>
+                  <!-- 表尾合计行（1.54.0）：本页出入库数量与金额合计，成本价列是单价不合计 -->
+                  <tfoot v-if="stockFlows.length">
+                    <tr class="sum-row">
+                      <td>本页合计</td>
+                      <td>{{ stockFlows.length }} 条</td>
+                      <td></td>
+                      <td></td>
+                      <td>{{ stockFlows.reduce((s,f)=>s+Number(f.qty||0),0) }}</td>
+                      <td></td>
+                      <td>¥{{ money(stockFlows.reduce((s,f)=>s+Number(f.amount||0),0)) }}</td>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <Pager :busy="reqBusy('/inventory/flows')" :page="stockFlowPage" :size="stockFlowSize" :total="stockFlowTotal"
+                     @update:page="v=>{stockFlowPage=v;loadStockFlows()}" @update:size="v=>{stockFlowSize=v;loadStockFlows()}"/>
+            </div>
+          </section>

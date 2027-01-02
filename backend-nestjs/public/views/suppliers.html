@@ -1,0 +1,38 @@
+          <section v-if="pageTabsOn.suppliers" v-show="page==='suppliers'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>供应商档案</h3>
+                <div class="head-tools">
+                  <input v-model="supplierKeyword" placeholder="名称/编码/助记码/联系人/电话" class="tool-input" @keyup.enter="reloadSuppliers">
+                  <select v-model.number="supplierTypeFilter" class="tool-select" @change="reloadSuppliers">
+                    <option :value="0">全部类型</option>
+                    <option v-for="t in SUPPLIER_TYPES" :key="t.value" :value="t.value">{{ t.name }}</option>
+                  </select>
+                  <button class="btn" @click="reloadSuppliers">查询</button>
+                  <button class="btn" @click="openIo('suppliers')">导入</button>
+                  <button class="btn" @click="exportIo('suppliers')">导出</button>
+                  <button class="btn primary" @click="showSupplierModal(null)">+ 新增供应商</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table sup-table">
+                  <colgroup><col style="width:32px"><col><col style="width:72px"><col style="width:86px"><col style="width:58px"><col style="width:132px"><col style="width:58px"><col style="width:44px"><col style="width:92px"></colgroup>
+                  <thead><tr><th>ID</th><th>供应商名称</th><th>编码</th><th>归属门店</th><th>经营方式</th><th>联系人 / 电话</th><th>结算方式</th><th>证照</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="s in supplierPaged" :key="s.id">
+                      <td>{{ s.id }}</td><td class="bold" :title="(s.address?('地址：'+s.address):'')">{{ s.displayName || s.name }}</td><td class="mono">{{ s.code||'-' }}</td>
+                      <td><span class="ss-owner" :class="Number(s.storeId)>0?'ss-owner-store':''">{{ Number(s.storeId)>0 ? (s.storeName||'门店专属') : '总部' }}</span></td>
+                      <td><span class="type-badge" :class="'type-'+(s.supplierType||1)">{{ s.supplierTypeText||'购销' }}</span></td>
+                      <td class="mono">{{ s.contact||'-' }}<span class="sup-phone">{{ s.phone||'-' }}</span></td>
+                      <td>{{ s.settlementText }}</td>
+                      <td><span class="lic-count" :class="{zero:!s.licenseCount}">{{ s.licenseCount||0 }} 张</span></td>
+                      <td class="nowrap"><button class="link-btn" @click="showSupplierModal(s)">修改</button><button class="link-btn danger" @click="removeSupplier(s)">删除</button></td>
+                    </tr>
+                    <tr v-if="!supplierPaged.length && reqBusy('/suppliers/page')"><td colspan="9" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!supplierPaged.length"><td colspan="9" class="empty">暂无供应商，点击右上角新增</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <Pager :busy="reqBusy('/suppliers/page')" :page="supplierPage" :size="supplierSize" :total="supplierTotal"
+                     @update:page="v=>{supplierPage=v;loadSupplierPage()}" @update:size="v=>{supplierSize=v;supplierPage=1;loadSupplierPage()}"/>
+            </div>
+          </section>

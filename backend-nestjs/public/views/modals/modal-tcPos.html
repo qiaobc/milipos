@@ -1,0 +1,26 @@
+      <div v-if="tcPosModal" class="modal-mask ws-page" @click.self="tcPosModal=false">
+        <div class="modal tc-pos-modal">
+          <div class="modal-head"><h3>次卡核销 · {{ posMember ? posMember.name : '' }}</h3><button class="modal-close" @click="tcPosModal=false">×</button></div>
+          <div class="modal-body">
+            <table class="data-table">
+              <thead><tr><th>卡名称</th><th>卡号</th><th>剩余次数</th><th>到期</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr v-for="c in tcPosCards" :key="c.id" :class="{ 'row-muted': !c.usable }">
+                  <td>{{ c.templateName }}</td>
+                  <td class="mono">{{ c.cardNo }}</td>
+                  <td><strong>{{ c.remainTimes }}</strong> / {{ c.totalTimes }}</td>
+                  <td>{{ c.validTo || '永久' }}</td>
+                  <td>
+                    <span v-if="c.usable" class="badge st-1">可用</span>
+                    <span v-else class="form-hint">{{ c.reason }}</span>
+                  </td>
+                  <td><button class="link-btn" :disabled="!c.usable" @click="posVerifyFromCard(c)">核销</button></td>
+                </tr>
+                <tr v-if="!tcPosCards.length"><td colspan="6" class="empty">这个会员名下没有次卡</td></tr>
+              </tbody>
+            </table>
+            <div class="form-hint">核销只扣次数、不算营业额（营业额在卖卡当期已确认），本次核销计入当前门店业绩。</div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="tcPosModal=false">关闭</button></div>
+        </div>
+      </div>

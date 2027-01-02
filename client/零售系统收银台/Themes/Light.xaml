@@ -1,0 +1,148 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ============================================================================
+         米粒掌柜收银台 · 亮色主题（白色）
+         ============================================================================
+         与 Dark.xaml 同一套键名，只是取值不同 —— 换主题 = 整本字典替换。
+
+         ★ 亮色不是"把暗色反过来"这么简单，三处刻意的差异：
+           1. Gold（合计金额）：暗色用亮金 #F3BD23（深底上才跳），
+              亮色必须换成深琥珀 #B45309 —— 亮金铺在白底上根本看不清。
+           2. WarnDeep / Amber 同理走深色，保证浅底上的对比度。
+           3. 卡片（BgPanel #FFFFFF）比窗口底（BgApp #F4F5F7）更白，
+              靠"白卡浮在浅灰上"制造层次（暗色是靠"亮卡浮在深底上"）。
+         ============================================================================ -->
+
+    <!-- ============ 一、底色与结构 ============ -->
+    <SolidColorBrush x:Key="BgApp"      Color="#F4F5F7"/>   <!-- 窗口底 -->
+    <SolidColorBrush x:Key="BgBar"      Color="#FFFFFF"/>   <!-- 顶栏 / 底部功能条 -->
+    <SolidColorBrush x:Key="BgPanel"    Color="#FFFFFF"/>   <!-- 卡片 / 分区底 -->
+    <SolidColorBrush x:Key="BgCell"     Color="#EEF1F5"/>   <!-- 卡片里的块、次要按钮底 -->
+    <SolidColorBrush x:Key="BgHover"    Color="#E3E8F0"/>   <!-- 悬停 -->
+    <SolidColorBrush x:Key="BgInset"    Color="#FFFFFF"/>   <!-- 内嵌区（输入框 / 表体）-->
+    <SolidColorBrush x:Key="BgSel"      Color="#E8F0FB"/>   <!-- 选中行底 -->
+    <SolidColorBrush x:Key="LineC"      Color="#DCE0E6"/>   <!-- 分隔线 / 描边 -->
+    <SolidColorBrush x:Key="LineSoft"   Color="#EAEDF1"/>   <!-- 更淡的分隔线 -->
+    <SolidColorBrush x:Key="ShadowC"    Color="#22000000"/> <!-- 投影（浅底上要淡）-->
+
+    <!-- ============ 二、文字 ============ -->
+    <SolidColorBrush x:Key="TxtMain"    Color="#1F2937"/>
+    <SolidColorBrush x:Key="TxtDim"     Color="#5A6270"/>
+    <SolidColorBrush x:Key="TxtOff"     Color="#9AA0A8"/>
+    <SolidColorBrush x:Key="TxtOnBrand" Color="#FFFFFF"/>
+
+    <!-- ============ 三、品牌与状态色（v1.0.26 科技蓝体系）============
+         与 Dark.xaml 同一套四层语义：主色蓝 / 强调金 / 语义色 / 收敛的次级蓝。
+         亮色下金额金用深琥珀 #B45309（亮金铺白底看不清，这是刻意差异）。 -->
+    <SolidColorBrush x:Key="Brand"      Color="#2563EB"/>
+    <SolidColorBrush x:Key="BrandHov"   Color="#1D4FD1"/>
+    <SolidColorBrush x:Key="BrandDeep"  Color="#1A44B8"/>
+    <SolidColorBrush x:Key="Gold"       Color="#A16207"/>   <!-- ★ 亮色下金额金用深琥珀 -->
+    <SolidColorBrush x:Key="Amber"      Color="#B45309"/>
+    <SolidColorBrush x:Key="Blue"       Color="#1D4FD1"/>
+    <SolidColorBrush x:Key="BlueHov"    Color="#2563EB"/>
+    <!-- 结算键 = 主色蓝三档（浅底用深一档保证白字对比度） -->
+    <SolidColorBrush x:Key="PayGo"      Color="#2563EB"/>
+    <SolidColorBrush x:Key="PayGoHov"   Color="#1D4FD1"/>
+    <SolidColorBrush x:Key="PayGoDown"  Color="#1A44B8"/>
+    <SolidColorBrush x:Key="Success"    Color="#16A34A"/>
+    <SolidColorBrush x:Key="SuccessHov" Color="#15803D"/>
+    <SolidColorBrush x:Key="SuccessDeep" Color="#15803D"/>
+    <SolidColorBrush x:Key="Warn"       Color="#A16207"/>
+    <SolidColorBrush x:Key="WarnDeep"   Color="#92400E"/>
+    <SolidColorBrush x:Key="Danger"     Color="#DC2626"/>
+    <SolidColorBrush x:Key="DangerHov"  Color="#B91C1C"/>
+    <!-- v1.0.61：收款记录里「已退款」整行的底色（键名与 Dark.xaml 一致）-->
+    <SolidColorBrush x:Key="RowRefundBg" Color="#FCEBEB"/>
+    <SolidColorBrush x:Key="RowRefundFg" Color="#B91C1C"/>
+    <SolidColorBrush x:Key="Teal"       Color="#1D4FD1"/>   <!-- 现金收款：v1.0.26 收敛到主色蓝阶 -->
+    <SolidColorBrush x:Key="TealHov"    Color="#2563EB"/>
+    <SolidColorBrush x:Key="PayOther"   Color="#64748B"/>   <!-- 自定义付款方式角标（v1.0.34） -->
+    <!-- 顶栏 WiFi 徽标底（v1.0.35）：以前写死深藏青，浅色主题下白底上顶着一块深色很难看；
+         现在跟主题走 —— 浅色主题用浅灰白底，断网时才染浅红。 -->
+    <SolidColorBrush x:Key="WifiBadgeBg"    Color="#EEF1F5"/>
+    <SolidColorBrush x:Key="WifiOffBadgeBg" Color="#FDE7E7"/>
+
+    <!-- ============ 四、控件专用 ============ -->
+    <SolidColorBrush x:Key="FieldBg"    Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="FieldLine"  Color="#CBD2DC"/>
+    <SolidColorBrush x:Key="FieldFg"    Color="#1F2937"/>
+    <SolidColorBrush x:Key="FieldHint"  Color="#9AA0A8"/>
+    <SolidColorBrush x:Key="BtnGhostBg" Color="#E8E9EC"/>
+    <SolidColorBrush x:Key="BtnGhostFg" Color="#444444"/>
+    <SolidColorBrush x:Key="BtnGhostHov" Color="#DCE0E6"/>
+    <SolidColorBrush x:Key="SelBg"      Color="#E8F0FB"/>
+    <SolidColorBrush x:Key="SelFg"      Color="#115199"/>
+    <SolidColorBrush x:Key="Overlay"    Color="#66000000"/>
+
+    <!-- ============ 五、补充语义色（与 Dark.xaml 同键名）============ -->
+    <SolidColorBrush x:Key="BgPressed"   Color="#D5DCE6"/>
+    <SolidColorBrush x:Key="OnGold"      Color="#FFFFFF"/>  <!-- 深琥珀底上用白字 -->
+    <SolidColorBrush x:Key="WashLight"   Color="#22000000"/>
+
+    <!-- 图标色系：v1.0.26 收敛到蓝色系三档 -->
+    <SolidColorBrush x:Key="IconBlue"    Color="#2563EB"/>
+    <SolidColorBrush x:Key="IconSky"     Color="#5B8DEF"/>
+    <SolidColorBrush x:Key="IconPurple"  Color="#6B7FD1"/>
+    <SolidColorBrush x:Key="Purple"      Color="#6B7FD1"/>
+
+    <SolidColorBrush x:Key="DevCell"     Color="#F1F3F6"/>
+    <SolidColorBrush x:Key="DevTxt"      Color="#A0A6B0"/>
+
+    <SolidColorBrush x:Key="GoldWash"    Color="#FFF7E6"/>
+    <SolidColorBrush x:Key="GoldLine"    Color="#F5D08A"/>
+    <SolidColorBrush x:Key="GoldText"    Color="#B45309"/>
+    <SolidColorBrush x:Key="GoldTextDim" Color="#A16207"/>
+
+    <SolidColorBrush x:Key="WarnWash"    Color="#FFF7E6"/>
+    <SolidColorBrush x:Key="WarnLine"    Color="#FFD9A8"/>
+    <SolidColorBrush x:Key="WarnText"    Color="#B25E00"/>
+    <SolidColorBrush x:Key="WarnTextDim" Color="#8A5A00"/>
+
+    <SolidColorBrush x:Key="DangerWash"  Color="#FDECEC"/>
+    <SolidColorBrush x:Key="DangerLine"  Color="#F3C6C6"/>
+    <SolidColorBrush x:Key="DangerText"  Color="#B42318"/>
+
+    <SolidColorBrush x:Key="SuccessWash" Color="#E8F7EE"/>
+    <SolidColorBrush x:Key="SuccessLine" Color="#A7DCBB"/>
+    <SolidColorBrush x:Key="SuccessText" Color="#15803D"/>
+
+    <SolidColorBrush x:Key="BrandWash"   Color="#FFE3CC"/>
+
+    <SolidColorBrush x:Key="WeChat"      Color="#1AAD19"/>
+    <SolidColorBrush x:Key="AliPay"      Color="#1677FF"/>
+
+    <!-- ============ 六、v102 新增（与 Dark.xaml 同键名）============
+         白色主题下这几组值的取法和暗色**相反**：
+           · 暗色靠"块比卡片亮"分层；白色靠"块比卡片暗一点点 + 一根描边"分层，
+             因为卡片本身已经是纯白（#FFFFFF），再亮就没得亮了。
+           · 商品名用 #101828（比 TxtMain 的 #1F2937 再深一档）并加粗 —— 直接回应
+             Linyi「商品区白色主题下商品名称不明显」。
+           · 购物车选中行：浅蓝底 + 深蓝字。**千万别学暗色用白字** ——
+             白字压浅蓝底同样看不清，这正是本轮要修的 bug。 -->
+    <SolidColorBrush x:Key="GoodsCell"    Color="#F2F5FA"/>   <!-- 商品块底（比卡片暗一档） -->
+    <SolidColorBrush x:Key="GoodsCellHov" Color="#E4EBF7"/>   <!-- 商品块悬停 -->
+    <SolidColorBrush x:Key="GoodsLine"    Color="#D3DAE5"/>   <!-- 商品块描边（白底上靠它显形） -->
+    <SolidColorBrush x:Key="GoodsName"    Color="#101828"/>   <!-- 商品名：最深的一档 -->
+
+    <SolidColorBrush x:Key="CartSelBg"    Color="#DCE9FB"/>   <!-- 购物车选中行底 -->
+    <SolidColorBrush x:Key="CartSelFg"    Color="#0B3C7A"/>   <!-- 购物车选中行字 -->
+
+    <SolidColorBrush x:Key="PayCellBg"    Color="#F7F9FC"/>
+    <SolidColorBrush x:Key="PayCellLine"  Color="#D3DAE5"/>
+    <SolidColorBrush x:Key="PayCellOn"    Color="#2563EB"/>   <!-- 选中描边：统一到主色蓝阶 -->
+    <SolidColorBrush x:Key="PayCellOnBg"  Color="#EAF2FE"/>
+    <SolidColorBrush x:Key="PayCellOffBg" Color="#F1F3F6"/>
+    <SolidColorBrush x:Key="PayCellOffFg" Color="#A6ADB9"/>
+
+    <SolidColorBrush x:Key="PaySumDue"    Color="#E5484D"/>
+    <SolidColorBrush x:Key="PaySumPaid"   Color="#16A34A"/>
+
+    <SolidColorBrush x:Key="KeyCapBg"     Color="#E3E8F0"/>
+    <SolidColorBrush x:Key="KeyCapFg"     Color="#5A6473"/>
+
+    <SolidColorBrush x:Key="SplitWash"    Color="#FFF7E6"/>
+    <SolidColorBrush x:Key="SplitLine"    Color="#F5D08A"/>
+
+</ResourceDictionary>

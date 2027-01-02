@@ -1,0 +1,8 @@
+D:\零售系统-V1.0.0\client\零售系统收银台\ReceiptPrinter.cs(190,44): warning CS8602: 解引用可能出现空引用。 [D:\零售系统-V1.0.0\client\零售系统收银台\MiLiCashier_f31jnz40_wpftmp.csproj]
+D:\零售系统-V1.0.0\client\零售系统收银台\ReceiptPrinter.cs(201,36): warning CS8602: 解引用可能出现空引用。 [D:\零售系统-V1.0.0\client\零售系统收银台\MiLiCashier_f31jnz40_wpftmp.csproj]
+D:\零售系统-V1.0.0\client\零售系统收银台\MainWindow.xaml.cs(2314,50): warning CS8602: 解引用可能出现空引用。 [D:\零售系统-V1.0.0\client\零售系统收银台\MiLiCashier_f31jnz40_wpftmp.csproj]
+D:\零售系统-V1.0.0\client\零售系统收银台\MainWindow.xaml.cs(5084,74): warning CS8604: “void MainWindow.AutoShowCouponPicker(string cardNo, long memberId)”中的形参“cardNo”可能传入 null 引用实参。 [D:\零售系统-V1.0.0\client\零售系统收银台\MiLiCashier_f31jnz40_wpftmp.csproj]
+D:\零售系统-V1.0.0\client\零售系统收银台\ReceiptPrinter.cs(190,44): warning CS8602: 解引用可能出现空引用。 [D:\零售系统-V1.0.0\client\零售系统收银台\MiLiCashier.csproj]
+D:\零售系统-V1.0.0\client\零售系统收银台\ReceiptPrinter.cs(201,36): warning CS8602: 解引用可能出现空引用。 [D:\零售系统-V1.0.0\client\零售系统收银台\MiLiCashier.csproj]
+D:\零售系统-V1.0.0\client\零售系统收银台\MainWindow.xaml.cs(2314,50): warning CS8602: 解引用可能出现空引用。 [D:\零售系统-V1.0.0\client\零售系统收银台\MiLiCashier.csproj]
+D:\零售系统-V1.0.0\client\零售系统收银台\MainWindow.xaml.cs(5084,74): warning CS8604: “void MainWindow.AutoShowCouponPicker(string cardNo, long memberId)”中的形参“cardNo”可能传入 null 引用实参。 [D:\零售系统-V1.0.0\client\零售系统收银台\MiLiCashier.csproj]

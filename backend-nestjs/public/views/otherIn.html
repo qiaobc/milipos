@@ -1,0 +1,65 @@
+          <section v-if="pageTabsOn.otherIn||pageTabsOn.otherOut" v-show="page==='otherIn'||page==='otherOut'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>{{ page==='otherIn' ? '其他入库单' : '其他出库单' }}</h3>
+                <div class="head-tools">
+                  <button class="btn primary" @click="reloadOtherStocks">查询</button>
+                  <button class="btn" @click="resetOtherFilter">重置</button>
+                  <button class="btn primary" @click="showOtherModal(page==='otherIn'?5:6)">+ 新建{{ page==='otherIn' ? '入库' : '出库' }}单</button>
+                </div>
+              </div>
+              <filter-bar v-model:open="flt.otherStock">
+                <div class="df-row">
+                  <div class="df-f"><label>查询日期</label>
+                    <div class="df-range">
+                      <date-pick v-model="otherDateFrom" v-model:range-end="otherDateTo" range></date-pick>
+                    </div>
+                  </div>
+                  <div class="df-f"><label>机构</label>
+                    <select v-model="otherStoreId" @change="reloadOtherStocks">
+                      <option value="">全部机构</option>
+                      <option v-for="s in currentStoreOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>仓库</label>
+                    <select v-model="otherWarehouseId" @change="reloadOtherStocks">
+                      <option value="">全部仓库</option>
+                      <option v-for="w in inventoryWarehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>单据编号</label><input v-model="otherNo" placeholder="单据编号" @keyup.enter="reloadOtherStocks"></div>
+                  <div class="df-f"><label>商品名称</label><input v-model="otherProductName" placeholder="商品名称" @keyup.enter="reloadOtherStocks"></div>
+                  <div class="df-f"><label>关键字</label><input v-model="otherKeyword" placeholder="单据号 / 商品" @keyup.enter="reloadOtherStocks"></div>
+                </div>
+              </filter-bar>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>单据号</th><th>类型</th><th>商品</th><th>数量合计</th><th>金额</th><th>备注</th><th>时间</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="o in otherStocks" :key="o.id">
+                      <td class="mono">{{ o.changeNo }}</td><td>{{ o.typeText }}</td><td class="ellipsis">{{ o.productNames }}</td>
+                      <td>{{ o.totalQty }}</td><td>¥{{ money(o.totalAmount) }}</td>
+                      <td class="ellipsis">{{ o.remark||'-' }}</td><td class="time">{{ fmtTime(o.createdAt) }}</td>
+                      <td class="nowrap"><button class="link-btn danger" @click="removeOtherStock(o)">删除</button></td>
+                    </tr>
+                    <tr v-if="!otherStocks.length && reqBusy('/other-stocks')"><td colspan="8" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!otherStocks.length"><td colspan="8" class="empty">暂无单据</td></tr>
+                  </tbody>
+                  <!-- 表尾合计行（1.54.0）：本页其他入库数量与金额合计 -->
+                  <tfoot v-if="otherStocks.length">
+                    <tr class="sum-row">
+                      <td>本页合计</td>
+                      <td>{{ otherStocks.length }} 张</td>
+                      <td></td>
+                      <td>{{ otherStocks.reduce((s,o)=>s+Number(o.totalQty||0),0) }}</td>
+                      <td>¥{{ money(otherStocks.reduce((s,o)=>s+Number(o.totalAmount||0),0)) }}</td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <Pager :busy="reqBusy('/other-stocks')" :page="otherPage" :size="otherSize" :total="otherTotal"
+                     @update:page="v=>{otherPage=v;loadOtherStocks()}" @update:size="v=>{otherSize=v;loadOtherStocks()}"/>
+            </div>
+          </section>

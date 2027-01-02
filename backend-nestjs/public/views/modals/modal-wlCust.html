@@ -1,0 +1,35 @@
+      <div v-if="wlCustModal" class="modal-mask ws-page" @click.self="wlCustModal=false">
+        <div class="modal">
+          <div class="modal-head"><h3>{{ wlCustEditing ? '修改批发客户' : '新增批发客户' }}</h3><button class="modal-close" @click="wlCustModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-group"><label>客户名称</label><input v-model="wlCustForm.name" class="full" placeholder="如：王记超市"></div>
+            <div class="form-group"><label>客户编号 / 区域</label>
+              <div class="two-col"><input v-model="wlCustForm.code" placeholder="编号，选填"><input v-model="wlCustForm.area" placeholder="区域，如 兰山区"></div>
+            </div>
+            <div class="form-group"><label>客户等级（决定批发价）</label>
+              <select v-model.number="wlCustForm.levelId" class="tool-select full">
+                <option :value="0">未定级（按零售价）</option>
+                <option v-for="l in wlLevels" :key="l.id" :value="l.id">{{ l.name }}（{{ l.rate }}%）</option>
+              </select>
+            </div>
+            <div class="form-group"><label>联系人 / 电话</label>
+              <div class="two-col"><input v-model="wlCustForm.contact" placeholder="联系人"><input v-model="wlCustForm.phone" placeholder="电话"></div>
+            </div>
+            <div class="form-group"><label>赊账额度（0 = 不允许赊账）</label>
+              <input v-model.number="wlCustForm.creditLimit" type="number" min="0" step="0.01" class="full" placeholder="0.00">
+              <div class="form-hint">给这个客户最多能挂多少应收；开单选「赊账」时按这个额度卡。</div>
+            </div>
+            <div class="form-group"><label>收货地址</label><input v-model="wlCustForm.address" class="full"></div>
+            <div class="form-group"><label>状态</label>
+              <select v-model.number="wlCustForm.status" class="tool-select full">
+                <option :value="1">启用</option><option :value="0">停用</option>
+              </select>
+            </div>
+            <div class="form-group"><label>备注</label><input v-model="wlCustForm.remark" class="full"></div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="wlCustModal=false">取消</button>
+            <button class="btn primary" @click="submitWlCustomer">保存</button>
+          </div>
+        </div>
+      </div>

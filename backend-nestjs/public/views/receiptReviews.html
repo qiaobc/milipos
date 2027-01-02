@@ -1,0 +1,101 @@
+<!-- 页面：顾客评价（page=receiptReviews）
+     内容：小票二维码进来的顾客评价列表，可按条件筛选，逐条回复或开关评价是否对外显示。
+     逻辑：public/vendor/app.js —— loadReceiptReviews / rrOpenReply / rrSaveReply / rrToggleStatus。 -->
+          <section v-if="pageTabsOn.receiptReviews" v-show="page==='receiptReviews'" class="page">
+            <div class="panel">
+              <div class="panel-head">
+                <h3>顾客评价</h3>
+                <div class="head-tools">
+                  <span class="text-muted" style="font-size:12px;margin-right:8px">小票二维码设为「评价系统」后，顾客扫码提交的评价都汇总在这里</span>
+                  <button class="btn" @click="loadReceiptReviews(1)">刷新</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="rr-stats">
+                  <div class="rr-stat"><span class="rr-num">{{ rrStats.total }}</span><span class="rr-lb">评价总数</span></div>
+                  <div class="rr-stat"><span class="rr-num">{{ rrStats.avg }}</span><span class="rr-lb">平均分（5 分制）</span></div>
+                  <div class="rr-stat"><span class="rr-num">{{ rrStats.goodRate }}%</span><span class="rr-lb">好评率（4 星及以上）</span></div>
+                  <div class="rr-stat"><span class="rr-num rr-bad">{{ rrStats.bad }}</span><span class="rr-lb">差评（2 星及以下）</span></div>
+                </div>
+
+                <div class="rr-dist">
+                  <div class="rr-dist-row" v-for="d in rrStats.dist" :key="'d'+d.score">
+                    <span class="rr-dist-lb">{{ d.score }} 星</span>
+                    <span class="rr-dist-bar"><i :style="{ width: rrDistPct(d.count) + '%' }"></i></span>
+                    <span class="rr-dist-num">{{ d.count }}</span>
+                  </div>
+                </div>
+
+                <div class="toolbar-line">
+                  <select v-model="rrFilter.score" class="tool-select" @change="loadReceiptReviews(1)">
+                    <option value="">全部评分</option>
+                    <option value="5">5 星</option>
+                    <option value="4">4 星</option>
+                    <option value="3">3 星</option>
+                    <option value="2">2 星</option>
+                    <option value="1">1 星</option>
+                  </select>
+                  <select v-model="rrFilter.status" class="tool-select" @change="loadReceiptReviews(1)">
+                    <option value="">全部状态</option>
+                    <option value="1">正常</option>
+                    <option value="0">已隐藏</option>
+                  </select>
+                  <input v-model="rrFilter.kw" placeholder="单号 / 评价内容 / 收银员" class="tool-input" @keyup.enter="loadReceiptReviews(1)">
+                  <date-pick v-model="rrFilter.from" v-model:range-end="rrFilter.to" range class="tool-input"></date-pick>
+                  <button class="btn" @click="loadReceiptReviews(1)">查询</button>
+                  <button class="btn" @click="rrResetFilter">重置</button>
+                </div>
+
+                <div class="rr-table-wrap">
+                <table class="data-table rr-table">
+                  <thead><tr>
+                    <th class="nowrap">评价时间</th><th>评价内容</th><th class="nowrap">评分</th>
+                    <th>标签</th><th class="nowrap">门店 / 收银员</th><th>单号</th>
+                    <th class="nowrap">实付</th><th>状态</th><th class="nowrap">操作</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="r in rrList" :key="r.id">
+                      <td class="mono nowrap">{{ r.created_at ? String(r.created_at).replace('T',' ').slice(0,16) : '-' }}</td>
+                      <td class="rr-text">
+                        {{ r.content || '-' }}
+                        <div class="rr-reply" v-if="r.reply">商家回复：{{ r.reply }}</div>
+                      </td>
+                      <td class="nowrap"><span class="rr-stars">{{ rrStars(r.score) }}</span></td>
+                      <td class="rr-tags">{{ r.tags || '-' }}</td>
+                      <td class="nowrap">{{ r.store_name || '-' }}<span class="text-muted"> / {{ r.cashier || '-' }}</span></td>
+                      <td class="mono nowrap">{{ r.order_no }}</td>
+                      <td class="mono">{{ Number(r.amount || 0).toFixed(2) }}</td>
+                      <td><span class="badge" :class="r.status ? 'st-2' : 'st-4'">{{ r.status ? '正常' : '已隐藏' }}</span></td>
+                      <td class="nowrap">
+                        <button class="btn sm" @click="rrOpenReply(r)">回复</button>
+                        <button class="btn sm" @click="rrToggleStatus(r)">{{ r.status ? '隐藏' : '恢复' }}</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!rrList.length"><td colspan="9" class="empty">还没有顾客评价</td></tr>
+                  </tbody>
+                </table>
+                </div>
+                <Pager :page="rrPage" :size="rrSize" :total="rrTotal" @update:page="loadReceiptReviews($event)" @update:size="rrSize=$event;loadReceiptReviews(1)"></Pager>
+              </div>
+            </div>
+
+            <div v-if="rrReplyShow" class="modal-mask" @click.self="rrReplyShow=false">
+              <div class="modal" style="width:520px;">
+                <div class="modal-head"><h3>回复评价</h3>
+                  <button class="modal-x" @click="rrReplyShow=false">×</button>
+                </div>
+                <div class="modal-body">
+                  <div class="rr-quote" v-if="rrReplyRow">
+                    <div class="rr-stars">{{ rrStars(rrReplyRow.score) }} <span class="rr-quote-no">{{ rrReplyRow.order_no }}</span></div>
+                    <div>{{ rrReplyRow.content || '（顾客没有写文字）' }}</div>
+                  </div>
+                  <label class="form-lb">回复内容（顾客在小票评价页看不到二次回复，用于内部跟进和门店改进记录）</label>
+                  <textarea class="tool-input" v-model="rrReplyText" maxlength="500" rows="4" placeholder="例如：非常抱歉给您带来不好的体验，已安排店长跟进处理"></textarea>
+                </div>
+                <div class="modal-foot">
+                  <button class="btn" @click="rrReplyShow=false">取消</button>
+                  <button class="btn primary" @click="rrSaveReply">保存回复</button>
+                </div>
+              </div>
+            </div>
+          </section>

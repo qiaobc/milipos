@@ -1,0 +1,47 @@
+          <section v-if="pageTabsOn.supplierStatements||pageTabsOn.storeStatements" v-show="page==='supplierStatements'||page==='storeStatements'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>{{ page==='supplierStatements' ? '供应商结算单' : '门店结算单' }}</h3>
+                <div class="head-tools">
+                  <select v-model="stmtStatus" class="tool-input" @change="reloadStatements">
+                    <option value="">全部状态</option>
+                    <option value="1">待结算</option>
+                    <option value="2">已结算</option>
+                  </select>
+                  <input v-model="stmtKeyword" placeholder="结算单号/往来单位" class="tool-input" @keyup.enter="reloadStatements">
+                  <button class="btn" @click="reloadStatements">查询</button>
+                  <button class="btn primary" @click="showStmtModal(page==='supplierStatements'?1:2)">+ 生成结算单</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>结算单号</th><th>{{ page==='supplierStatements' ? '供应商' : '往来门店' }}</th><th>结算期间</th><th>应付金额</th><th>扣款</th><th>实结金额</th><th>状态</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="s in stmtList" :key="s.id">
+                      <td class="mono">{{ s.statementNo }}</td><td>{{ s.partyName }}</td>
+                      <td class="mono">{{ s.periodStart }} ~ {{ s.periodEnd }}</td>
+                      <td>¥{{ money(s.totalAmount) }}</td><td>¥{{ money(s.deductAmount) }}</td>
+                      <td class="bold">¥{{ money(s.settleAmount) }}</td>
+                      <td><span class="badge" :class="s.status===2?'st-1':'st-2'">{{ s.statusText }}</span></td>
+                      <td class="nowrap">
+                        <button v-if="s.status===1" class="link-btn" @click="settleStatementRow(s)">确认结算</button>
+                        <span v-else class="muted">{{ fmtTime(s.settledAt) }}</span>
+                      </td>
+                    </tr>
+                    <tr v-if="!stmtList.length && reqBusy('/settle/statements')"><td colspan="8" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!stmtList.length"><td colspan="8" class="empty">暂无结算单，点右上角生成</td></tr>
+                  </tbody>
+                  <tfoot v-if="stmtList.length">
+                    <tr class="sum-row">
+                      <td colspan="3">本页合计 {{ stmtList.length }} 单</td>
+                      <td>¥{{ money(stmtList.reduce((s,r)=>s+Number(r.totalAmount||0),0)) }}</td>
+                      <td>¥{{ money(stmtList.reduce((s,r)=>s+Number(r.deductAmount||0),0)) }}</td>
+                      <td>¥{{ money(stmtList.reduce((s,r)=>s+Number(r.settleAmount||0),0)) }}</td>
+                      <td></td><td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <Pager :busy="reqBusy('/settle/statements')" :page="stmtPage" :size="stmtSize" :total="stmtTotal"
+                     @update:page="v=>{stmtPage=v;loadStatements()}" @update:size="v=>{stmtSize=v;stmtPage=1;loadStatements()}"/>
+            </div>
+          </section>

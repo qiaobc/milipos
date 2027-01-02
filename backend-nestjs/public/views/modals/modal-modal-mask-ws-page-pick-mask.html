@@ -1,0 +1,30 @@
+      <div v-if="pick.open" class="modal-mask ws-page pick-mask" @click.self="pick.open=false">
+        <div class="modal pick-dialog">
+          <div class="modal-head"><h3>{{ pick.title }}</h3><button class="modal-close" @click="pick.open=false">×</button></div>
+          <div class="modal-body pick-body">
+            <div class="pick-bar">
+              <input class="pick-search" v-model="pick.keyword" placeholder="输入名称或编码搜索" @input="pick.page=1">
+              <label class="uf-check"><input type="checkbox" :checked="pickAllChecked" @change="togglePickAll($event)"><span>全选（当前结果 {{ pickFiltered.length }} 项）</span></label>
+              <span class="pick-count">已选 <b>{{ pick.selected.length }}</b> 项</span>
+            </div>
+            <div class="pick-list">
+              <label v-for="it in pickPageList" :key="it.id" class="pick-item" :class="{on: pick.selected.includes(it.id)}">
+                <input type="checkbox" :value="it.id" v-model="pick.selected"><span>{{ it.name }}</span>
+              </label>
+              <div v-if="!pickFiltered.length" class="pick-empty">没有匹配项</div>
+            </div>
+            <div class="pick-foot">
+              <div class="pick-pager">
+                <button type="button" class="btn" :disabled="pick.page<=1" @click="pick.page--">上一页</button>
+                <span class="pick-ptext">{{ pick.page }} / {{ pickPages }} 页，共 {{ pickFiltered.length }} 条</span>
+                <button type="button" class="btn" :disabled="pick.page>=pickPages" @click="pick.page++">下一页</button>
+              </div>
+              <div class="pick-acts">
+                <button type="button" class="btn" @click="clearPick">清空已选</button>
+                <button type="button" class="btn" @click="pick.open=false">取消</button>
+                <button type="button" class="btn primary" @click="commitPick">确定</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>

@@ -1,0 +1,178 @@
+      <div v-if="reqModal" class="modal-mask ws-page" @click.self="reqModal=false">
+        <div class="modal modal-xl">
+          <div class="modal-head"><h3>门店要货</h3><button class="modal-close" @click="reqModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="req-top">
+              <div class="form-group"><label>要货门店 *</label>
+                <select v-model="reqDraft.storeId" @change="loadReplenishAll">
+                  <option v-for="s in storeOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                </select>
+              </div>
+              <div class="form-group"><label>期望到货</label><date-pick v-model="reqDraft.expectDate"></date-pick></div>
+              <div class="form-group"><label>备注</label><input v-model="reqDraft.remark" placeholder="如：周末补货"></div>
+              <div class="form-group span-3"><label>备货覆盖天数</label>
+                <div class="req-cover">
+                  <strong>{{ rpCoverDays }} 天</strong>
+                  <span class="muted">要货周期</span><input type="number" min="1" max="60" v-model.number="rpCfg.cycleDays">
+                  <span class="muted">到货延迟</span><input type="number" min="0" max="30" v-model.number="rpCfg.arriveDays">
+                  <span class="muted">安全天数</span><input type="number" min="0" max="30" v-model.number="rpCfg.safeDays">
+                  <button class="link-btn" @click="saveReqSetting">保存</button>
+                  <span class="req-cover-tip">建议量 = 日均销量 × 覆盖天数 × 节日系数 − 库存 − 在途</span>
+                </div>
+              </div>
+            </div>
+
+            <div v-if="rpSug.holiday" class="req-holiday">
+              🎉 <b>{{ rpSug.holiday.name }}</b> 还有 <b>{{ rpSug.holiday.daysLeft }}</b> 天，已进入备货期，建议量按 <b>×{{ rpSug.holiday.factor }}</b> 放大
+              <span class="muted">{{ rpSug.holiday.startDate }} ~ {{ rpSug.holiday.endDate }}；节后按实际销量自动校准系数</span>
+            </div>
+
+            <div class="tabs-inline" style="margin-top:12px">
+              <button class="tab-btn" :class="{active:reqTab==='suggest'}" @click="switchReqTab('suggest')">建议补货<template v-if="rpSuggestCount">（{{ rpSuggestCount }}）</template></button>
+              <button class="tab-btn" :class="{active:reqTab==='frequent'}" @click="switchReqTab('frequent')">常购清单</button>
+              <button class="tab-btn" :class="{active:reqTab==='manual'}" @click="switchReqTab('manual')">手工 / 扫码</button>
+            </div>
+
+            <!-- ---------- 建议补货 ---------- -->
+            <div v-show="reqTab==='suggest'">
+              <div class="req-toolbar">
+                <div class="df-f"><label>看几天</label>
+                  <select v-model.number="rpSug.days" @change="loadSuggest">
+                    <option :value="14">近 14 天</option>
+                    <option :value="28">近 28 天</option>
+                    <option :value="42">近 42 天</option>
+                    <option :value="60">近 60 天</option>
+                  </select>
+                </div>
+                <label class="chk"><input type="checkbox" v-model="rpSug.onlySuggest" @change="loadSuggest"> 只看要补的</label>
+                <input v-model="rpSug.keyword" placeholder="商品 / 条码" style="width:170px" @keyup.enter="loadSuggest">
+                <button class="btn" @click="loadSuggest">查询</button>
+                <button class="btn primary" @click="reqPickAllSuggest">本页全部加入</button>
+                <span class="muted">{{ rpSug.useSnapshot ? '按有货天数算（断货日不算分母）' : '库存历史不足 7 天，先按自然日算' }}</span>
+              </div>
+              <div class="req-table-wrap">
+                <table class="data-table">
+                  <thead><tr>
+                    <th style="width:34px"></th><th>商品</th>
+                    <th class="num" style="width:66px">日均</th>
+                    <th class="num" style="width:110px">近{{ rpSug.days }}天</th>
+                    <th class="num" style="width:74px">库存</th>
+                    <th class="num" style="width:66px">在途</th>
+                    <th class="num" style="width:112px">建议要货</th>
+                    <th>算量说明</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="it in rpSug.list" :key="it.productId" :class="{ 'row-on': !!reqPicked[it.productId] }">
+                      <td><input type="checkbox" :checked="!!reqPicked[it.productId]" @change="reqToggleSuggest(it)"></td>
+                      <td>
+                        <div class="rc-prod-name" :title="it.productName">{{ it.productName }}</div>
+                        <div class="muted" style="font-size:11.5px">{{ it.sku }}<template v-if="it.spec"> · {{ it.spec }}</template></div>
+                      </td>
+                      <td class="num">{{ it.dailyAvg }}</td>
+                      <td class="num">{{ it.saleQty }}<span v-if="it.shortDays" class="muted">（断{{ it.shortDays }}天）</span></td>
+                      <td class="num" :class="{ 'neg-num': it.stock < 0 }">{{ it.stock }}</td>
+                      <td class="num">{{ it.onway || '-' }}</td>
+                      <td class="num">
+                        <input class="qty-in" type="number" min="0" v-model.number="it.editQty"
+                               :disabled="!reqPicked[it.productId]" @change="reqSyncSuggestQty(it)">
+                      </td>
+                      <td class="calc-note">{{ it.note }}</td>
+                    </tr>
+                    <tr v-if="rpSug.loading"><td colspan="8" class="empty">正在按销量算…</td></tr>
+                    <tr v-else-if="!rpSug.list.length"><td colspan="8" class="empty">没有算得出建议的商品。先把近期销售单打出来，或者到「手工 / 扫码」里直接选。</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="req-sum">
+                <span>勾选 <b>{{ reqPickedCount }}</b> 项（勾上才能改数量）</span>
+                <span>合计 <b>{{ reqPickedTotal }}</b></span>
+              </div>
+            </div>
+
+            <!-- ---------- 常购清单 ---------- -->
+            <div v-show="reqTab==='frequent'">
+              <div class="req-toolbar">
+                <span class="muted">近 90 天这家店要过的货，按最近要货排。数量默认取当前建议量，没有建议就用上次要货量。</span>
+                <button class="btn" @click="loadFrequent">刷新</button>
+              </div>
+              <div class="req-table-wrap">
+                <table class="data-table">
+                  <thead><tr>
+                    <th style="width:34px"></th><th>商品</th>
+                    <th style="width:130px">最近要货</th>
+                    <th class="num" style="width:110px">90 天次数</th>
+                    <th class="num" style="width:110px">上次数量</th>
+                    <th class="num" style="width:112px">本次要货</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="it in rpFreq" :key="it.productId" :class="{ 'row-on': !!reqPicked[it.productId] }">
+                      <td><input type="checkbox" :checked="!!reqPicked[it.productId]" @change="reqToggleFreq(it)"></td>
+                      <td>
+                        <div class="rc-prod-name">{{ it.productName }}</div>
+                        <div class="muted" style="font-size:11.5px">{{ it.sku }}</div>
+                      </td>
+                      <td class="muted">{{ it.lastAt }}</td>
+                      <td class="num">{{ it.times }}</td>
+                      <td class="num">{{ it.lastQty }}</td>
+                      <td class="num">
+                        <input class="qty-in" type="number" min="0" v-model.number="it.editQty"
+                               :disabled="!reqPicked[it.productId]" @change="reqSyncFreqQty(it)">
+                      </td>
+                    </tr>
+                    <tr v-if="!rpFreq.length"><td colspan="6" class="empty">这家店近 90 天还没要过货，用「建议补货」开第一单吧</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- ---------- 手工 / 扫码 ---------- -->
+            <div v-show="reqTab==='manual'">
+              <div class="req-toolbar">
+                <button class="btn" @click="addBlankRow('req')">＋ 添加一行</button>
+                <button class="btn" @click="openProdPicker('req', '')">批量选择商品</button>
+                <span class="muted">扫码枪扫条码可直接定位；行内「＋ 选择商品」逐行录入</span>
+              </div>
+            </div>
+
+            <!-- ---------- 已选清单 ---------- -->
+            <div class="req-sec-title">已选要货明细
+              <span class="muted">共 {{ reqDraft.items.length }} 项，合计 {{ reqPickedTotal }}</span>
+            </div>
+            <div class="req-table-wrap">
+              <table class="data-table">
+                <thead><tr>
+                  <th>商品</th><th style="width:120px" class="num">要货数量</th>
+                  <th style="width:96px">来源</th><th>算量说明</th><th style="width:70px">操作</th>
+                </tr></thead>
+                <tbody>
+                  <tr v-for="(it, idx) in reqDraft.items" :key="it._rowKey || idx" :class="{ 'rc-blank-row': !it.productId }">
+                    <td>
+                      <button v-if="!it.productId" class="pp-row-btn" type="button" @click="openProdPickForRow('req', it)">＋ 选择商品</button>
+                      <span v-else class="rc-prod-name" :title="reqProductName(it)">{{ reqProductName(it) }}</span>
+                    </td>
+                    <td class="num">
+                      <input v-if="it.productId" class="qty-in" type="number" min="0" v-model.number="it.qty">
+                      <span v-else class="txt-muted">-</span>
+                    </td>
+                    <td>
+                      <span v-if="it.source===2" class="badge src-sug">建议</span>
+                      <span v-else-if="it.source===3" class="badge src-fre">常购</span>
+                      <span v-else class="badge src-man">手工</span>
+                    </td>
+                    <td class="calc-note">{{ it.calcNote || '-' }}</td>
+                    <td><button class="link-btn danger" @click="removeReqItem(idx)">删除</button></td>
+                  </tr>
+                  <tr v-if="!reqDraft.items.length">
+                    <td colspan="5" class="empty">还没有商品。上面三个页签里勾选，或在「手工 / 扫码」里选商品</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="reqModal=false">取消</button>
+            <button class="btn" @click="submitReq(true)">存为草稿</button>
+            <button class="btn primary" @click="submitReq(false)">提交申请</button>
+          </div>
+        </div>
+      </div>

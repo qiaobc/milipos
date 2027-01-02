@@ -1,0 +1,139 @@
+          <!-- 页面：门店存款单（page=storeDeposits）
+               内容：① 存款单列表（按日期区间 / 门店 / 状态 / 关键字筛）
+                     ② 新建·编辑弹窗（金额、存款日期、存款方式、银行、账号、经办、交款人、备注）
+                     ③ 审核 / 反审核 / 作废
+               逻辑：public/vendor/app.js —— loadDeposits / openDepositModal / saveDepositForm /
+                     auditDepositRow / cancelDepositRow / voidDepositRow
+               口径：审核后落 fin_ledger 两条账（CASH 出、BANK 进）；反审核红冲，单据退回待审核才能改金额。 -->
+          <section v-if="pageTabsOn.storeDeposits" v-show="page==='storeDeposits'" class="page">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">门店存款单</div>
+                  <div class="panel-sub">收银员把当天现金交上来、店长或财务拿去存银行，用这张单留痕。审核后现金账户出、银行账户进；要改金额先反审核。</div>
+                </div>
+                <div class="head-tools">
+                  <button class="btn" @click="resetDepositFilter">重置</button>
+                  <button class="btn" @click="loadDeposits(1)">查询</button>
+                  <button class="btn primary" @click="openDepositModal(null)">+ 新建存款单</button>
+                </div>
+              </div>
+              <filter-bar v-model:open="flt.storeDeposit" hint="按存款日期筛；状态留空看全部">
+                <div class="df-row">
+                  <div class="df-f"><label>存款日期</label>
+                    <div class="df-range"><date-pick v-model="scDepositFrom" v-model:range-end="scDepositTo" range></date-pick></div>
+                  </div>
+                  <div class="df-f"><label>门店</label>
+                    <select v-model="scStoreId" @change="loadDeposits(1)">
+                      <option value="">全部门店</option>
+                      <option v-for="s in currentStoreOptions" :key="'scs'+s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>状态</label>
+                    <select v-model="scDepositStatus" @change="loadDeposits(1)">
+                      <option value="">全部</option><option value="0">待审核</option><option value="1">已审核</option><option value="2">已作废</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>关键字</label><input v-model="scDepositKeyword" placeholder="单号 / 银行账号 / 经办人" @keyup.enter="loadDeposits(1)"></div>
+                </div>
+              </filter-bar>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr>
+                    <th>单据号</th><th>门店</th><th>存款日期</th><th>金额</th><th>存款方式</th>
+                    <th>开户行 / 账号</th><th>经办 / 交款</th><th>状态</th><th>操作</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="d in scDeposits" :key="'scd'+d.id">
+                      <td class="mono">{{ d.depositNo }}</td>
+                      <td class="nowrap">{{ d.storeName || '-' }}</td>
+                      <td class="time">{{ d.depositDate }}</td>
+                      <td class="mono">¥{{ money(d.amount) }}</td>
+                      <td class="nowrap">{{ scDepositWayText(d.depositWay) }}</td>
+                      <!-- 银行与账号、经办与交款各合成一格：两行显示，窄屏也不用横向拖动去找操作按钮 -->
+                      <td class="ellipsis">
+                        <div>{{ d.bankName || '-' }}</div>
+                        <div class="muted mono" v-if="d.bankAccount">{{ d.bankAccount }}</div>
+                      </td>
+                      <td>
+                        <div>{{ d.handler || '-' }}</div>
+                        <div class="muted" v-if="d.handover">交款 {{ d.handover }}</div>
+                      </td>
+                      <td><span class="badge" :class="scStatusClass(d.status)">{{ scStatusText(d.status) }}</span></td>
+                      <td class="nowrap">
+                        <template v-if="Number(d.status) === 0">
+                          <button class="link-btn" @click="openDepositModal(d)">编辑</button>
+                          <button class="link-btn" v-if="can('finance:cash:audit')" @click="auditDepositRow(d)">审核</button>
+                          <button class="link-btn danger" v-if="can('finance:cash:void')" @click="voidDepositRow(d)">作废</button>
+                        </template>
+                        <template v-else-if="Number(d.status) === 1">
+                          <button class="link-btn" v-if="can('finance:cash:audit')" @click="cancelDepositRow(d)">反审核</button>
+                        </template>
+                        <span v-else class="muted">-</span>
+                      </td>
+                    </tr>
+                    <tr v-if="!scDeposits.length"><td colspan="9" class="empty">没有符合条件的存款单</td></tr>
+                  </tbody>
+                  <!-- 表尾合计行（1.54.0）：本页存款金额合计 -->
+                  <tfoot v-if="scDeposits.length">
+                    <tr class="sum-row">
+                      <td>本页合计</td>
+                      <td>{{ scDeposits.length }} 张</td>
+                      <td></td>
+                      <td class="mono">¥{{ money(scDeposits.reduce((s,d)=>s+Number(d.amount||0),0)) }}</td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <Pager :page="scDepositPage" :size="scDepositSize" :total="scDepositTotal"
+                     @update:page="v=>{scDepositPage=v;loadDeposits()}" @update:size="v=>{scDepositSize=v;loadDeposits(1)}"/>
+            </div>
+
+            <!-- 新建 / 编辑存款单 -->
+            <div v-if="scDepositModal" class="modal-mask ws-page" @click.self="scDepositModal=false">
+              <div class="modal">
+                <div class="modal-head"><h3>{{ scDepositDraft.id ? '编辑存款单' : '新建存款单' }}</h3><button class="modal-close" @click="scDepositModal=false">×</button></div>
+                <div class="modal-body">
+                  <div class="form-grid">
+                    <div class="form-group"><label>存款金额 *</label>
+                      <input v-model.number="scDepositDraft.amount" type="number" min="0.01" step="0.01" placeholder="0.00">
+                    </div>
+                    <div class="form-group"><label>存款日期 *</label>
+                      <input v-model="scDepositDraft.depositDate" type="date">
+                    </div>
+                    <div class="form-group"><label>存款方式</label>
+                      <select v-model.number="scDepositDraft.depositWay">
+                        <option :value="1">现金存入</option><option :value="2">转账存入</option><option :value="3">其他</option>
+                      </select>
+                    </div>
+                    <div class="form-group"><label>开户银行</label>
+                      <input v-model="scDepositDraft.bankName" placeholder="如 临商银行XX支行" maxlength="100">
+                    </div>
+                    <div class="form-group"><label>银行账号</label>
+                      <input v-model="scDepositDraft.bankAccount" placeholder="对公/对私账号" maxlength="64">
+                    </div>
+                    <div class="form-group"><label>经办人</label>
+                      <input v-model="scDepositDraft.handler" placeholder="去银行存钱的人" maxlength="50">
+                    </div>
+                    <div class="form-group"><label>交款人</label>
+                      <input v-model="scDepositDraft.handover" placeholder="把钱交给经办的人（多为收银员）" maxlength="50">
+                    </div>
+                    <div class="form-group"><label>备注</label>
+                      <input v-model="scDepositDraft.remark" placeholder="备注" maxlength="200">
+                    </div>
+                  </div>
+                  <div class="form-hint">审核后：现金账户出 {{ money(scDepositDraft.amount) }}、银行账户进同额，两笔都进账务中心台账；反审核会把这两笔红冲掉。</div>
+                  <label class="form-check"><input type="checkbox" v-model="scDepositDraft.confirm"> 保存后立即审核（不勾则先存成待审核）</label>
+                </div>
+                <div class="modal-foot">
+                  <button class="btn" @click="scDepositModal=false">取消</button>
+                  <button class="btn primary" :disabled="scDepositBusy" @click="saveDepositForm">{{ scDepositBusy ? '保存中…' : '保存' }}</button>
+                </div>
+              </div>
+            </div>
+          </section>

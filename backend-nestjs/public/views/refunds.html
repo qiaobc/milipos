@@ -1,0 +1,50 @@
+          <section v-if="pageTabsOn.refunds" v-show="page==='refunds'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>退款单列表</h3>
+                <div class="head-tools">
+                  <select v-model.number="refundStatus" class="tool-select">
+                    <option :value="undefined">全部状态</option>
+                    <option :value="1">申请中</option>
+                    <option :value="2">已通过</option>
+                    <option :value="4">退款中</option>
+                    <option :value="5">已退款</option>
+                  </select>
+                  <button class="btn" @click="loadRefunds">查询</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>退款单号</th><th>订单号</th><th>类型</th><th>金额</th><th>渠道</th><th>状态</th><th>原因</th><th>时间</th></tr></thead>
+                  <tbody>
+                    <tr v-for="r in refunds" :key="r.id">
+                      <td class="mono">{{ r.refundNo }}</td>
+                      <td class="mono">{{ r.orderNo || r.orderId }}</td>
+                      <td>{{ r.refundType===1?'整单退':'部分退' }}</td>
+                      <td>¥{{ money(r.amount) }}</td>
+                      <td>{{ channelName(r.channel) }}</td>
+                      <td><span class="badge" :class="'rs-'+r.status">{{ r.statusText }}</span></td>
+                      <td class="ellipsis">{{ r.reason }}</td>
+                      <td class="time">{{ fmtTime(r.createdAt) }}</td>
+                    </tr>
+                    <tr v-if="!refunds.length && reqBusy('/refunds')"><td colspan="8" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!refunds.length"><td colspan="8" class="empty">暂无退款单</td></tr>
+                  </tbody>
+                  <!-- 表尾合计行（1.54.0）：本页退款金额合计 -->
+                  <tfoot v-if="refunds.length">
+                    <tr class="sum-row">
+                      <td>本页合计</td>
+                      <td>{{ refunds.length }} 张</td>
+                      <td></td>
+                      <td>¥{{ money(refunds.reduce((s,r)=>s+Number(r.amount||0),0)) }}</td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <Pager :busy="reqBusy('/refunds')" :page="refundPage" :size="refundSize" :total="refundTotal"
+                     @update:page="v=>{refundPage=v;loadRefunds()}" @update:size="v=>{refundSize=v;loadRefunds()}"/>
+            </div>
+          </section>

@@ -1,0 +1,12 @@
+          <section v-if="isTodoPage" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>{{ todoTitle }}</h3></div>
+              <div class="panel-body todo-body">
+                <div class="todo-icon">▤</div>
+                <h3>{{ todoTitle }}</h3>
+                <p>该功能已按《收银系统功能与技术框架文档》列入菜单，当前演示版本尚未开放。</p>
+                <p class="muted">本演示已实现：供应商档案、采购订单、采购入库、库存查看、出入库明细、库存预警、收银/订单/退款/会员。</p>
+                <button class="btn primary" @click="go('dashboard')">返回进销存日报</button>
+              </div>
+            </div>
+          </section>

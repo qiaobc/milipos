@@ -1,0 +1,278 @@
+<Window
+        xmlns:local="clr-namespace:MiLiCashier" x:Class="MiLiCashier.CheckoutDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="确认收款" Height="700" Width="560" WindowStartupLocation="CenterOwner"
+        Loaded="Window_Loaded" FontFamily="Microsoft YaHei" ResizeMode="NoResize"
+        WindowStyle="None"
+        Style="{StaticResource DlgWindow}">
+    <Window.Resources>
+        <!-- 付款方式格子。
+             形状照需求方 2026-09-21 给的参考图：圆角小卡、选中时蓝描边 + 浅蓝底。
+             底色/描边/字色一律走主题键，两套主题各有一组（PayCellBg / PayCellLine /
+             PayCellOn / PayCellOnBg），换肤自动跟随。
+             格子高度 52、四周边距 3（相邻两格间距 6），3 列 × 2 行紧凑排布。 -->
+        <Style x:Key="MethodCell" TargetType="Button">
+            <Setter Property="Height" Value="52"/>
+            <Setter Property="Margin" Value="3"/>
+            <Setter Property="Background" Value="{DynamicResource PayCellBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource PayCellLine}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="{DynamicResource TxtMain}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" CornerRadius="10"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource PayCellOn}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 品牌小方块里的那个字（现金/巨/微/支/银/M） -->
+        <Style x:Key="BadgeChar" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TxtOnBrand}"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6"
+                      GlassFrameThickness="0" CornerRadius="0"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <DockPanel Background="{DynamicResource BgApp}">
+        <local:DlgChrome DockPanel.Dock="Top" Title="确认收款" BigClose="True"/>
+
+        <Grid Margin="20,8,20,14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>   <!-- 应收金额 小标 -->
+                <RowDefinition Height="Auto"/>   <!-- ¥ 大金额 -->
+                <RowDefinition Height="Auto"/>   <!-- 共 N 件商品 -->
+                <RowDefinition Height="Auto"/>   <!-- 已付 / 待付 -->
+                <RowDefinition Height="Auto"/>   <!-- 已付明细（逐笔多行，可滚动） -->
+                <RowDefinition Height="*"/>      <!-- 付款方式 + 付款按钮 -->
+                <RowDefinition Height="Auto"/>   <!-- 实收金额 标签 -->
+                <RowDefinition Height="Auto"/>   <!-- 实收金额 输入 -->
+                <RowDefinition Height="Auto"/>   <!-- 快捷金额 -->
+                <RowDefinition Height="Auto"/>   <!-- 找零 / 提示 -->
+                <RowDefinition Height="Auto"/>   <!-- 结算后自动打印小票 -->
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Text="应收金额" FontSize="12.5" HorizontalAlignment="Center"
+                       Foreground="{DynamicResource TxtOff}"/>
+
+            <TextBlock x:Name="AmountText" Grid.Row="1" Text="¥0.00" FontSize="42" FontWeight="Bold"
+                       HorizontalAlignment="Center" Margin="0,0,0,2"
+                       Foreground="{DynamicResource PaySumDue}"/>
+
+            <!-- v1.0.32 用券：件数、入口、已减金额同一行；v1.0.101 积分抵现独立第二行
+                 （不新增 Grid.Row，免得打乱下面网格的行编号） -->
+            <StackPanel Grid.Row="2" Orientation="Vertical" HorizontalAlignment="Center" Margin="0,0,0,10">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <TextBlock x:Name="CountText" Text="共 0 件商品" FontSize="12.5"
+                               VerticalAlignment="Center" Foreground="{DynamicResource TxtOff}"/>
+                    <Button x:Name="CouponBtn" Style="{StaticResource BtnBase}" Content="用券"
+                            Height="28" Padding="14,0" Margin="14,0,0,0" Cursor="Hand" Click="CouponBtn_Click"/>
+                    <TextBlock x:Name="CouponCutText" Text="" FontSize="12.5" FontWeight="Bold"
+                               VerticalAlignment="Center" Margin="10,0,0,0" Foreground="{DynamicResource Success}"/>
+                </StackPanel>
+                <!-- v1.0.101 积分抵现：仅「有会员 + 有可用积分 + 后台开了抵现」才可见。
+                     屏幕金额按本机缓存的规则估算；权威抵扣以 ERP 结算重算为准。 -->
+                <StackPanel x:Name="PointRow" Orientation="Horizontal" HorizontalAlignment="Center"
+                            Margin="0,8,0,0" Visibility="Collapsed">
+                    <TextBlock Text="积分抵现" FontSize="12.5" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TxtOff}"/>
+                    <TextBlock x:Name="PointAvailText" Text="可用 0 分" FontSize="12.5"
+                               VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{DynamicResource TxtOff}"/>
+                    <TextBox x:Name="PointBox" Width="72" Height="26" Margin="8,0,0,0"
+                             TextAlignment="Center" VerticalContentAlignment="Center"
+                             TextChanged="PointBox_TextChanged"/>
+                    <TextBlock Text="分" FontSize="12.5" VerticalAlignment="Center" Margin="4,0,0,0"
+                               Foreground="{DynamicResource TxtOff}"/>
+                    <Button Content="最多" Style="{StaticResource BtnBase}" Height="24" Padding="10,0"
+                            Margin="8,0,0,0" Cursor="Hand" Click="PointMaxBtn_Click"/>
+                    <TextBlock x:Name="PointCutText" Text="" FontSize="12.5" FontWeight="Bold"
+                               VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{DynamicResource Success}"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- ===== 已付 / 待付 ===== -->
+            <Grid Grid.Row="3" Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Background="{DynamicResource BgPanel}" CornerRadius="9"
+                        BorderBrush="{DynamicResource LineC}" BorderThickness="1" Padding="14,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="已付" FontSize="14" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TxtDim}"/>
+                        <TextBlock x:Name="PaidText" Grid.Column="1" Text="¥0.00" FontSize="17" FontWeight="Bold"
+                                   VerticalAlignment="Center" Foreground="{DynamicResource PaySumPaid}"/>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="2" Background="{DynamicResource BgPanel}" CornerRadius="9"
+                        BorderBrush="{DynamicResource LineC}" BorderThickness="1" Padding="14,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="待付" FontSize="14" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TxtDim}"/>
+                        <TextBlock x:Name="DueText" Grid.Column="1" Text="¥0.00" FontSize="17" FontWeight="Bold"
+                                   VerticalAlignment="Center" Foreground="{DynamicResource PaySumDue}"/>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ===== 已付明细（逐笔多行，超过约 4 行滚动） ===== -->
+            <Border Grid.Row="4" Background="{DynamicResource BgPanel}" CornerRadius="9"
+                    BorderBrush="{DynamicResource LineC}" BorderThickness="1"
+                    Padding="12,8" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="已付明细" FontSize="13" FontWeight="Bold"
+                               Foreground="{DynamicResource TxtDim}" Margin="2,0,0,4"/>
+                    <!-- 最多显示约 4 行（每行 44）后滚动，避免把下方付款区挤掉 -->
+                    <ScrollViewer Grid.Row="1" MaxHeight="180" VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="PartsPanel"/>
+                    </ScrollViewer>
+                    <TextBlock x:Name="PartsEmpty" Grid.Row="1" Text="还没有收款记录"
+                               FontSize="13" Foreground="{DynamicResource TxtOff}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,10"/>
+                </Grid>
+            </Border>
+
+            <!-- ===== 付款方式（左 3×2 动态网格）+ 付款按钮（右） ===== -->
+            <Grid Grid.Row="5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- 3 列 × 2 行：前 5 格平铺已启用方式，第 6 格是「更多支付」（启用 > 5 才出现） -->
+                <Grid x:Name="MethodGrid" Grid.Column="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <!-- 格子由代码按「已启用方式」动态生成 -->
+                </Grid>
+
+                <!-- 大付款按钮：右侧整条，跟着 2 行格子一样高（2×52 + 6 间距 = 110）。
+                     平时是品牌橙「收款」（需求方：灰按钮像坏了，收款必须一眼看见），
+                     收满后变绿「结算」强调可收尾。 -->
+                <Button x:Name="PayBtn" Grid.Column="1" Width="150"
+                        Style="{StaticResource BtnPrimary}"
+                        Margin="6,0,0,0" Cursor="Hand" Click="PayBtn_Click"
+                        VerticalAlignment="Stretch" ToolTip="按 Enter 也可以收款 / 结算">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="PayActionText" Text="收款" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center"/>
+                        <TextBlock x:Name="PayAmountText" Text="¥0.00" FontSize="15" FontWeight="Bold"
+                                   HorizontalAlignment="Center" Margin="0,6,0,0" Opacity="0.95"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- v1.0.35 多币种：选中外币方式时这段文案会自动变成「本笔实收金额（USD，1 USD = 7 元…）」 -->
+            <TextBlock x:Name="AmountLabel" Grid.Row="6" Text="本笔实收金额（点一下输入框，输数字即整体替换）" FontSize="12.5" Margin="0,10,0,5"
+                       Foreground="{DynamicResource TxtOff}"/>
+
+            <!-- 实收金额：¥ 前缀 + 输入框 + 数字键盘按钮 -->
+            <Border Grid.Row="7" Background="{DynamicResource FieldBg}" CornerRadius="8"
+                    BorderBrush="{DynamicResource FieldLine}" BorderThickness="1"
+                    Height="46">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- v1.0.35 多币种：货币前缀由代码按当前方式切换（人民币 ¥ / 美元 $ / 港币 HK$…） -->
+                    <TextBlock x:Name="AmountSymbol" Grid.Column="0" Text="¥" FontSize="19" Margin="14,0,6,0"
+                               VerticalAlignment="Center" Foreground="{DynamicResource TxtDim}"/>
+
+                    <!-- 这一格自己不带框（外圈 Border 已经画了），所以本地把边框/底色清掉。
+                         获得焦点 / 被点击一律全选：触摸屏敲数字就整体替换（修 v103 那个"10 后加 5 变 105"的 bug） -->
+                    <TextBox x:Name="AmountBox" Grid.Column="1" Grid.ColumnSpan="2" FontSize="24" Height="42"
+                             Background="Transparent" BorderThickness="0" Padding="0"
+                             VerticalContentAlignment="Center" Foreground="{DynamicResource FieldFg}"
+                             GotKeyboardFocus="AmountBox_GotKeyboardFocus"
+                             GotFocus="AmountBox_GotFocus"
+                             PreviewMouseDown="AmountBox_PreviewMouseDown"
+                             TextChanged="AmountBox_TextChanged"
+                             PreviewKeyDown="AmountBox_PreviewKeyDown"/>
+
+                    <!-- v1.0.105：触摸键盘已整窗移除 —— 门店统一装第三方触屏键盘（输中文更好用），
+                         这里原来是唤起「虚拟数字键盘」的图标按钮，一并删掉。 -->
+                </Grid>
+            </Border>
+
+            <!-- 快捷金额（v103）：按交易金额自动算的整数金额，点一下直接填进实收框。
+                 例：消费 128 → 128 / 130 / 150 / 200。 -->
+            <StackPanel Grid.Row="8" Margin="0,8,0,0">
+                <StackPanel x:Name="QuickRow" Orientation="Horizontal"/>
+                <!-- v1.3.0（需求方）：巨彩付 / 聪明付款只按待付收，金额改了也不算 —— 写在面额键下面，一眼看得到 -->
+                <TextBlock x:Name="ChannelRuleText" Text="巨彩付 / 聪明付款：按当前待付金额收款，金额不可改（付过现金就只扫剩下的）"
+                           FontSize="11.5" Margin="0,8,0,0" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TxtOff}"/>
+            </StackPanel>
+
+            <!-- 找零 / 校验提示：同一行，二选一显示 -->
+            <Grid Grid.Row="9" Margin="2,8,2,0" MinHeight="24">
+                <TextBlock x:Name="ChangeText" Text="找零：¥0.00" FontSize="15" FontWeight="Bold"
+                           HorizontalAlignment="Right" Foreground="{DynamicResource PaySumPaid}"/>
+                <TextBlock x:Name="WarnText" Text="" FontSize="13" TextWrapping="Wrap"
+                           HorizontalAlignment="Left" VerticalAlignment="Center"
+                           Foreground="{DynamicResource DangerText}" Visibility="Collapsed"/>
+            </Grid>
+
+            <CheckBox x:Name="PrintChk" Grid.Row="10" Content="结算后自动打印小票" FontSize="13.5"
+                      Margin="0,8,0,0" HorizontalAlignment="Left"/>
+
+        <!-- 「更多支付」浮层：列出前 5 个之外的已启用方式；点空白处自动收起（触摸屏也好用） -->
+        <Popup x:Name="MorePopup" PlacementTarget="{Binding ElementName=MethodGrid}"
+               Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
+               PopupAnimation="Slide">
+            <Border Background="{DynamicResource BgPanel}" CornerRadius="10"
+                    BorderBrush="{DynamicResource PayCellLine}" BorderThickness="1"
+                    Padding="10" MinWidth="260">
+                <StackPanel x:Name="MorePanel"/>
+            </Border>
+        </Popup>
+    </Grid>
+    </DockPanel>
+</Window>

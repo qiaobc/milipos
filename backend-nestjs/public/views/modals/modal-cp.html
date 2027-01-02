@@ -1,0 +1,180 @@
+      <div v-if="cpModal" class="modal-mask ws-page" @click.self="cpModal=false">
+        <div class="modal modal-wide">
+          <div class="modal-head"><h3>{{ cpEditing ? '修改优惠券' : '新增优惠券' }}</h3><button class="modal-close" @click="cpModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="cp-form">
+              <div class="form-group">
+                <label>券名称 *</label>
+                <input v-model="cpForm.name" placeholder="如 满100减20代金券" maxlength="80">
+              </div>
+              <div class="form-group">
+                <label>券编码</label>
+                <input v-model="cpForm.code" :placeholder="cpEditing ? '' : '不填自动生成 CP001'" maxlength="20">
+              </div>
+
+              <div class="form-group span-2">
+                <label>券种</label>
+                <div class="cp-chk-line">
+                  <label v-for="t in cpTypes" :key="t.value" class="mc-chk">
+                    <input type="radio" :value="t.value" v-model.number="cpForm.couponType"><span>{{ t.name }}</span>
+                  </label>
+                </div>
+              </div>
+
+              <template v-if="cpForm.couponType === 1 || cpForm.couponType === 2">
+                <div class="form-group">
+                  <label>抵扣金额（元）*</label>
+                  <input v-model.number="cpForm.faceValue" type="number" step="0.01" min="0" placeholder="如 20">
+                </div>
+                <div class="form-group">
+                  <label>使用门槛</label>
+                  <input v-model.number="cpForm.thresholdAmount" type="number" step="0.01" min="0" placeholder="满多少元可用，0 = 无门槛">
+                </div>
+              </template>
+
+              <template v-if="cpForm.couponType === 3">
+                <div class="form-group">
+                  <label>折扣率 *</label>
+                  <input v-model.number="cpForm.discountRate" type="number" step="0.1" min="1" max="99.9" placeholder="85 表示 8.5 折">
+                  <span class="mc-label-hint">= {{ cpRateLabel }}</span>
+                </div>
+                <div class="form-group">
+                  <label>最高优惠（元）</label>
+                  <input v-model.number="cpForm.maxDiscount" type="number" step="0.01" min="0" placeholder="0 = 不限">
+                </div>
+                <div class="form-group">
+                  <label>使用门槛</label>
+                  <input v-model.number="cpForm.thresholdAmount" type="number" step="0.01" min="0" placeholder="满多少元可用，0 = 无门槛">
+                </div>
+              </template>
+
+              <template v-if="cpForm.couponType === 4">
+                <div class="form-group">
+                  <label>可兑换商品 *</label>
+                  <div class="cp-pick-row">
+                    <div class="cp-pick-value" :class="{ empty: !cpExchangeProductText }">{{ cpExchangeProductText || '未选择商品' }}</div>
+                    <button class="btn" @click="openCpPicker('product', 'exchange')">选择商品</button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>单张可兑数量</label>
+                  <input v-model.number="cpForm.exchangeQty" type="number" step="0.001" min="0.001">
+                </div>
+              </template>
+
+              <div class="form-group" v-if="cpForm.couponType !== 4">
+                <label>积分兑换</label>
+                <input v-model.number="cpForm.exchangePoints" type="number" step="1" min="0" placeholder="0 = 不开放积分兑换">
+                <span class="mc-label-hint">填大于 0 的积分，这张券就会出现在顾客手机端「兑券」里</span>
+              </div>
+
+              <div class="form-group" v-if="cpForm.couponType !== 4">
+                <label>券集市售价（元）</label>
+                <input v-model.number="cpForm.salePrice" type="number" step="0.01" min="0" placeholder="0 = 不在券集市出售">
+                <span class="mc-label-hint">填大于 0 时，顾客可在手机端「现金买券」用储值余额或微信/支付宝购买</span>
+              </div>
+
+              <div class="form-group span-2" v-if="cpForm.couponType !== 4">
+                <label>适用范围</label>
+                <div class="cp-chk-line">
+                  <label v-for="s in cpScopes" :key="s.value" class="mc-chk">
+                    <input type="radio" :value="s.value" v-model.number="cpForm.scopeType"><span>{{ s.displayName || s.name }}</span>
+                  </label>
+                </div>
+                <div class="cp-pick-row" v-if="Number(cpForm.scopeType) !== 1">
+                  <div class="cp-pick-value" :class="{ empty: !cpScopePicked.length }">
+                    {{ cpScopePicked.length ? cpScopePicked.length + ' 个已选' : '未选择' }}
+                  </div>
+                  <button class="btn" @click="openCpPicker(cpScopePickerKind)">选择{{ cpScopePickerTitle }}</button>
+                </div>
+                <div class="cp-chips" v-if="cpScopePicked.length">
+                  <span class="cp-chip" v-for="x in cpScopePicked.slice(0, 12)" :key="x.id">
+                    {{ x.name }}<i class="cp-chip-x" @click="removeCpScope(x.id)">×</i>
+                  </span>
+                  <span class="cp-chip more" v-if="cpScopePicked.length > 12">等 {{ cpScopePicked.length }} 个</span>
+                </div>
+              </div>
+
+              <div class="form-group span-2">
+                <label>有效期</label>
+                <div class="cp-chk-line">
+                  <label class="mc-chk"><input type="radio" :value="1" v-model.number="cpForm.validType"><span>固定日期</span></label>
+                  <label class="mc-chk"><input type="radio" :value="2" v-model.number="cpForm.validType"><span>领取后生效</span></label>
+                </div>
+                <div class="cp-chk-line" v-if="cpForm.validType === 1">
+                  <date-pick v-model="cpForm.startDate" v-model:range-end="cpForm.endDate" range default-today class="cp-date"></date-pick>
+                </div>
+                <div class="cp-chk-line" v-else>
+                  领取后 <input class="mc-inline-input" type="number" min="0" v-model.number="cpForm.delayDays"> 天生效，
+                  有效 <input class="mc-inline-input" type="number" min="1" v-model.number="cpForm.validDays"> 天
+                </div>
+              </div>
+
+              <div class="form-group span-2">
+                <label>发放方式</label>
+                <div class="cp-chk-line">
+                  <label class="mc-chk"><input type="radio" :value="1" v-model.number="cpForm.codeMode"><span>会员账户领取</span></label>
+                  <label class="mc-chk"><input type="radio" :value="2" v-model.number="cpForm.codeMode"><span>券码制（打印纸质券）</span></label>
+                </div>
+                <div class="mc-label-hint" v-if="Number(cpForm.codeMode) === 1">发券时券直接进会员账户，收银台识别会员后自动列出可用券。</div>
+                <div class="cp-code-rule" v-else>
+                  <div class="cp-rule-item">
+                    <label>券号位数</label>
+                    <input v-model.number="cpForm.codeLen" type="number" min="8" max="12">
+                  </div>
+                  <div class="cp-rule-item">
+                    <label>核销密码</label>
+                    <select v-model.number="cpForm.needPassword" class="cp-select">
+                      <option :value="1">需要（防冒用）</option>
+                      <option :value="0">不需要</option>
+                    </select>
+                  </div>
+                  <div class="cp-rule-item" v-if="Number(cpForm.needPassword) === 1">
+                    <label>密码位数</label>
+                    <input v-model.number="cpForm.passwordLen" type="number" min="3" max="8">
+                  </div>
+                  <div class="mc-label-hint span-all">券号是 8~12 位纯数字（默认 10 位），不带字母：收银员照着念、照着敲都不会串位。券面同时印条码，有扫码枪直接扫。</div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>发放总量</label>
+                <input v-model.number="cpForm.totalQty" type="number" min="0" placeholder="0 = 不限">
+              </div>
+              <div class="form-group">
+                <label>每人限领</label>
+                <input v-model.number="cpForm.perMemberLimit" type="number" min="0" placeholder="0 = 不限">
+              </div>
+
+              <div class="form-group span-2">
+                <label>可用机构</label>
+                <div class="cp-chk-line">
+                  <label class="mc-chk"><input type="radio" :value="1" v-model.number="cpForm.storeScope"><span>所有机构</span></label>
+                  <label class="mc-chk"><input type="radio" :value="2" v-model.number="cpForm.storeScope"><span>指定机构</span></label>
+                </div>
+                <div class="cp-pick-row" v-if="cpForm.storeScope === 2">
+                  <div class="cp-pick-value" :class="{ empty: !cpForm.storeIds.length }">
+                    {{ cpForm.storeIds.length ? cpForm.storeIds.length + ' 个门店' : '未选择机构' }}
+                  </div>
+                  <button class="btn" @click="openCpPicker('store')">选择机构</button>
+                </div>
+              </div>
+
+              <div class="form-group span-2">
+                <label>使用限制</label>
+                <div class="cp-chk-line">
+                  <label class="mc-chk"><input type="checkbox" v-model="cpForm.memberOnly"><span>仅会员可用</span></label>
+                  <label class="mc-chk"><input type="checkbox" v-model="cpForm.stackMember"><span>可与会员价/会员折扣同享</span></label>
+                </div>
+              </div>
+
+              <div class="form-group span-2">
+                <label>备注</label>
+                <input v-model="cpForm.remark" placeholder="选填，写清这张券的用途" maxlength="200">
+              </div>
+            </div>
+            <div class="form-hint mc-form-hint">一单只用一张券；券码制的券要先在「券号」里批量生成并打印，顾客持券消费时由收银台核销。</div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="cpModal=false">取消</button><button class="btn primary" @click="submitCoupon">保存</button></div>
+        </div>
+      </div>

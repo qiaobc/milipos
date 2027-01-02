@@ -1,0 +1,48 @@
+          <section v-if="pageTabsOn.timesCards" v-show="page==='timesCards'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>会员次卡</h3>
+                <div class="head-tools">
+                  <input v-model="tcKeyword" placeholder="卡号/会员/手机号/卡名称" class="tool-input" @keyup.enter="loadTcCards">
+                  <select v-model="tcStatus" class="tool-input" @change="loadTcCards">
+                    <option value="">全部状态</option>
+                    <option value="1">正常</option><option value="2">已冻结</option><option value="3">已用完</option>
+                    <option value="4">已过期</option><option value="5">已退款</option><option value="6">已作废</option>
+                  </select>
+                  <select v-model="tcExpiring" class="tool-input" @change="loadTcCards">
+                    <option value="">不限到期</option><option value="7">7 天内到期</option><option value="30">30 天内到期</option>
+                  </select>
+                  <button class="btn" @click="loadTcCards">查询</button>
+                  <button class="btn primary" @click="openTcSell()">+ 售卡发卡</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad tbl-scroll">
+                <table class="data-table">
+                  <thead><tr><th>卡号</th><th>会员</th><th>卡名称</th><th>剩余/总次数</th><th>有效期</th><th>发售门店</th><th>状态</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="c in tcRows" :key="c.id">
+                      <td class="mono">{{ c.cardNo }}</td>
+                      <td>{{ c.memberName }}<span class="form-hint ml-6">{{ c.memberPhone }}</span></td>
+                      <td>{{ c.templateName }}</td>
+                      <td><strong>{{ c.remainTimes }}</strong> / {{ c.totalTimes }}</td>
+                      <td>{{ c.validTo || '永久' }}<span v-if="c.expired" class="badge st-5 ml-6">已过期</span></td>
+                      <td>{{ tcStoreName(c.storeId) }}</td>
+                      <td><span class="badge" :class="'st-' + tcStatusBadge(c.status)">{{ c.statusText }}</span></td>
+                      <td class="td-acts">
+                        <button class="link-btn" @click="openTcDetail(c.id)">详情</button>
+                        <button v-if="c.status === 1" class="link-btn" @click="openTcVerify(c)">核销</button>
+                        <button v-if="c.status === 1" class="link-btn" @click="openTcOp('freeze', c)">冻结</button>
+                        <button v-if="c.status === 2" class="link-btn" @click="submitTcUnfreeze(c)">解冻</button>
+                        <button class="link-btn" @click="openTcOp('delay', c)">延期</button>
+                        <button class="link-btn" @click="openTcOp('adjust', c)">调整</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!tcRows.length && reqBusy('/timescard/cards')"><td colspan="8" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!tcRows.length"><td colspan="8" class="empty">暂无次卡</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <Pager :busy="reqBusy('/timescard/cards')" :page="tcPage" :size="tcSize" :total="tcTotal"
+                     @update:page="v => { tcPage = v; loadTcCards(); }"
+                     @update:size="v => { tcSize = v; loadTcCards(); }"/>
+            </div>
+          </section>

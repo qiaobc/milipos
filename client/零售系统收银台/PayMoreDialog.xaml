@@ -1,0 +1,67 @@
+<Window
+        xmlns:local="clr-namespace:MiLiCashier" x:Class="MiLiCashier.PayMoreDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="选择付款方式" Height="546" Width="720" WindowStartupLocation="CenterOwner"
+        Loaded="Window_Loaded" FontFamily="Microsoft YaHei" ResizeMode="NoResize" Background="{DynamicResource BgApp}"
+        WindowStyle="None"
+        Style="{StaticResource DlgWindow}">
+    <Window.Resources>
+        <!-- 可用的付款方式：大按钮，触摸屏好点 -->
+        <Style x:Key="BigPayKey" TargetType="Button">
+            <Setter Property="Height" Value="96"/>
+            <Setter Property="Margin" Value="0,0,12,12"/>
+            <Setter Property="Foreground" Value="{DynamicResource TxtOnBrand}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="True"/>
+        </Style>
+    </Window.Resources>
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6"
+                      GlassFrameThickness="0" CornerRadius="0"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <DockPanel Background="{DynamicResource BgApp}">
+        <local:DlgChrome DockPanel.Dock="Top" Title="选择付款方式"/>
+        <Grid Margin="22">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Text="选择付款方式" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource TxtMain}"/>
+            <TextBlock Grid.Row="1" Text="后台开启的方式都列在这里，点一下即按当前应收金额收款。灰掉的表示后台已关闭。"
+                       FontSize="13.5" Foreground="{DynamicResource WarnTextDim}" Margin="0,6,0,14" TextWrapping="Wrap"/>
+
+            <!-- ⚠️ 这 6 个按钮**不要**在这里写 Click="..."：
+                 点击事件在 PayMoreDialog.xaml.cs 的 Setup() 里按付款方式统一挂（可用的才挂）。
+                 曾经两处都挂过 —— 鼠标点一下两个 handler 都跑，第一个 DialogResult=true 关掉窗口，
+                 第二个再设一次就抛 InvalidOperationException（未处理 → 整个收银台闪退，v73 事故）。
+                 键盘数字键那条路只走一个入口，所以当时实机测试没抓到，需求方用鼠标点就崩。 -->
+            <UniformGrid Grid.Row="2" Columns="3" Rows="2">
+                <Button x:Name="BtnWeChat"  Style="{StaticResource BigPayKey}" Background="{DynamicResource WeChat}"/>
+                <Button x:Name="BtnAliPay"  Style="{StaticResource BigPayKey}" Background="{DynamicResource AliPay}"/>
+                <Button x:Name="BtnUnion"   Style="{StaticResource BigPayKey}" Background="{DynamicResource Danger}"/>
+                <Button x:Name="BtnAgg"     Style="{StaticResource BigPayKey}" Background="{DynamicResource Brand}"/>
+                <!-- 会员余额用紫：原来给的是灰 #8A8F99，而"后台已关闭"的按钮也是灰，
+                     实测两张灰按钮并排会让人分不清哪个能点。 -->
+                <Button x:Name="BtnBalance" Style="{StaticResource BigPayKey}" Background="{DynamicResource Purple}"/>
+                <Button x:Name="BtnCash"    Style="{StaticResource BigPayKey}" Background="{DynamicResource Teal}"/>
+            </UniformGrid>
+
+            <Grid Grid.Row="3" Margin="0,10,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="13.5" Foreground="{DynamicResource TxtOff}"
+                           Text="1~6 数字键快速选择 · Esc 取消" TextWrapping="Wrap"/>
+                <Button Style="{StaticResource BtnGhost}" Grid.Column="1" Content="取消（Esc）" Width="130" Height="46" Cursor="Hand" Click="CancelBtn_Click"/>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>

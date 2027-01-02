@@ -1,0 +1,42 @@
+      <div v-if="purchaseDraftModal" class="modal-mask doc-ws" :class="{collapsed: sidebarCollapsed}" @click.self="purchaseDraftModal=false">
+        <div class="modal wide doc-ws-form">
+          <div class="modal-head"><h3>{{ purchaseDraft.id ? '修改采购订单' : '新建采购订单' }}</h3><button class="modal-close" @click="purchaseDraftModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-group"><label>供应商</label>
+              <select v-model.number="purchaseDraft.supplierId" class="tool-select full">
+                <option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+              </select>
+            </div>
+            <div class="draft-head"><strong>采购明细</strong>
+              <span class="draft-tip">点行内「＋ 选择商品」填本行，或点右上「批量选择商品」一次选多个；保存时空行自动清理</span>
+              <input v-model="purchaseProductKeyword" placeholder="输入商品名称 / SKU / 条码后回车" class="tool-input draft-search"
+                     @keyup.enter="openProdPicker('purchase', purchaseProductKeyword)">
+              <button class="link-btn" @click="addBlankRow('purchase')">＋ 添加空行</button>
+              <button class="link-btn" @click="openProdPicker('purchase', purchaseProductKeyword)">批量选择商品</button>
+            </div>
+            <div v-for="(item,idx) in purchaseDraft.items" :key="item._rowKey || idx" class="draft-row draft-row-purchase" :class="{ 'rc-blank-row': !item.productId }">
+              <button v-if="!item.productId" class="pp-row-btn" type="button" @click="openProdPickForRow('purchase', item)">＋ 选择商品</button>
+              <span v-else class="draft-prod-name" :title="draftProductName(item)">{{ draftProductName(item) }}</span>
+              <select v-if="item.productId && item.packages && item.packages.length" v-model.number="item.packageId"
+                      class="tool-select draft-unit" @change="onDraftUnitChange(item)">
+                <option v-for="p in item.packages" :key="p.id" :value="p.id">{{ p.name }}</option>
+              </select>
+              <span v-else class="draft-dash draft-unit">-</span>
+              <input v-if="item.productId" v-model.number="item.qty" type="number" min="1" step="1" class="draft-qty" placeholder="数量">
+              <span v-else class="draft-dash draft-qty">-</span>
+              <input v-if="item.productId" v-model.number="item.price" type="number" min="0" step="0.01" class="draft-price" placeholder="进价">
+              <span v-else class="draft-dash draft-price">-</span>
+              <span class="draft-base">{{ item.productId ? draftBaseText(item) : '' }}</span>
+              <span class="draft-amount">{{ item.productId ? '¥' + money(item.qty*item.price) : '-' }}</span>
+              <button class="ci-del" @click="removeDraftItem(idx)">×</button>
+            </div>
+            <div v-if="!purchaseDraft.items.length" class="draft-empty">还没有采购明细，点「＋ 添加空行」后用行内「＋ 选择商品」逐行录入，或点「批量选择商品」勾选后批量加入</div>
+            <div class="draft-total"><span>采购金额合计</span><strong>¥{{ money(draftTotal) }}</strong></div>
+            <div class="form-group"><label>备注</label><input v-model="purchaseDraft.remark" class="full"></div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="purchaseDraftModal=false">取消</button>
+            <button class="btn primary" @click="submitPurchaseDraft">保存采购单</button>
+          </div>
+        </div>
+      </div>

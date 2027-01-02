@@ -1,0 +1,137 @@
+<Window
+        xmlns:local="clr-namespace:MiLiCashier" x:Class="MiLiCashier.StockBizDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="出入库 / 报损" Height="760" Width="560" WindowStartupLocation="CenterOwner"
+        Loaded="Window_Loaded" FontFamily="Microsoft YaHei" ResizeMode="NoResize"
+        WindowStyle="None"
+        Style="{StaticResource DlgWindow}">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6"
+                      GlassFrameThickness="0" CornerRadius="0"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <DockPanel Background="{DynamicResource BgApp}">
+        <local:DlgChrome DockPanel.Dock="Top" Title="出入库 / 报损"/>
+        <Grid Background="{DynamicResource BgApp}" Margin="24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 业务类型：方向（入库/出库）+ 业务类型下拉 -->
+            <Grid Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="BtnIn" Content="入库" Width="92" Height="42" FontSize="15" FontWeight="Bold" Cursor="Hand" Click="BtnIn_Click"/>
+                    <Button x:Name="BtnOut" Content="出库" Width="92" Height="42" FontSize="15" FontWeight="Bold" Cursor="Hand" Margin="8,0,0,0" Click="BtnOut_Click"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBlock Text="业务类型" FontSize="13" Foreground="{DynamicResource TxtDim}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ComboBox x:Name="BizTypeCombo" Width="150" Height="38" FontSize="14"
+                              Background="{DynamicResource FieldBg}" BorderBrush="{DynamicResource FieldLine}"
+                              Foreground="{DynamicResource TxtMain}"
+                              SelectionChanged="BizTypeCombo_SelectionChanged"/>
+                </StackPanel>
+            </Grid>
+
+            <TextBlock x:Name="PromptText" Grid.Row="1" Text="" FontSize="14" FontWeight="Bold"
+                       Margin="0,10,0,0"/>
+
+            <!-- 录入商品：输入框一行、数字键盘按需展开、下面一行是「添加商品」（需求方反馈按钮位置不对，
+                 原来贴在输入框右侧，手一伸容易点到旁边的键；移到下一行右对齐，动线是"输码 → 添加"） -->
+            <Grid Grid.Row="2" Margin="0,12,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBox x:Name="InputBox" Grid.Row="0" Height="46" FontSize="18" Padding="12,0"
+                         VerticalContentAlignment="Center" Background="{DynamicResource FieldBg}"
+                         BorderBrush="{DynamicResource FieldLine}" BorderThickness="1"
+                         KeyDown="InputBox_KeyDown"/>
+                <Button Style="{StaticResource BtnTeal}" x:Name="AddBtn" Grid.Row="2" Content="添加商品"
+                        Width="150" Height="46" Margin="0,10,0,0" HorizontalAlignment="Right"
+                        Cursor="Hand" Click="AddBtn_Click"
+                        ToolTip="把上面输入的商品加进下面这张单（输完码直接按回车也行）"/>
+            </Grid>
+
+            <Border Grid.Row="3" Background="{DynamicResource BgInset}" BorderBrush="{DynamicResource LineC}"
+                    BorderThickness="1" Margin="0,12,0,0" Padding="6">
+                <ItemsControl x:Name="LineList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="4,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2*"/>
+                                    <ColumnDefinition Width="1*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="14" FontWeight="Bold"
+                                           Foreground="{DynamicResource TxtMain}" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Sku}" FontSize="12"
+                                           Foreground="{DynamicResource TxtOff}" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="2"
+                                           Text="{Binding Price, StringFormat='¥{0:0.00}'}" FontSize="14"
+                                           Foreground="{DynamicResource TxtDim}" VerticalAlignment="Center" Margin="10,0"/>
+                                <Button Grid.Column="3" Content="{Binding Qty}" Width="56" Height="30"
+                                        FontSize="14" Cursor="Hand" Click="Qty_Click"
+                                        Style="{StaticResource BtnGhost}" ToolTip="点此修改数量"/>
+                                <TextBlock Grid.Column="4"
+                                           Text="{Binding Subtotal, StringFormat='¥{0:0.00}'}" FontSize="14"
+                                           FontWeight="Bold" Foreground="{DynamicResource Gold}"
+                                           VerticalAlignment="Center" Margin="10,0"/>
+                                <Button Grid.Column="5" Content="删除" Width="56" Height="30" FontSize="13"
+                                        Cursor="Hand" Click="Del_Click" Margin="10,0,0,0"
+                                        Style="{StaticResource BtnDanger}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+
+            <TextBlock x:Name="SummaryText" Grid.Row="4" Text="" FontSize="13"
+                       Foreground="{DynamicResource TxtDim}" Margin="0,8,0,0"/>
+
+            <!-- 备注（选填） -->
+            <Grid Grid.Row="5" Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="备注" FontSize="13" Foreground="{DynamicResource TxtDim}"
+                           VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <TextBox x:Name="RemarkBox" Grid.Column="1" Height="38" FontSize="14" Padding="10,0"
+                         VerticalContentAlignment="Center" Background="{DynamicResource FieldBg}"
+                         BorderBrush="{DynamicResource FieldLine}" BorderThickness="1"/>
+            </Grid>
+
+            <TextBlock x:Name="StatusText" Grid.Row="6" Text="" FontSize="13.5"
+                       Foreground="{DynamicResource WarnText}" TextWrapping="Wrap"
+                       Visibility="Collapsed" Margin="0,10,0,0"/>
+
+            <StackPanel Grid.Row="7" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                <Button Style="{StaticResource BtnGhost}" x:Name="CancelBtn" Content="取消"
+                        Width="110" Height="46" Cursor="Hand" Click="CancelBtn_Click"/>
+                <Button Style="{StaticResource BtnTeal}" x:Name="SaveBtn" Content="保存"
+                        Width="120" Height="46" Margin="10,0,0,0" Cursor="Hand" Click="SaveBtn_Click"/>
+                <Button Style="{StaticResource BtnPrimary}" x:Name="AuditBtn" Content="审核"
+                        Width="150" Height="46" Margin="10,0,0,0" Cursor="Hand" Click="AuditBtn_Click"
+                        ToolTip="审核后才会真正增减本店库存（保存只是草稿，不动库存）"/>
+            </StackPanel>
+        </Grid>
+    </DockPanel>
+</Window>

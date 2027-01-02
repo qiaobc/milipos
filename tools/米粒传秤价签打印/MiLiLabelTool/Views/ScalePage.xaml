@@ -1,0 +1,160 @@
+<UserControl x:Class="MiLiLabelTool.Views.ScalePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="316"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- 左：取数 -->
+        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,10,0">
+            <StackPanel Margin="14">
+                <TextBlock Text="取数方式" Style="{StaticResource H2}"/>
+
+                <TextBlock Text="① 扫码或输名称添加" Style="{StaticResource FieldLabel}"/>
+                <Grid Margin="0,0,0,4">
+                    <TextBox x:Name="txtScan" KeyDown="txtScan_KeyDown" ToolTip="扫商品条码或输入名称，回车加入传秤列表"/>
+                </Grid>
+                <TextBlock Text="回车加入，支持条码 / 名称 / 货号" FontSize="11" Foreground="{StaticResource Muted}" Margin="0,0,0,14"/>
+
+                <TextBlock Text="② 引用调价单" Style="{StaticResource FieldLabel}"/>
+                <Grid Margin="0,0,0,4">
+                    <TextBox x:Name="txtOrderNo" Margin="0,0,84,0" ToolTip="输入调价单号，自动带出该单需要传秤的商品"/>
+                    <Button Content="引用" Style="{StaticResource BtnGhost}" HorizontalAlignment="Right" Width="78" Click="btnRefOrder_Click"/>
+                </Grid>
+                <Button Content="从文件导入调价单明细（CSV）" Style="{StaticResource BtnLink}" HorizontalAlignment="Left" Click="btnImport_Click"/>
+                <TextBlock x:Name="txtOrderHint" FontSize="11" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,14"/>
+
+                <TextBlock Text="③ 全量下发" Style="{StaticResource FieldLabel}"/>
+                <Button Content="传全部生鲜商品" Style="{StaticResource BtnGhost}" Padding="0,9" Click="btnAllFresh_Click"/>
+                <TextBlock Text="含称重与计件商品，停用商品自动跳过；新秤首次安装用这个" FontSize="11"
+                           Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+
+                <Border Height="1" Background="{StaticResource Border}" Margin="0,14"/>
+
+                <Button Content="清空列表" Style="{StaticResource BtnLink}" HorizontalAlignment="Left" Click="btnClear_Click"/>
+            </StackPanel>
+        </Border>
+
+        <!-- 中：传秤列表 -->
+        <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="0,0,10,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="12,10">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Orientation="Horizontal">
+                            <TextBlock Text="传秤列表" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="txtScaleCount" Foreground="{StaticResource Muted}" FontSize="12" Margin="10,0,0,0"/>
+                        </StackPanel>
+                        <WrapPanel Grid.Row="1" Margin="0,8,0,0">
+                            <TextBlock Text="价格来源" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,0,6,0"/>
+                            <ComboBox x:Name="cbPriceFrom" Width="112" Height="28" SelectionChanged="cbParam_Changed">
+                                <ComboBoxItem Content="商品档案零售价" IsSelected="True"/>
+                                <ComboBoxItem Content="门店价"/>
+                                <ComboBoxItem Content="调价单价格"/>
+                            </ComboBox>
+                            <TextBlock Text="计量单位" FontSize="12" Foreground="{StaticResource Muted}" Margin="14,0,6,0"/>
+                            <ComboBox x:Name="cbUnit" Width="96" Height="28" SelectionChanged="cbParam_Changed">
+                                <ComboBoxItem Content="500g（斤）" IsSelected="True"/>
+                                <ComboBoxItem Content="1kg"/>
+                                <ComboBoxItem Content="100g"/>
+                            </ComboBox>
+                            <TextBlock Text="会员价" FontSize="12" Foreground="{StaticResource Muted}" Margin="14,0,6,0"/>
+                            <ComboBox x:Name="cbMember" Width="108" Height="28" SelectionChanged="cbParam_Changed">
+                                <ComboBoxItem Content="传会员价" IsSelected="True"/>
+                                <ComboBoxItem Content="只传零售价"/>
+                            </ComboBox>
+                        </WrapPanel>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="1" Background="#F7FAFB" Padding="12,7">
+                    <TextBlock x:Name="txtParamHint" FontSize="11.5" Foreground="#5C6F7B" TextWrapping="Wrap"/>
+                </Border>
+
+                <Grid Grid.Row="2">
+                    <DataGrid x:Name="gridScale" IsReadOnly="True" BorderThickness="0"
+                              HeadersVisibility="Column" RowHeight="36">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="条码" Binding="{Binding 条码}" Width="128"/>
+                            <DataGridTextColumn Header="商品名称" Binding="{Binding 名称}" Width="*"/>
+                            <DataGridTextColumn Header="计量" Binding="{Binding 计量}" Width="56"/>
+                            <DataGridTextColumn Header="零售价" Binding="{Binding 零售价}" Width="66"/>
+                            <DataGridTextColumn Header="会员价" Binding="{Binding 会员价}" Width="66"/>
+                            <DataGridTextColumn Header="传秤价" Binding="{Binding 传秤价}" Width="86">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="FontWeight" Value="Bold"/>
+                                        <Setter Property="Foreground" Value="#C43A40"/>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="状态" Binding="{Binding 状态}" Width="72"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <StackPanel x:Name="emptyHint" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock Text="传秤列表还是空的" FontSize="13" Foreground="#8A9AA4" HorizontalAlignment="Center"/>
+                        <TextBlock Text="① 扫商品条码　② 输入调价单号引用　③ 一键传全部生鲜商品" FontSize="12"
+                                   Foreground="#A7B4BC" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Grid>
+
+                <Border Grid.Row="3" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="12,8">
+                    <Grid>
+                        <TextBlock x:Name="txtScaleFoot" FontSize="12" Foreground="{StaticResource Muted}"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="写入 CSV（给厂商工具）" Style="{StaticResource BtnGhost}" Margin="0,0,8,0" Click="btnExportCsv_Click"/>
+                            <Button x:Name="btnSend" Content="开始传秤" Style="{StaticResource BtnPrimary}" Padding="18,7" Click="btnSend_Click"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- 右：秤 -->
+        <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+            <Grid Margin="14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0">
+                    <Grid>
+                        <TextBlock Text="目标电子秤" Style="{StaticResource H2}"/>
+                        <Button Content="管理秤" Style="{StaticResource BtnLink}" HorizontalAlignment="Right" Click="btnManageDevices_Click"/>
+                    </Grid>
+                    <TextBlock Text="只显示本机已配置参数的秤，可多选同时下发" FontSize="11" Foreground="{StaticResource Muted}" Margin="0,0,0,10"/>
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="panelDevices"/>
+                </ScrollViewer>
+
+                <StackPanel Grid.Row="2">
+                    <Border Background="#F7FAFB" CornerRadius="4" Padding="10,8" Margin="0,10,0,0">
+                        <StackPanel>
+                            <TextBlock x:Name="txtSendInfo" Text="未选择电子秤" FontSize="12" TextWrapping="Wrap"/>
+                            <TextBlock Text="秤参数保存在本机，换电脑需重新配置（多数秤在内网、不连外网）"
+                                       FontSize="11" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
+

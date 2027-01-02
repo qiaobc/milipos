@@ -1,0 +1,39 @@
+      <div v-if="tcVerifyModal" class="modal-mask ws-page" @click.self="tcVerifyModal=false">
+        <div class="modal tc-pos-modal">
+          <div class="modal-head"><h3>核销次卡</h3><button class="modal-close" @click="tcVerifyModal=false">×</button></div>
+          <div class="modal-body">
+            <div v-if="tcVerifyCard" class="tc-verify-hd">
+              <div class="tc-verify-name">{{ tcVerifyCard.templateName }}</div>
+              <div class="tc-verify-sub">卡号 {{ tcVerifyCard.cardNo }}　{{ tcVerifyCard.memberName }}　剩余 <strong>{{ tcVerifyCard.remainTimes }}</strong> 次</div>
+            </div>
+            <div class="mc-form">
+              <div class="form-group" v-if="tcVerifyCard && tcVerifyCard.cardType !== 3">
+                <label>服务项目 *</label>
+                <select v-model.number="tcVerifyForm.productId">
+                  <option :value="0">请选择项目</option>
+                  <option v-for="it in tcVerifyItems" :key="it.productId" :value="it.productId">
+                    {{ it.productName }}（剩 {{ it.remainTimes }} 次）
+                  </option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>核销次数 *</label>
+                <input v-model.number="tcVerifyForm.times" type="number" min="1" step="1">
+              </div>
+              <div class="form-group" v-if="tcCfg.needStaff">
+                <label>技师 / 服务员 *</label>
+                <input v-model="tcVerifyForm.staffName" placeholder="填姓名" maxlength="20">
+              </div>
+              <div class="form-group">
+                <label>备注</label>
+                <input v-model="tcVerifyForm.remark" maxlength="100" placeholder="选填">
+              </div>
+            </div>
+            <div class="form-hint">核销后本次次数立即扣减，并留一条「核销」流水；扣错可在当天撤销，撤销是冲正流水，不删原记录。</div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="tcVerifyModal=false">取消</button>
+            <button class="btn primary" @click="submitTcVerify">确认核销</button>
+          </div>
+        </div>
+      </div>

@@ -1,0 +1,446 @@
+          <!-- 系统设置 · 开放接口（1.42.0）
+               给第三方（美团/抖音/自建连接器）发 app_id + 密钥，让他们按 /api/open/v1/* 读数据。
+               这里只管登记与看日志：授权门店、授权能力、白名单、限流、启停、重置密钥。 -->
+          <section v-if="pageTabsOn.openApi" v-show="page==='openApi'" class="page">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">开放接口</div>
+                  <div class="panel-sub">给第三方系统（美团、抖音、自建连接器等）开通只读接口：按应用发一对 app_id / 密钥，签名通过才放行；授权门店、能力、IP 与每秒／每分钟／每小时取数都在这里控，每次调用都留痕。限流只挡「爬虫式批量抓取」（翻页翻到底、一直往库外搬行），不锁数据本身：客户在后台查自己的数据不受任何影响，也不加验证码之类的门槛。</div>
+                </div>
+                <div class="head-tools">
+                  <button class="btn primary" v-if="oaTab==='apps'" @click="oaOpenCreate">新增应用</button>
+                </div>
+              </div>
+
+              <div class="lc-tabs">
+                <button class="lc-tab" :class="{active: oaTab==='apps'}" @click="oaSwitchTab('apps')">应用登记</button>
+                <button class="lc-tab" :class="{active: oaTab==='logs'}" @click="oaSwitchTab('logs')">调用日志</button>
+                <button class="lc-tab" :class="{active: oaTab==='takeaway'}" @click="oaSwitchTab('takeaway')">外卖对接</button>
+              </div>
+
+              <!-- 应用登记 -->
+              <div class="panel-body" v-if="oaTab==='apps'">
+                <div class="toolbar-line">
+                  <input v-model="oaKw" class="tool-input" placeholder="应用名称 / app_id / 备注" @keyup.enter="loadOaApps(1)">
+                  <select v-model="oaStatus" class="tool-select" @change="loadOaApps(1)">
+                    <option value="">全部状态</option>
+                    <option value="1">启用</option>
+                    <option value="0">停用</option>
+                  </select>
+                  <button class="btn primary" @click="loadOaApps(1)">查询</button>
+                  <span class="text-muted">共 <b>{{ oaTotal }}</b> 个应用</span>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th class="nowrap">应用</th>
+                        <th class="nowrap">app_id</th>
+                        <th class="nowrap">授权门店</th>
+                        <th class="nowrap">授权能力</th>
+                        <th class="nowrap">限流</th>
+                        <th class="nowrap">IP 白名单</th>
+                        <th class="nowrap">最近调用</th>
+                        <th class="nowrap">状态</th>
+                        <th class="nowrap">操作</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="r in oaApps" :key="r.id">
+                        <td>{{ r.appName }}<span class="text-muted" v-if="r.remark">（{{ r.remark }}）</span></td>
+                        <td class="mono nowrap">{{ r.appId }}</td>
+                        <td>{{ r.stores.length ? r.stores.map(oaStoreName).join('、') : '全部门店' }}</td>
+                        <td>{{ r.scopes.length ? r.scopes.join('、') : '全部能力' }}</td>
+                        <td class="nowrap">
+                          {{ r.ratePerMin }} 次/分<br>
+                          <span class="text-muted">{{ r.ratePerSec }} 次/秒</span><br>
+                          <span class="text-muted">{{ r.rowsPerHour }} 行/小时</span>
+                        </td>
+                        <td class="mono">{{ r.ipWhitelist || '不限' }}</td>
+                        <td class="nowrap">{{ r.lastUsedAt ? fmtTime(r.lastUsedAt) : '从未调用' }}</td>
+                        <td class="nowrap"><span class="badge" :class="r.status===1?'st-2':'st-4'">{{ r.status===1?'启用':'停用' }}</span></td>
+                        <td class="nowrap">
+                          <button class="btn" @click="oaOpenEdit(r)">编辑</button>
+                          <button class="btn" @click="oaToggle(r)">{{ r.status===1?'停用':'启用' }}</button>
+                          <button class="btn" @click="oaResetSecret(r)">重置密钥</button>
+                          <button class="btn" :disabled="r.status!==0" @click="oaRemove(r)">删除</button>
+                        </td>
+                      </tr>
+                      <tr v-if="!oaApps.length">
+                        <td colspan="9" class="empty">还没有登记应用。点右上角「新增应用」，把 app_id 与密钥交给对接方。</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <Pager :page="oaPage" :size="oaSize" :total="oaTotal" @update:page="loadOaApps($event)" @update:size="oaSize=$event;loadOaApps(1)"></Pager>
+              </div>
+
+              <!-- 调用日志 -->
+              <div class="panel-body" v-if="oaTab==='logs'">
+                <div class="toolbar-line">
+                  <input v-model="oaLogAppId" class="tool-input" placeholder="app_id" @keyup.enter="loadOaLogs(1)">
+                  <date-pick v-model="oaLogFrom" v-model:range-end="oaLogTo" range class="tool-input"></date-pick>
+                  <select v-model="oaLogCode" class="tool-select" @change="loadOaLogs(1)">
+                    <option value="">全部结果</option>
+                    <option value="0">成功</option>
+                    <option value="2001">应用无效</option>
+                    <option value="2002">被拒绝</option>
+                    <option value="2004">被限流</option>
+                    <option value="9003">签名失败</option>
+                  </select>
+                  <button class="btn primary" @click="loadOaLogs(1)">查询</button>
+                  <span class="text-muted">共 <b>{{ oaLogTotal }}</b> 条</span>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th class="nowrap">时间</th>
+                        <th class="nowrap">应用</th>
+                        <th class="nowrap">方法</th>
+                        <th>接口</th>
+                        <th>查询串</th>
+                        <th class="nowrap">耗时</th>
+                        <th class="nowrap">IP</th>
+                        <th class="nowrap">结果</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="r in oaLogs" :key="r.id">
+                        <td class="mono nowrap">{{ fmtTime(r.createdAt) }}</td>
+                        <td class="mono nowrap">{{ r.appId }}</td>
+                        <td class="nowrap">{{ r.method }}</td>
+                        <td class="mono">{{ r.path }}</td>
+                        <td class="mono text-muted">{{ r.query || '—' }}</td>
+                        <td class="nowrap">{{ r.costMs }} ms</td>
+                        <td class="mono nowrap">{{ r.ip || '—' }}</td>
+                        <td class="nowrap"><span class="badge" :class="r.bizCode===0?'st-2':'st-4'">{{ oaCodeText(r.bizCode) }}</span></td>
+                      </tr>
+                      <tr v-if="!oaLogs.length">
+                        <td colspan="8" class="empty">没有调用记录。第三方按对接说明调一次接口，这里就会出现一条。</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <Pager :page="oaLogPage" :size="oaLogSize" :total="oaLogTotal" @update:page="loadOaLogs($event)" @update:size="oaLogSize=$event;loadOaLogs(1)"></Pager>
+              </div>
+
+              <!-- 外卖对接（1.43.0）：平台推单进来 → 按条码/映射找到本地商品 → 开一张真实销售单
+                   平台代收的钱按「商品实收」入账，配送费包装费只留档；状态回推先不做。 -->
+              <div class="panel-body" v-if="oaTab==='takeaway'">
+                <div class="lc-tabs">
+                  <button class="lc-tab" :class="{active: twTab==='orders'}" @click="twSwitchTab('orders')">接单记录</button>
+                  <button class="lc-tab" :class="{active: twTab==='maps'}" @click="twSwitchTab('maps')">菜品映射</button>
+                </div>
+
+                <div class="text-muted" style="font-size:12px;line-height:1.7;margin:6px 0 10px">
+                  平台把单推到 <b class="mono">POST /api/open/v1/takeaway/orders</b>：门店按我们的门店编码匹配，
+                  菜品优先按国际条码自动对应；条码对不上的单不会开、留在「待处理」，在这里配好映射后点「重试」即可。
+                  钱是平台代收，按<b>商品实收</b>入账（记在「其他（线下收款）」通道），配送费与包装费只留档对账。
+                </div>
+
+                <!-- 接单记录 -->
+                <div v-if="twTab==='orders'">
+                  <div class="toolbar-line">
+                    <select v-model="twPlatform" class="tool-select" @change="loadTwOrders(1)">
+                      <option value="">全部平台</option>
+                      <option value="MEITUAN">美团外卖</option>
+                      <option value="DOUYIN">抖音外卖</option>
+                      <option value="ELEME">饿了么</option>
+                      <option value="TAKEAWAY">外卖（其他）</option>
+                    </select>
+                    <select v-model="twStatus" class="tool-select" @change="loadTwOrders(1)">
+                      <option value="">全部状态</option>
+                      <option value="1">已落单</option>
+                      <option value="2">待处理</option>
+                      <option value="3">失败</option>
+                    </select>
+                    <input v-model="twKeyword" class="tool-input" placeholder="平台单号 / 本地单号 / 门店编码" @keyup.enter="loadTwOrders(1)">
+                    <button class="btn primary" @click="loadTwOrders(1)">查询</button>
+                    <span class="text-muted">共 <b>{{ twTotal }}</b> 单</span>
+                  </div>
+                  <div class="table-wrap">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th class="nowrap">推单时间</th>
+                          <th class="nowrap">平台</th>
+                          <th class="nowrap">平台单号</th>
+                          <th class="nowrap">门店</th>
+                          <th class="nowrap">本地单号</th>
+                          <th class="nowrap">商品实收</th>
+                          <th class="nowrap">顾客实付</th>
+                          <th class="nowrap">状态</th>
+                          <th>说明</th>
+                          <th class="nowrap">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="r in twRows" :key="r.id">
+                          <td class="mono nowrap">{{ fmtTime(r.created_at) }}</td>
+                          <td class="nowrap">{{ twPlatformText(r.platform) }}</td>
+                          <td class="mono">{{ r.ext_order_no }}</td>
+                          <td class="mono nowrap">{{ r.store_code }}</td>
+                          <td class="mono nowrap">{{ r.local_order_no || '—' }}</td>
+                          <td class="nowrap">{{ money2(r.goods_amount) }}</td>
+                          <td class="nowrap">{{ money2(r.pay_amount) }}</td>
+                          <td class="nowrap"><span class="badge" :class="twStatusClass(r.status)">{{ twStatusText(r.status) }}</span></td>
+                          <td class="text-muted">{{ r.result_msg || '—' }}</td>
+                          <td class="nowrap">
+                            <button class="btn" :disabled="Number(r.status)===1" @click="twRetry(r)">重试</button>
+                          </td>
+                        </tr>
+                        <tr v-if="!twRows.length">
+                          <td colspan="10" class="empty">还没有平台推单。给对接方一对 app_id / 密钥并勾上「外卖收单」，平台推第一单就会出现在这里。</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <Pager :page="twPage" :size="twSize" :total="twTotal" @update:page="loadTwOrders($event)" @update:size="twSize=$event;loadTwOrders(1)"></Pager>
+                </div>
+
+                <!-- 菜品映射 -->
+                <div v-if="twTab==='maps'">
+                  <div class="toolbar-line">
+                    <select v-model="twMapPlatform" class="tool-select" @change="loadTwMaps(1)">
+                      <option value="">全部平台</option>
+                      <option value="MEITUAN">美团外卖</option>
+                      <option value="DOUYIN">抖音外卖</option>
+                      <option value="ELEME">饿了么</option>
+                      <option value="TAKEAWAY">外卖（其他）</option>
+                    </select>
+                    <input v-model="twMapKeyword" class="tool-input" placeholder="平台菜品码 / 菜品名" @keyup.enter="loadTwMaps(1)">
+                    <button class="btn primary" @click="loadTwMaps(1)">查询</button>
+                    <button class="btn" @click="twOpenMap">新增映射</button>
+                    <span class="text-muted">共 <b>{{ twMapTotal }}</b> 条</span>
+                  </div>
+                  <div class="table-wrap">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th class="nowrap">平台</th>
+                          <th class="nowrap">平台菜品码</th>
+                          <th>平台菜品名</th>
+                          <th>对应本地商品</th>
+                          <th class="nowrap">本地条码</th>
+                          <th class="nowrap">状态</th>
+                          <th>备注</th>
+                          <th class="nowrap">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="m in twMaps" :key="m.id">
+                          <td class="nowrap">{{ twPlatformText(m.platform) }}</td>
+                          <td class="mono">{{ m.ext_item_code }}</td>
+                          <td>{{ m.ext_item_name || '—' }}</td>
+                          <td>{{ m.product_name || ('#' + m.local_product_id) }}</td>
+                          <td class="mono nowrap">{{ m.product_barcode || '—' }}</td>
+                          <td class="nowrap"><span class="badge" :class="Number(m.status)===1?'st-2':'st-4'">{{ Number(m.status)===1?'启用':'停用' }}</span></td>
+                          <td class="text-muted">{{ m.remark || '—' }}</td>
+                          <td class="nowrap"><button class="btn" @click="twRemoveMap(m)">删除</button></td>
+                        </tr>
+                        <tr v-if="!twMaps.length">
+                          <td colspan="8" class="empty">还没有映射。条码能对上的菜品不用配；平台自建菜品（套餐、加料）要在这里指到本地商品，否则整单进待处理。</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <Pager :page="twMapPage" :size="twMapSize" :total="twMapTotal" @update:page="loadTwMaps($event)" @update:size="twMapSize=$event;loadTwMaps(1)"></Pager>
+                </div>
+              </div>
+            </div>
+
+            <!-- 新增 / 编辑应用 -->
+            <div v-if="oaFormOpen" class="modal-mask" @click.self="oaFormOpen=false">
+              <div class="modal wide" style="width:680px;max-width:94vw;">
+                <div class="modal-head">
+                  <h3>{{ oaForm.id ? '编辑应用' : '新增应用' }}</h3>
+                  <button class="modal-close" @click="oaFormOpen=false">×</button>
+                </div>
+                <div class="modal-body">
+                  <table class="data-table oa-form-table">
+                    <tbody>
+                      <tr>
+                        <th>应用名称</th>
+                        <td><input v-model="oaForm.appName" placeholder="如：美团外卖 / 抖音小店 / 自建连接器" style="width:100%"></td>
+                      </tr>
+                      <tr>
+                        <th>授权门店</th>
+                        <td>
+                          <div class="oa-checks">
+                            <label v-for="s in currentStoreOptions" :key="s.id">
+                              <input type="checkbox" :value="Number(s.id)" v-model="oaForm.stores">
+                              <span>{{ s.displayName || s.name }}</span>
+                            </label>
+                          </div>
+                          <div class="text-muted" style="font-size:12px;margin-top:4px">
+                            不勾 = 授权全部门店（第三方不带门店时查全部）；勾 1 家 = 不带门店默认就查这家；勾多家 = 每次调用必须带 storeId 指定其中一家。
+                          </div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th>授权能力</th>
+                        <td>
+                          <div class="oa-checks">
+                            <label v-for="sc in oaScopes" :key="sc.code">
+                              <input type="checkbox" :value="sc.code" v-model="oaForm.scopes">
+                              <span>{{ sc.name }}<i class="text-muted">（{{ sc.code }}）</i></span>
+                            </label>
+                          </div>
+                          <div class="text-muted" style="font-size:12px;margin-top:4px">不勾 = 全部能力。只给真正要用的那几项更安全。</div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th>IP 白名单</th>
+                        <td>
+                          <input v-model="oaForm.ipWhitelist" placeholder="如 47.104.144.149, 10.0.0.*（逗号分隔，空=不限）" style="width:100%">
+                        </td>
+                      </tr>
+                      <tr>
+                        <th>每分钟上限</th>
+                        <td>
+                          <input type="number" v-model.number="oaForm.ratePerMin" min="1" max="6000" style="width:120px">
+                          <span class="text-muted">次/分（按 app_id 计数；查询类与外卖收单分别计数，互不占用）</span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th>每秒上限</th>
+                        <td>
+                          <input type="number" v-model.number="oaForm.ratePerSec" min="0" max="50" step="0.1" style="width:120px">
+                          <span class="text-muted">次/秒（挡 1 秒内连打几十次这种突发；填 <b>0</b> = 不限这一层）</span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th>每小时取数上限</th>
+                        <td>
+                          <input type="number" v-model.number="oaForm.rowsPerHour" min="0" max="2000000" step="1000" style="width:150px">
+                          <span class="text-muted">行（挡一直翻页把表搬走；正常业务一次几十到几百行，填 <b>0</b> = 不限这一层）</span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th>回调地址</th>
+                        <td>
+                          <input v-model="oaForm.notifyUrl" placeholder="留空即可；收单回调在下一步接入时才用" style="width:100%">
+                        </td>
+                      </tr>
+                      <tr>
+                        <th>状态</th>
+                        <td>
+                          <select v-model.number="oaForm.status">
+                            <option :value="1">启用</option>
+                            <option :value="0">停用</option>
+                          </select>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th>备注</th>
+                        <td><input v-model="oaForm.remark" placeholder="给谁开的、对接人是谁" style="width:100%" maxlength="200"></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="modal-foot">
+                  <button class="btn" @click="oaFormOpen=false">取消</button>
+                  <button class="btn primary" :disabled="oaFormBusy" @click="oaSave">{{ oaFormBusy ? '保存中…' : '保存' }}</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 新增 / 修改菜品映射：平台菜品码 → 本地商品（同一平台同一码只留一条，重复保存即更新） -->
+            <div v-if="twMapOpen" class="modal-mask" @click.self="twMapOpen=false">
+              <div class="modal wide" style="width:640px;max-width:94vw;">
+                <div class="modal-head">
+                  <h3>新增菜品映射</h3>
+                  <button class="modal-close" @click="twMapOpen=false">×</button>
+                </div>
+                <div class="modal-body">
+                  <table class="data-table oa-form-table">
+                    <tbody>
+                      <tr>
+                        <th>平台</th>
+                        <td>
+                          <select v-model="twMapForm.platform" style="width:200px">
+                            <option value="MEITUAN">美团外卖</option>
+                            <option value="DOUYIN">抖音外卖</option>
+                            <option value="ELEME">饿了么</option>
+                            <option value="TAKEAWAY">外卖（其他）</option>
+                          </select>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th>平台菜品码</th>
+                        <td>
+                          <input v-model="twMapForm.extItemCode" placeholder="平台侧的菜品编码或条码（待处理记录里「说明」写的那个）" style="width:100%">
+                        </td>
+                      </tr>
+                      <tr>
+                        <th>平台菜品名</th>
+                        <td><input v-model="twMapForm.extItemName" placeholder="平台上叫什么，方便以后核对" style="width:100%" maxlength="100"></td>
+                      </tr>
+                      <tr>
+                        <th>本地商品</th>
+                        <td>
+                          <div style="display:flex;gap:6px">
+                            <input v-model="twProdKw" class="tool-input" placeholder="本地商品条码 / 名称" style="flex:1" @keyup.enter="twSearchProduct">
+                            <button class="btn" :disabled="twProdBusy" @click="twSearchProduct">{{ twProdBusy ? '查询中…' : '查商品' }}</button>
+                          </div>
+                          <div class="text-muted" style="font-size:12px;margin-top:4px" v-if="!twMapForm.localProductId">还没有选商品。</div>
+                          <div style="margin-top:4px" v-else>
+                            已选：<b>{{ twMapForm.productName }}</b>（#{{ twMapForm.localProductId }}）
+                          </div>
+                          <div v-if="twProdRows.length" style="max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:6px;margin-top:6px">
+                            <table class="data-table">
+                              <tbody>
+                                <tr v-for="p in twProdRows" :key="p.id" style="cursor:pointer" @click="twPickProduct(p)">
+                                  <td class="mono nowrap">{{ p.barcode || '—' }}</td>
+                                  <td>{{ p.name }}</td>
+                                  <td class="nowrap text-muted">{{ money2(p.salePrice || 0) }}</td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <th>备注</th>
+                        <td><input v-model="twMapForm.remark" placeholder="如：套餐A 拆成本地两件商品时只指主商品" style="width:100%" maxlength="200"></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <div class="text-muted" style="margin-top:8px;font-size:12px">
+                    条码本身能对上的菜品不用配映射；只有平台自建菜品（套餐、加料、改名过的）才对不上，才需要在这里指到本地商品。
+                  </div>
+                </div>
+                <div class="modal-foot">
+                  <button class="btn" @click="twMapOpen=false">取消</button>
+                  <button class="btn primary" :disabled="twMapBusy" @click="twSaveMap">{{ twMapBusy ? '保存中…' : '保存' }}</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 一次性密钥：关掉就再也看不到，这是故意的 -->
+            <div v-if="oaSecretBox.open" class="modal-mask" @click.self="oaCloseSecret">
+              <div class="modal wide" style="width:620px;max-width:94vw;">
+                <div class="modal-head">
+                  <h3>密钥只显示这一次</h3>
+                  <button class="modal-close" @click="oaCloseSecret">×</button>
+                </div>
+                <div class="modal-body">
+                  <table class="data-table">
+                    <tbody>
+                      <tr><th style="width:110px">app_id</th><td class="mono">{{ oaSecretBox.appId }}</td></tr>
+                      <tr><th>app_secret</th><td class="mono" style="word-break:break-all">{{ oaSecretBox.appSecret }}</td></tr>
+                    </tbody>
+                  </table>
+                  <div class="text-muted" style="margin-top:8px;font-size:13px">
+                    关掉这个窗口后就查不到了（库里只存加密后的值）。现在就把 app_id 和密钥发给对接方；如果漏了，只能回来「重置密钥」。
+                  </div>
+                </div>
+                <div class="modal-foot">
+                  <button class="btn" @click="oaCopySecret">复制密钥</button>
+                  <button class="btn primary" @click="oaCloseSecret">我已复制，关闭</button>
+                </div>
+              </div>
+            </div>
+          </section>

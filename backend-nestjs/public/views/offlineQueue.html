@@ -1,0 +1,107 @@
+          <!-- 页面：离线单同步（page=offlineQueue）
+               内容：断网收银时客户端把单存本地、联网后上报到服务端队列（sync_offline_order），
+                     这里看队列状态：待处理 / 已同步 / 同步失败（带失败原因），失败单可重投或强制同步。
+               逻辑：public/vendor/app.js —— initOfflineQueue / loadOfflineQueue / oflqRetry / oflqForce。
+               口径：硬失败（商品停售、禁负库存门店库存不足、会员积分已被花掉、数量不合法）重投必然再失败，
+                     这时才用「强制同步」：降级入账，按原交易时间记账，并在订单备注里标「强制同步」。 -->
+          <section v-if="pageTabsOn.offlineQueue" v-show="page==='offlineQueue'" class="page">
+            <div class="stat-grid">
+              <div class="stat-card">
+                <div class="stat-icon blue">↓</div>
+                <div class="stat-body">
+                  <span class="stat-label">队列合计</span>
+                  <strong class="stat-value">{{ oflqTotal }}</strong>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon purple">…</div>
+                <div class="stat-body">
+                  <span class="stat-label">待处理</span>
+                  <strong class="stat-value">{{ oflqStat[0] || 0 }}</strong>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon green">✓</div>
+                <div class="stat-body">
+                  <span class="stat-label">已同步</span>
+                  <!-- 1.33.1：离线单状态只有 0 待处理 / 1 已同步 / 3 失败（后端 sync_status 口径），
+                       以前这里按 2 当「已同步」，导致已成功的单在卡片和页签里统计不到 -->
+                  <strong class="stat-value">{{ oflqStat[1] || 0 }}</strong>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon red">!</div>
+                <div class="stat-body">
+                  <span class="stat-label">同步失败（重投无效需强制）</span>
+                  <strong class="stat-value">{{ oflqStat[3] || 0 }}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">离线单同步队列</div>
+                  <div class="panel-sub">断网期间收的单先落本机，联网后上报到这里再落正式单。失败原因写在行上：商品停售、库存不足、积分不足等属于硬失败，重投不会成功，需要人工确认后用「强制同步」降级入账。</div>
+                </div>
+                <div class="head-tools">
+                  <button class="btn" :disabled="oflqBusy" @click="oflqRetry(null)">重投全部失败</button>
+                  <button class="btn primary" :disabled="oflqBusy" @click="oflqForce(null)">强制同步全部失败</button>
+                  <button class="btn" :disabled="oflqBusy" @click="loadOfflineQueue()">刷新</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="toolbar-line">
+                  <button class="lc-tab" :class="{active: oflqStatus===''}" @click="oflqFilter('')">全部</button>
+                  <button class="lc-tab" :class="{active: oflqStatus===0}" @click="oflqFilter(0)">待处理</button>
+                  <button class="lc-tab" :class="{active: oflqStatus===1}" @click="oflqFilter(1)">已同步</button>
+                  <button class="lc-tab" :class="{active: oflqStatus===3}" @click="oflqFilter(3)">失败</button>
+                  <date-pick v-model="oflqFrom" v-model:range-end="oflqTo" range class="tool-input"></date-pick>
+                  <input v-model="oflqKeyword" class="tool-input" placeholder="离线单号" @keyup.enter="loadOfflineQueue(1)">
+                  <button class="btn" @click="loadOfflineQueue(1)">查询</button>
+                  <button class="btn" @click="oflqReset()">重置</button>
+                </div>
+                <table class="data-table">
+                  <thead><tr>
+                    <th>上报时间</th><th>离线单号</th><th>原交易时间</th><th class="ta-c">件数</th>
+                    <th class="ta-r">应收</th><th>付款方式</th><th>状态</th><th class="ta-c">重试</th>
+                    <th>失败原因</th><th>操作</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="r in oflqRows" :key="r.id">
+                      <td class="mono">{{ r.createdAt }}</td>
+                      <td class="mono">{{ r.externalNo }}</td>
+                      <td class="mono">{{ r.bizTime ? fmtTime(r.bizTime) : '-' }}</td>
+                      <td class="ta-c">{{ r.itemCount }}</td>
+                      <td class="ta-r mono">¥{{ money(r.payable) }}</td>
+                      <td>{{ channelName(r.channel) }}</td>
+                      <td>{{ oflqStatusText(r.syncStatus) }}</td>
+                      <td class="ta-c">{{ r.retryCount }}</td>
+                      <td class="text-wrap text-red" v-if="r.failReason">{{ r.failReason }}</td>
+                      <td class="text-wrap" v-else>-</td>
+                      <td>
+                        <template v-if="r.syncStatus === 3">
+                          <button class="btn xs" :disabled="oflqBusy" @click="oflqRetry(r)">重投</button>
+                          <button class="btn xs" :disabled="oflqBusy" @click="oflqForce(r)">强制</button>
+                        </template>
+                        <!-- 已同步显示落单时间；还没轮到处理的老实说「等待上报」，不摆一个空白格让人猜 -->
+                        <span v-else-if="r.syncStatus === 1" class="muted">{{ r.syncedAt ? fmtTime(r.syncedAt) : '' }}</span>
+                        <span v-else class="muted">等待上报处理</span>
+                      </td>
+                    </tr>
+                    <tr v-if="!oflqRows.length"><td colspan="10" class="empty">队列里没有单据</td></tr>
+                  </tbody>
+                  <tfoot v-if="oflqRows.length">
+                    <tr class="sum-row">
+                      <td colspan="3">本页合计 {{ oflqRows.length }} 单</td>
+                      <td>{{ oflqRows.reduce((s,r)=>s+Number(r.itemCount||0),0) }}</td>
+                      <td class="bold">¥{{ money(oflqRows.reduce((s,r)=>s+Number(r.payable||0),0)) }}</td>
+                      <td></td><td></td><td></td><td></td><td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <Pager :page="oflqPage" :size="oflqSize" :total="oflqTotal"
+                     @update:page="v=>{oflqPage=v;loadOfflineQueue(v)}" @update:size="v=>{oflqSize=v;oflqPage=1;loadOfflineQueue(1)}"/>
+            </div>
+          </section>

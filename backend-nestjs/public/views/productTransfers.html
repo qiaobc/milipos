@@ -1,0 +1,61 @@
+          <section v-if="pageTabsOn.productTransfers" v-show="page==='productTransfers'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>商品转供应商单</h3>
+                <div class="head-tools">
+                  <input v-model="tsfKeyword" placeholder="单号 / 原供应商 / 新供应商" class="tool-input" @keyup.enter="tsfSearch">
+                  <select v-model.number="tsfStatus" class="tool-select" @change="tsfSearch">
+                    <option :value="0">全部状态</option>
+                    <option :value="1">待审核</option>
+                    <option :value="2">已生效</option>
+                  </select>
+                  <button class="btn" @click="tsfSearch">查询</button>
+                  <button class="btn primary" @click="showTsfModal(null)">+ 新增转供应商单</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad tbl-scroll">
+                <table class="data-table">
+                  <colgroup><col style="width:17%"><col style="width:17%"><col style="width:17%"><col style="width:7%"><col style="width:9%"><col style="width:9%"><col style="width:14%"><col style="width:10%"></colgroup>
+                  <thead><tr>
+                    <th>单号</th><th>原供应商</th><th>新供应商</th><th class="c">商品数</th>
+                    <th class="c">库存合计</th><th class="c">状态</th><th>制单</th><th class="c">操作</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="r in tsfRows" :key="'pt'+r.id">
+                      <td class="mono">{{ r.transferNo }}</td>
+                      <td :title="r.fromSupplierName">{{ r.fromSupplierName || '未设供应商' }}</td>
+                      <td class="bold">{{ r.toSupplierName }}</td>
+                      <td class="c">{{ r.itemCount }}</td>
+                      <td class="c">{{ r.totalStock }}</td>
+                      <td class="c"><span class="badge" :class="r.status===2?'st-2':'st-1'">{{ r.statusText }}</span></td>
+                      <td>{{ r.createdByName }}<div class="sub-cell">{{ r.createdAt }}</div></td>
+                      <td class="c nowrap">
+                        <button class="link-btn" @click="openTsfDetail(r)">查看</button>
+                        <button class="link-btn" v-if="r.status===1" @click="auditTsf(r)">审核</button>
+                        <button class="link-btn" v-if="r.status===1" @click="showTsfModal(r)">修改</button>
+                        <button class="link-btn danger" v-if="r.status===1" @click="removeTsf(r)">删除</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!tsfRows.length"><td colspan="8" class="empty">还没有转供应商单。商品库存清到 0 之后，点右上角「新增转供应商单」把商品换到新供应商。</td></tr>
+                  </tbody>
+                  <!-- 表尾合计行（1.54.0）：本页商品数与库存合计累加 -->
+                  <tfoot v-if="tsfRows.length">
+                    <tr class="sum-row">
+                      <td>本页合计</td>
+                      <td>{{ tsfRows.length }} 张</td>
+                      <td></td>
+                      <td class="c">{{ tsfRows.reduce((s,r)=>s+Number(r.itemCount||0),0) }}</td>
+                      <td class="c">{{ tsfRows.reduce((s,r)=>s+Number(r.totalStock||0),0) }}</td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <div class="panel-foot pt-foot">
+                <span class="muted">转的是商品档案上的供应商；库存必须为 0，怎么清（盘点 / 退货 / 报损）由你自己处理。</span>
+                <Pager :page="tsfPage" :size="tsfSize" :total="tsfTotal"
+                       @update:page="v=>{tsfPage=v;loadTsfRows()}" @update:size="v=>{tsfSize=v;tsfPage=1;loadTsfRows()}"/>
+              </div>
+            </div>
+          </section>

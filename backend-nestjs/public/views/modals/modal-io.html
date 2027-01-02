@@ -1,0 +1,100 @@
+      <div v-if="ioOpen" class="modal-mask ws-page" @click.self="closeIo">
+        <div class="modal wide io-modal">
+          <div class="modal-head">
+            <h3>{{ ioTitle }} · 批量导入</h3>
+            <button class="modal-close" @click="closeIo">×</button>
+          </div>
+          <div class="modal-body io-body">
+            <div class="io-step">
+              <span class="io-step-no">1</span>
+              <div class="io-step-main">
+                <div class="io-step-title">下载模板，按表头填数据</div>
+                <div class="io-step-desc">模板是 UTF-8 的 CSV，用 Excel 打开即填即存；表头名称不要改，列顺序随意。</div>
+                <div class="io-step-ops">
+                  <button class="btn" @click="downloadIoTemplate">下载模板</button>
+                  <button class="btn link" @click="ioShowFields = !ioShowFields">{{ ioShowFields ? '收起字段说明' : '查看字段说明' }}</button>
+                </div>
+                <table v-if="ioShowFields" class="io-fields">
+                  <thead><tr><th>列名</th><th>必填</th><th>示例</th><th>说明</th></tr></thead>
+                  <tbody>
+                    <tr v-for="f in ioFields" :key="f.title">
+                      <td class="nowrap">{{ f.title }}</td>
+                      <td class="nowrap"><span class="io-req" v-if="f.required">必填</span><span class="io-opt" v-else>选填</span></td>
+                      <td>{{ f.sample || '' }}</td>
+                      <td>{{ f.note || '' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="io-step">
+              <span class="io-step-no">2</span>
+              <div class="io-step-main">
+                <div class="io-step-title">选择填好的文件</div>
+                <div class="io-step-desc">选定后系统自动校验，不会直接写库；有错误的行会逐行列出原因。</div>
+                <div class="io-step-ops">
+                  <label class="btn primary io-pick">
+                    选择 CSV 文件
+                    <input type="file" accept=".csv,text/csv" @change="onIoFileChange" />
+                  </label>
+                  <span class="io-filename">{{ ioFileName || '未选择文件' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="io-step" v-if="ioCheck">
+              <span class="io-step-no">3</span>
+              <div class="io-step-main">
+                <div class="io-step-title">校验结果</div>
+                <div class="io-stats">
+                  <span class="io-stat">共 <b>{{ ioCheck.total }}</b> 行</span>
+                  <span class="io-stat ok">可导入 <b>{{ ioCheck.validCount }}</b> 行</span>
+                  <span class="io-stat bad" v-if="ioCheck.errorRows">有问题 <b>{{ ioCheck.errorRows }}</b> 行</span>
+                </div>
+                <div class="io-err" v-if="ioCheck.errors && ioCheck.errors.length">
+                  <div class="io-err-tip">以下行不会被导入，改好 CSV 后重新选择文件即可：</div>
+                  <table class="io-err-table">
+                    <thead><tr><th>行号</th><th>列</th><th>原因</th></tr></thead>
+                    <tbody>
+                      <tr v-for="(e, i) in ioCheck.errors" :key="i">
+                        <td class="nowrap">第 {{ e.row }} 行</td>
+                        <td class="nowrap">{{ e.column || '-' }}</td>
+                        <td>{{ e.message }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="io-ok-tip" v-else>文件校验通过，可以导入。</div>
+              </div>
+            </div>
+
+            <div class="io-result" v-if="ioResult">
+              <div class="io-result-title">导入完成</div>
+              <div class="io-result-row">
+                <span class="io-stat ok">新增 <b>{{ ioResult.created || 0 }}</b></span>
+                <span class="io-stat">更新 <b>{{ ioResult.updated || 0 }}</b></span>
+                <span class="io-stat bad" v-if="ioResult.failed">失败 <b>{{ ioResult.failed }}</b></span>
+              </div>
+              <div class="io-err" v-if="ioResult.errors && ioResult.errors.length">
+                <div class="io-err-tip">以下 {{ ioResult.errors.length }} 行未写入，修正后可再次导入：</div>
+                <table class="io-err-table">
+                  <thead><tr><th>行号</th><th>列</th><th>原因</th></tr></thead>
+                  <tbody>
+                    <tr v-for="(e, i) in ioResult.errors" :key="i">
+                      <td class="nowrap">第 {{ e.row }} 行</td>
+                      <td class="nowrap">{{ e.column || '-' }}</td>
+                      <td>{{ e.message }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <span class="io-foot-tip">存在则更新、不存在则新增；表头按列名对齐</span>
+            <button class="btn" @click="closeIo">关闭</button>
+            <button class="btn primary" :disabled="ioBusy || !ioContent" @click="submitIo">{{ ioBusy ? '处理中…' : '开始导入' }}</button>
+          </div>
+        </div>
+      </div>

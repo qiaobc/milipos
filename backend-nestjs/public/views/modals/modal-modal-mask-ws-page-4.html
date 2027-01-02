@@ -1,0 +1,169 @@
+      <div v-if="posPay.open" class="modal-mask ws-page" @click.self="!posPay.waiting && closePosPay()">
+        <div class="modal pos-pay-modal" role="dialog" aria-modal="true" aria-label="收款">
+          <div class="modal-head">
+            <h3>收款</h3>
+            <button v-if="!posPay.waiting" class="modal-close" type="button" @click="closePosPay()">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="ppay-amount">
+              <span>{{ posPay.remain != null ? '还需收款' : '应收金额' }}</span>
+              <strong>¥{{ money(posPayDue) }}</strong>
+              <p v-if="posPay.paidBy" class="ppay-paidby">{{ posPay.paidBy }}</p>
+            </div>
+
+            <!-- 等待支付结果：锁住整个弹窗，不让人中途关掉。
+                 2026-12-27（1.34.8）：提示改成随通道状态切换（等扫码 / 顾客正在输密码），
+                 倒计时上限走 posPay.waitMax（默认 30 秒，取 30 秒是为了不拖住排队）
+                 1.35.0：按顾客用的钱包（微信 / 支付宝 / 云闪付）画徽标 + 光环动画，
+                 扫到码就先按号段判，通道 wayCode 回来再纠正；判不出来画通用扫码动画。 -->
+            <div v-if="posPay.waiting" class="ppay-wait" :class="'wal-' + (posPayWalletKey ? posPayWalletKey.toLowerCase() : 'scan')">
+              <div class="ppay-wallet">
+                <span class="ppay-wallet-ring"></span>
+                <span class="ppay-wallet-ring r2"></span>
+                <span class="ppay-wallet-badge">
+                  <!-- 微信：主题色深底 + 白色双气泡（1.54.11 起不再用微信绿，跟主题色走） -->
+                  <svg v-if="posPayWalletKey === 'WECHAT'" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+                    <path fill="#fff" d="M16.6 8.6c-5.9 0-10.7 4-10.7 8.9 0 2.8 1.5 5.3 3.9 7l-1 3 3.5-1.8c1.2.4 2.6.6 4.1.6h.6a9.2 9.2 0 0 1-.5-3c0-4.7 4.2-8.5 9.4-8.5.5 0 .9 0 1.4.1-1.5-3.7-5.8-6.3-10.7-6.3z"/>
+                    <circle cx="12.9" cy="15.8" r="1.4" style="fill: var(--pb)"/>
+                    <circle cx="20.2" cy="15.8" r="1.4" style="fill: var(--pb)"/>
+                    <path fill="#fff" opacity=".95" d="M30.4 17.4c-4.9 0-8.9 3.2-8.9 7.2 0 4 4 7.2 8.9 7.2 1 0 2-.1 2.9-.4l2.5 1.3-.7-2.4c1.8-1.3 2.9-3.3 2.9-5.7 0-4-4-7.2-8.6-7.2z"/>
+                    <circle cx="27.5" cy="23.6" r="1.2" style="fill: var(--pb)"/>
+                    <circle cx="33.2" cy="23.6" r="1.2" style="fill: var(--pb)"/>
+                  </svg>
+                  <!-- 支付宝：主题色深底 + 白色「支」字形 -->
+                  <svg v-else-if="posPayWalletKey === 'ALIPAY'" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+                    <path fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" d="M9.5 14.2h21M20 8.4v13.4c0 5.4 3.3 8.4 7.9 9.6M20 21.6c0 4.9-4.2 8.6-9 8.6-3.2 0-5.5-2-5.5-4.9 0-3.4 3.2-5.7 7.7-5.7 4.9 0 10.2 2.3 15.3 6.8"/>
+                  </svg>
+                  <!-- 云闪付：主题色深底 + 双白斜带（深浅靠透明度分，不跟品牌红蓝） -->
+                  <svg v-else-if="posPayWalletKey === 'UNIONPAY'" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+                    <path fill="#fff" d="M7.5 28.5 17 11.5h7.4L15 28.5z"/>
+                    <path fill="#fff" opacity=".55" d="M21.6 28.5 31.1 11.5h4.4l-9.5 17z"/>
+                  </svg>
+                  <!-- 还没判出钱包：通用扫码框 -->
+                  <svg v-else viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+                    <g fill="none" stroke="var(--primary)" stroke-width="2.6" stroke-linecap="round">
+                      <path d="M8 13V9.5A1.5 1.5 0 0 1 9.5 8H13M27 8h3.5A1.5 1.5 0 0 1 32 9.5V13M32 27v3.5a1.5 1.5 0 0 1-1.5 1.5H27M13 32H9.5A1.5 1.5 0 0 1 8 30.5V27"/>
+                      <path d="M13 20h14"/>
+                    </g>
+                  </svg>
+                </span>
+              </div>
+              <p v-if="posPayWalletKey" class="ppay-wallet-name">{{ walletLabel(posPayWalletKey) }}支付</p>
+              <p class="ppay-wait-main">正在支付 ¥{{ money(posPayDue) }}</p>
+              <p class="ppay-wait-sub">{{ posPay.hint || '请顾客在手机上输入支付密码 / 确认付款，不要关闭本窗口' }}</p>
+              <div class="ppay-progress"><i :style="{ width: Math.min(100, posPay.waited / (posPay.waitMax || 30) * 100) + '%' }"></i></div>
+              <p class="ppay-wait-sec">已等待 {{ posPay.waited }} 秒，最长 {{ posPay.waitMax || 30 }} 秒</p>
+            </div>
+
+            <template v-else>
+              <p v-if="posPay.notice" class="ppay-notice">{{ posPay.notice }}</p>
+              <div class="ppay-channels">
+                <label v-for="ch in posPayChannels" :key="ch.key" class="ppay-ch" :class="{ on: posPay.channel === ch.key, off: isPointsCh(ch.key) && posTaimi.ready === false }"
+                  v-show="!(isPointsCh(ch.key) && posPay.remain != null)">
+                  <input type="radio" name="posPayChannel" :value="ch.key" v-model="posPay.channel"
+                    :disabled="posPay.busy" @change="pickPosPayChannel(ch.key)">
+                  <span>{{ ch.name }}</span>
+                  <em v-if="isPointsCh(ch.key) && posTaimi.ready === false" class="ppay-ch-off">不可用</em>
+                </label>
+              </div>
+              <p class="ppay-tip" v-if="!isScanChannel(posPay.channel) && posPay.channel !== 'cash' && posPay.channel !== 'balance' && !isPointsCh(posPay.channel)">
+                该方式走线下收款：收款后点「确认收款」记账，系统不做支付网关校验。
+              </p>
+              <div v-if="isScanChannel(posPay.channel)" class="ppay-field ppay-scan">
+                <label>{{ channelLabel(posPay.channel) }} 收款码</label>
+                <input v-model="posPay.code" class="ppay-focus" :disabled="posPay.busy"
+                  placeholder="扫顾客付款码，扫完自动提交" @keyup.enter="confirmPosPay()">
+                <!-- 扫码收款提示（巨彩付 / 萤火虫共用这一段，渠道名不再写进提示语，避免各渠道文案不一致） -->
+                <p class="ppay-hint">请扫描顾客付款码，等待完成支付。</p>
+              </div>
+              <!-- 外币方式（美元/港币…）：收银员录实收外币，系统按汇率折人民币记账，多收的按人民币找零 -->
+              <div v-else-if="isFxCh(posPay.channel)" class="ppay-field ppay-fx">
+                <label>实收 {{ posFxOf(posPay.channel).currency }}（1 {{ posFxOf(posPay.channel).currency }} = ¥{{ Number(posFxOf(posPay.channel).rate).toFixed(4) }}）</label>
+                <input v-model.number="posPay.fxReceived" type="number" min="0" :step="Math.pow(10, -posFxOf(posPay.channel).decimals)" class="ppay-focus" :disabled="posPay.busy">
+                <div class="ppay-denoms">
+                  <button type="button" class="ppay-denom" :disabled="posPay.busy" @click="posPay.fxReceived = fxToAmount(posPayDue, posFxOf(posPay.channel))">应收折合 {{ fxToAmount(posPayDue, posFxOf(posPay.channel)).toFixed(posFxOf(posPay.channel).decimals) }}</button>
+                  <button type="button" class="ppay-denom" v-for="v in [1, 5, 10, 20]" :key="'fx' + v" :disabled="posPay.busy"
+                    @click="posPay.fxReceived = v">{{ v }} {{ posFxOf(posPay.channel).currency }}</button>
+                </div>
+                <div class="ppay-change-box" :class="{ over: fxChangeCny(posPay.channel) > 100 }">
+                  <span>折合人民币 / 找零</span>
+                  <strong>¥{{ money(fxToCny(posPay.fxReceived, posFxOf(posPay.channel))) }}　找零 ¥{{ money(fxChangeCny(posPay.channel)) }}</strong>
+                </div>
+                <p class="ppay-hint">账上按人民币记（含汇率快照），交班、报表口径不变；外币按 {{ posFxOf(posPay.channel).changeMode === 2 ? '外币找零，等值人民币入账' : '人民币找零' }}。</p>
+                <p v-if="fxChangeCny(posPay.channel) > 100 && !posPay.error" class="ppay-hint ppay-hint-warn">折合找零 ¥{{ money(fxChangeCny(posPay.channel)) }} 超过 100 元上限，多半是外币金额录错了，核对清楚再收款。</p>
+              </div>
+              <div v-else-if="posPay.channel === 'cash'" class="ppay-field">
+                <label>实收现金</label>
+                <input v-model.number="posPay.received" type="number" min="0" step="0.01" class="ppay-focus" :disabled="posPay.busy">
+                <div class="ppay-denoms">
+                  <button type="button" class="ppay-denom" :disabled="posPay.busy" @click="setCash(posPayDue)">应收 ¥{{ money(posPayDue) }}</button>
+                  <button type="button" class="ppay-denom" v-for="v in cashQuickAmounts" :key="'dn' + v"
+                    :disabled="posPay.busy" @click="setCash(v)">¥{{ money(v) }}</button>
+                </div>
+                <div class="ppay-change-box" :class="{ over: posPayChange() > 100 }">
+                  <span>找零</span><strong>¥{{ money(posPayChange()) }}</strong>
+                </div>
+                <p v-if="posPayChange() > 100 && !posPay.error" class="ppay-hint ppay-hint-warn">找零 ¥{{ money(posPayChange()) }} 超过 100 元上限，多半是实收金额录错了，核对清楚再收款。</p>
+              </div>
+              <div v-else-if="posPay.channel === 'balance'" class="ppay-field">
+                <label>会员储值</label>
+                <p class="ppay-hint">
+                  <template v-if="posMember">会员：{{ posMember.name }}　余额 ¥{{ money(posMember.balance) }}</template>
+                  <template v-else>本单还没识别会员，储值收款要先识别会员。</template>
+                </p>
+              </div>
+              <div v-else-if="isPointsCh(posPay.channel)" class="ppay-field">
+                <div class="ppay-taimi-head">
+                  <span class="ppay-taimi-st" :class="posTaimi.loggedIn ? 'ok' : 'warn'">
+                    {{ posTaimi.loading ? '正在查' + pointsChName(posPay.channel) + '登录状态…'
+                      : (posTaimi.loggedIn ? pointsChName(posPay.channel) + '已登录' + (posTaimi.shopName ? '：' + posTaimi.shopName : '') : pointsChName(posPay.channel) + '未登录，积分付款用不了') }}
+                  </span>
+                  <button v-if="!posTaimi.loggedIn" type="button" class="btn btn-sm" :disabled="posPay.busy" @click="openTaimiLogin()">
+                    去登录
+                  </button>
+                </div>
+                <p v-if="!posTaimi.loggedIn" class="ppay-hint">登录入口在购物车顶部的「米」按钮，登录一次会一直保活，不用每单都登。</p>
+                <!-- 收款前预检：网络不通 / 会话失效，都在这里说清楚，别等收款时才报错 -->
+                <p v-if="posTaimi.prechecking" class="ppay-hint">正在预检{{ pointsChName(posPay.channel) }}通道…</p>
+                <p v-else-if="posTaimi.ready === false && posTaimi.loggedIn !== false" class="ppay-hint ppay-hint-warn">
+                  {{ pointsChName(posPay.channel) }}暂不可用：{{ posTaimi.message }}
+                  <button type="button" class="btn btn-sm" :disabled="posPay.busy" @click="precheckPosTaimi()">重新预检</button>
+                </p>
+                <p v-else-if="posTaimi.ready === true && posTaimi.latencyMs != null" class="ppay-hint ppay-hint-ok">
+                  通道预检通过：{{ posTaimi.message }}
+                </p>
+                <label>{{ pointsChName(posPay.channel) }}会员手机号</label>
+                <div class="ppay-inline">
+                  <input v-model="posPay.taimiPhone" class="ppay-focus" maxlength="11" inputmode="numeric"
+                    :disabled="posPay.busy || posPay.taimiLoading" placeholder="输入顾客手机号，回车查询"
+                    @keyup.enter="queryTaimiMember()">
+                  <button type="button" class="btn" :disabled="posPay.busy || posPay.taimiLoading || taimiBlocked()"
+                    @click="queryTaimiMember()">{{ posPay.taimiLoading ? '查询中…' : '查询积分' }}</button>
+                </div>
+                <div v-if="posPay.taimiMember" class="ppay-taimi">
+                  <p>{{ posPay.taimiMember.name }}　可用积分 <b>{{ posPay.taimiMember.points }}</b>　可抵 <b>¥{{ money(posPay.taimiMember.yuanAvailable) }}</b></p>
+                  <p class="ppay-hint">抵扣比例 1 元 = {{ posPay.taimiMember.ratio }} 分，按整分抵扣：8.01 元只抵 8 分（¥8.00），剩下的 ¥0.01 会提示用现金或扫码补收。</p>
+                </div>
+                <p v-else class="ppay-hint">先查会员积分，再确认收款；积分不够整单时，抵掉的部分照扣，差额用现金/扫码补收。</p>
+              </div>
+              <p v-if="posPay.error" class="ppay-err">{{ posPay.error }}</p>
+              <!-- 1.34.11：点「重新查询 / 重新支付」时先核通道，给个明确进度，别让收银员以为没反应 -->
+              <p v-if="posPay.checking" class="ppay-hint">正在向通道核对交易状态，请稍候…</p>
+              <div v-if="posPay.retryable && !posPay.busy" class="ppay-retry">
+                <button type="button" class="btn" @click="requeryPosPay()">重新查询</button>
+                <button type="button" class="btn" @click="retryPosPay()">重新支付</button>
+                <span class="ppay-retry-tip">顾客已付款但没回传，点「重新查询」，查到就自动入账；确认没付成，点「重新支付」让顾客重新扫码</span>
+              </div>
+            </template>
+          </div>
+          <div class="modal-foot" v-if="!posPay.waiting">
+            <button class="btn" type="button" :disabled="posPay.busy" @click="closePosPay()">取消</button>
+            <button class="btn primary" type="button" :disabled="posPay.busy" @click="confirmPosPay()">
+              {{ posPay.busy ? '收款处理中…' : (posPay.remain != null ? '补收 ¥' + money(posPayDue) : '确认收款 ¥' + money(posPayDue)) }}
+            </button>
+          </div>
+          <div class="modal-foot ppay-wait-foot" v-else>
+            <span>支付结果回传前不能结束，请稍候…（超过 {{ posPay.waitMax || 30 }} 秒仍未确认，这笔会自动记到后台「支付核对」）</span>
+          </div>
+        </div>
+      </div>

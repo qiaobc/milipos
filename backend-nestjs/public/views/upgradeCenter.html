@@ -1,0 +1,199 @@
+<!-- 页面：系统升级（page=upgradeCenter）
+     内容：看当前版本与部署信息；检查更新后选目标版本（默认最新，只升不降）、先演练、开始升级、回滚最近一次；
+           下方是升级备份列表与保留天数清理（可回滚的那份与最近 5 份不清）。
+     逻辑：public/vendor/app.js —— checkUpgrade / startUpgrade / rollbackUpgrade / doCleanBackups。 -->
+<section v-if="pageTabsOn.upgradeCenter" v-show="page==='upgradeCenter'" class="page">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">系统升级</div>
+                  <div class="panel-sub">只升级服务器端的后台与接口：先校验发布包、备份当前 dist/public，再覆盖文件、按序执行 SQL、重启服务、做健康检查，任何一步失败自动回滚。Windows 收银台和安卓端走各自的版本文件自动升级，不在这里。</div>
+                </div>
+                <div class="head-tools">
+                  <button class="btn" :disabled="upgBusy" @click="refreshUpgrade()">{{ upgBusy ? '刷新中…' : '刷新' }}</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="upg-grid">
+                  <div class="upg-cell"><span class="upg-lab">当前版本</span><b class="mono">{{ upgInfo ? (upgInfo.currentVersion || '读不到 VERSION.txt') : '—' }}</b></div>
+                  <div class="upg-cell"><span class="upg-lab">部署根</span><b class="mono" :title="upgInfo ? upgInfo.root : ''">{{ upgInfo ? upgInfo.root : '—' }}</b></div>
+                  <div class="upg-cell"><span class="upg-lab">重启命令</span><b class="mono">{{ upgInfo && upgInfo.restartCmd ? upgInfo.restartCmd : '未配置，升级后需手工重启' }}</b></div>
+                  <div class="upg-cell"><span class="upg-lab">运行环境</span><b>{{ upgInfo ? upgInfo.platform : '—' }}<span v-if="upgInfo && upgInfo.sandbox" class="upg-badge">沙箱</span></b></div>
+                  <div class="upg-cell upg-cell-wide">
+                    <span class="upg-lab">升级源</span>
+                    <!-- 四种升级源并排：CNB / Gitee / GitHub / Codeup。配了的显示仓库与分支（正常颜色），
+                         没配的整块灰掉写「未配置」，源有没有数据、现在用的是哪一个，一眼能看出来。
+                         注意：这段以前只改过 public/index.html（产物），1.39.1 重建页面时被冲掉过一次，
+                         所以必须落在 views 片段里由 build-html.js 生成，别再直接改产物。 -->
+                    <div class="upg-src-list" v-if="upgInfo && upgInfo.gitSources && upgInfo.gitSources.length">
+                      <div class="upg-src-card" v-for="s in upgInfo.gitSources" :key="s.kind"
+                          :class="{ 'upg-src-off': !s.configured, 'upg-src-live': s.active }"
+                          :title="s.configured ? ('仓库 ' + (s.repoName || s.repo) + ' @ ' + s.ref + ' · ' + s.host + (s.tokenSet ? ' · 令牌已配' : ' · 没配令牌')) : (s.label + ' 未配置：.env 里没有这一项的仓库配置')">
+                        <span class="upg-logo">
+                          <img v-if="s.kind==='cnb'" class="upg-logo-img" src="img/cnb-logo.svg" alt="CNB" />
+                          <img v-else-if="s.kind==='gitee'" class="upg-logo-img" src="img/gitee-logo.svg" alt="Gitee" />
+                          <img v-else-if="s.kind==='github'" class="upg-logo-img" src="img/github-logo.svg" alt="GitHub" />
+                          <img v-else-if="s.kind==='codeup'" class="upg-logo-img" src="img/codeup-logo.svg" alt="Codeup" />
+                          <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M12 12v9"/><path d="M3.5 7.5 12 12l8.5-4.5z"/></svg>
+                        </span>
+                        <span class="upg-src-body">
+                          <!-- 仓库名后面跟平台小字（bldpos · CNB）：几个源同名时只靠左边 logo 容易认混，
+                               这里把平台直接写出来；owner 账号名依然不显示，只显示仓库名。 -->
+                          <b class="mono upg-src-name">{{ s.configured ? (s.repoName || s.repo) : s.label }}<i
+                              v-if="s.configured" class="upg-src-host">· {{ s.label }}</i></b>
+                          <span class="upg-src-meta">
+                            <span v-if="s.configured" class="upg-branch" :title="'分支 / 标签：' + s.ref">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.5" cy="5.5" r="2.3"/><circle cx="6.5" cy="18.5" r="2.3"/><circle cx="17.5" cy="8.5" r="2.3"/><path d="M6.5 7.8v8.4"/><path d="M17.5 10.8c0 3-2.3 4.2-5.2 4.6-2.2.3-3.9.9-4.3 2.1"/></svg>
+                              <span>{{ s.ref }}</span>
+                            </span>
+                            <span v-else>未配置</span>
+                          </span>
+                        </span>
+                        <span v-if="s.active" class="upg-badge upg-badge-ok">当前在用</span>
+                        <span v-else-if="s.configured" class="upg-badge upg-badge-quiet">{{ s.primary ? '主源' : '备用' }}</span>
+                        <span v-if="s.configured && !s.tokenSet" class="upg-badge upg-badge-warn">没配令牌</span>
+                      </div>
+                    </div>
+                    <b class="mono" v-else>{{ upgInfo && upgInfo.manifestUrl ? upgInfo.manifestUrl : '未配置（.env 里设 UPGRADE_GIT_REPO 或 UPGRADE_MANIFEST_URL）' }}</b>
+                  </div>
+                </div>
+
+                <div class="toolbar-line upg-line">
+                  <input class="tool-input upg-url" v-model="upgManifestUrl" placeholder="留空 = 从仓库拉（release 分支）；也可以填清单 JSON 地址">
+                  <button class="btn" :disabled="upgBusy" @click="checkUpgrade()">{{ upgBusy ? '检查中…' : '检查更新' }}</button>
+                </div>
+
+                <div v-if="upgChecked" class="upg-check" :class="{ 'upg-check-same': !upgChecked.upgradable && upgChecked.current === upgChecked.latest, 'upg-check-no': !upgChecked.upgradable && upgChecked.current !== upgChecked.latest }">
+                  <div class="upg-check-title">
+                    <span v-if="upgChecked.upgradable">可升级：{{ upgChecked.current }} → {{ upgTarget || upgChecked.latest }}</span>
+                    <!-- 已经是最新版本：给绿色勾 + 徽标，说明这是好事，不要让人误以为升级坏了 -->
+                    <span v-else-if="upgChecked.current === upgChecked.latest" class="upg-same">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.6 2.6L16 9.6"/></svg>
+                      <b>已是最新版本 {{ upgChecked.current }}</b>
+                      <span class="upg-same-tip">仓库 release 上就是这个版本，不用再升</span>
+                    </span>
+                    <span v-else>{{ upgChecked.reason || '没有可用的新版本' }}</span>
+                  </div>
+                  <div class="upg-target" v-if="upgChecked.upgradable && (upgChecked.versions || []).length > 1">
+                    <span class="upg-target-lb">升级到版本</span>
+                    <select class="upg-target-sel" v-model="upgTarget">
+                      <option v-for="v in upgChecked.versions" :key="v.version" :value="v.version">
+                        {{ v.version }}{{ v.latest ? '（最新）' : '' }}
+                      </option>
+                    </select>
+                    <span class="upg-target-tip" v-if="upgTarget && upgTarget !== upgChecked.latest">只升到 {{ upgTarget }}，不跟随最新版 {{ upgChecked.latest }}</span>
+                    <span class="upg-target-tip" v-else>默认升最新；也可只升到中间某个版本</span>
+                  </div>
+                  <div class="upg-check-meta">
+                    <span v-if="upgChecked.build">构建号 <b class="mono">{{ upgChecked.build }}</b> · </span>
+                    <span v-if="upgChecked.size">包大小 <b>{{ (upgChecked.size / 1024 / 1024).toFixed(2) }} MB</b> · </span>
+                    <span>SQL 脚本 <b>{{ (upgChecked.sql || []).length }}</b> 个</span>
+                    <span v-if="upgLastCheck"> · 检查于 <b class="mono">{{ upgLastCheck }}</b></span>
+                  </div>
+                  <div class="upg-notes" v-if="upgTargetNotes">
+                    <div class="upg-notes-h">{{ upgTarget && upgTarget !== upgChecked.latest ? (upgTarget + ' 这一版改了什么') : '本次更新简介' }}</div>
+                    <div class="upg-notes-b">
+                      <div v-for="(l, i) in upgNotesLines" :key="i" :class="{ 'upg-notes-warn': l.warn }">{{ l.text }}</div>
+                    </div>
+                    <div class="upg-notes-tip" v-if="upgTarget && upgTarget !== upgChecked.latest">只升到 {{ upgTarget }}：中间版本（{{ upgChecked.current }} → {{ upgTarget }}）里带的 SQL 会按顺序依次执行，最新版 {{ upgChecked.latest }} 的改动不会生效。</div>
+                  </div>
+                  <div class="upg-schema-warn" v-if="upgChecked.upgradable && upgChecked.schemaChange">
+                    <b>这一版包含数据库结构变更</b>：升级成功后服务端会<b>关闭降级通道</b>，不能再点「回滚」换回旧版本（程序能换回去，表结构退不回去，账目会错乱）。确需退回旧版本，只能用升级前的数据库备份 + 程序整机恢复——点「开始升级」前请确认备份已做过。
+                  </div>
+                  <div class="upg-actions" v-if="upgChecked.upgradable">
+                    <button class="btn" :disabled="upgBusy" @click="startUpgrade(true)">先演练一遍</button>
+                    <button class="btn primary" :disabled="upgBusy" @click="startUpgrade(false)">{{ (upgTarget && upgTarget !== upgChecked.latest) ? ('升级到 ' + upgTarget) : '开始升级' }}</button>
+                  </div>
+                </div>
+
+                <div v-if="upgJob" class="upg-steps">
+                  <div class="upg-check-title">
+                    任务 #{{ upgJob.id }} · <span :class="upgStatusClass(upgJob.status)">{{ upgStatusText(upgJob.status) }}</span>
+                    <span v-if="upgJob.message"> · {{ upgJob.message }}</span>
+                  </div>
+                  <div class="upg-step" v-for="(s, i) in (upgJob.steps || [])" :key="i">
+                    <span class="upg-step-t mono">{{ fmtClock(s.at) }}</span>
+                    <span class="upg-step-n">{{ s.step }}</span>
+                    <span class="upg-step-m" :class="s.ok ? 'upg-ok' : 'upg-bad'">{{ s.msg }}</span>
+                  </div>
+                  <div class="upg-hint">任务在后台执行，页面只是轮询进度；期间后台可能短暂断开，属于正常重启。若页面一直停在「重启中」，刷新一次即可，服务起来后会自动补上最终结果。</div>
+                </div>
+
+                <div class="upg-bak">
+                  <div class="upg-bak-top">
+                    <span class="upg-bak-t">升级备份</span>
+                    <span class="upg-bak-kv">共 <b>{{ upgBak.count }}</b> 份 · 占用 <b>{{ ((upgBak.sizeBytes || 0) / 1024 / 1024).toFixed(1) }} MB</b></span>
+                    <span class="upg-bak-kv">可回滚 <b>{{ upgBak.rollbackCount || 0 }}</b> 份（禁止清理）· 可清理 <b>{{ upgBak.cleanableCount || 0 }}</b> 份</span>
+                    <span class="upg-bak-kv" :title="upgBak.dir">目录 <b class="mono">{{ upgBak.dir }}</b></span>
+                    <span class="upg-bak-ops">
+                      <span class="upg-bak-lb">保留</span>
+                      <input class="tool-input upg-bak-days" type="number" min="1" max="3650" v-model.number="upgKeepDays" />
+                      <span class="upg-bak-lb">天，超期自动清理</span>
+                      <button class="btn btn-sm" :disabled="upgBakBusy" @click="saveKeepDays">保存并清理</button>
+                      <button class="btn btn-sm" :disabled="upgBakBusy" @click="cleanBackupsNow">立即清理过期</button>
+                      <button class="btn btn-sm" :disabled="upgBakBusy" @click="cleanUnrollbackable">清理不可回滚的</button>
+                    </span>
+                  </div>
+                  <div class="upg-bak-list" v-if="(upgBak.items || []).length">
+                    <table class="data-table">
+                      <thead><tr><th>备份目录</th><th style="width:80px">版本</th><th style="width:80px">类型</th><th style="width:90px">大小</th><th style="width:150px">时间</th><th style="width:140px">保留</th></tr></thead>
+                      <tbody>
+                        <tr v-for="b in upgBak.items" :key="b.name">
+                          <td class="mono">{{ b.name }}</td>
+                          <td class="mono">{{ b.version || '—' }}</td>
+                          <td>{{ b.kind === 'rollback' ? '回滚前' : '升级前' }}</td>
+                          <td>{{ (b.sizeBytes / 1024 / 1024).toFixed(1) }} MB</td>
+                          <td class="mono">{{ fmtTime(b.createdAt) }}</td>
+                          <td><span v-if="b.keepReason === 'rollback'" class="upg-bak-keep-lock">可回滚 · 禁止清理</span><span v-else-if="b.keepReason === 'recent'" class="upg-bak-keep">最近 5 份 · 保留</span><span v-else class="upg-no-rb">可清理</span></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="upg-hint" v-if="!(upgBak.items || []).length">还没有备份。第一次升级时会先备份当前 dist/public 再覆盖。</div>
+                  <div class="upg-hint">清理规则：能回滚的那份备份（最近一次成功升级、且没改表结构也不是跨版本升级）一律不许清，页面上也不给清；跨版本升级、执行过数据库脚本这类本来就回不去的备份，可以点「清理不可回滚的」一次清掉。不管用哪种方式清，最近 5 份备份永远保留。每次升级成功后还会按保留天数自动清一次。</div>
+                </div>
+
+                <div class="upg-hint" style="margin-bottom:12px">
+                  升级流程：点「检查更新」读仓库发布包，多版本默认最新，也可在「升级到版本」挑中间某一版；可先「先演练一遍」试跑（不动文件、不执行数据库脚本、不重启）；再点「开始升级」，自动下载、备份当前版本、覆盖文件、按序升级数据库、重启并做健康检查，任一步失败自动回滚。同一版本的同一个 SQL 只执行一次。Windows 收银台和安卓端不在此升级，各走自己的版本文件。
+                </div>
+
+                <div class="upg-hint upg-rule" v-if="upgRule">{{ upgRule }}</div>
+                <table class="data-table upg-table">
+                  <thead>
+                    <tr>
+                      <th style="width:64px">编号</th>
+                      <th style="width:132px">版本</th>
+                      <th style="width:78px">模式</th>
+                      <th style="width:70px">状态</th>
+                      <th>说明</th>
+                      <th style="width:82px">用户编码</th>
+                      <th style="width:88px">操作人</th>
+                      <th style="width:150px">时间</th>
+                      <th style="width:86px">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="r in upgRows" :key="r.id">
+                      <td class="mono">#{{ r.id }}</td>
+                      <td class="mono upg-ver">{{ r.from_version || '?' }} → {{ r.to_version || '?' }}</td>
+                      <td>{{ upgModeText(r.mode) }}</td>
+                      <td><span :class="upgStatusClass(r.status)">{{ upgStatusText(r.status) }}</span></td>
+                      <td class="upg-msg" :title="r.message || ''">{{ r.message || '—' }}</td>
+                      <td class="mono">{{ r.operator_code || '—' }}</td>
+                      <td>{{ r.operator_name || '—' }}</td>
+                      <td class="mono">{{ fmtTime(r.started_at) }}</td>
+                      <td>
+                        <button class="btn btn-sm" v-if="r.canRollback" :disabled="upgBusy" @click="rollbackUpgrade(r)">回滚</button>
+                        <span v-else-if="r.status === 'rolledback'" class="upg-no-rb">已回滚</span>
+                        <span v-else-if="r.rollbackBlock" class="upg-no-rb upg-no-rb-lock" :title="r.rollbackBlock">不可降级</span>
+                        <span v-else-if="r.mode === 'apply' && r.status === 'success'" class="upg-no-rb" title="只能回滚最近一次成功升级，且每条升级只允许回滚一次">不可回滚</span>
+                        <span v-else class="upg-no-rb">—</span>
+                      </td>
+                    </tr>
+                    <tr v-if="!upgRows.length"><td colspan="9" class="empty">还没有升级记录</td></tr>
+                  </tbody>
+                </table>
+                <Pager :page="upgPage" :size="upgSize" :total="upgTotal" @update:page="loadUpgradeHistory($event)" @update:size="upgSize = $event; loadUpgradeHistory(1)"></Pager>
+              </div>
+            </div>
+          </section>

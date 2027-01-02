@@ -1,0 +1,37 @@
+          <section v-if="pageTabsOn.stores" v-show="page==='stores'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>门店档案</h3>
+                <div class="head-tools">
+                  <input v-model="storeKeyword" placeholder="机构名称/编码/区域" class="tool-input" @keyup.enter="loadStores(1)">
+                  <select v-model="storeTypeFilter" class="tool-select">
+                    <option value="">全部类型</option><option v-for="t in storeTypeOptions" :key="t.value" :value="t.value">{{ t.name }}</option>
+                  </select>
+                  <select v-model="storeStatusFilter" class="tool-select">
+                    <option value="">全部状态</option><option value="1">使用中</option><option value="0">已停用</option>
+                  </select>
+                  <button class="btn" @click="loadStores(1)">查询</button>
+                  <button class="btn" @click="resetStoreFilter">重置</button>
+                  <button class="btn" @click="openIo('stores')">导入</button>
+                  <button class="btn" @click="exportIo('stores')">导出</button>
+                  <button class="btn primary" @click="showStoreTypePicker">+ 新增机构</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>机构编码</th><th>机构名称</th><th>类型</th><th>机构类别</th><th>机构属性</th><th>上级机构</th><th>区域</th><th>状态</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="s in storeRows" :key="s.id">
+                      <td class="mono">{{ s.code }}</td><td class="bold">{{ s.displayName || s.name }}</td>
+                      <td><span class="badge" :class="s.type===1?'st-2':(s.type===4?'st-3':'st-1')">{{ s.typeText }}</span></td>
+                      <td>{{ s.category||'-' }}</td><td>{{ s.property||'-' }}</td><td>{{ s.parentName||'-' }}</td><td>{{ s.region||'-' }}</td>
+                      <td><span class="badge" :class="s.status===1?'st-2':'st-4'">{{ s.status===1?'使用中':'停用' }}</span><span class="store-cap" v-if="s.status===1"><span v-if="!s.allowRetail" class="cap-off" title="未开启「允许零售」，收银台不能在这个门店开单">不可零售</span><span v-if="!s.allowInout" class="cap-off" title="未开启「允许出入库」，不能做采购入库/其他出入库/盘点">不可出入库</span><span v-if="(s.type===1||s.type===4) && !s.allowDelivery" class="cap-off" title="未开启「允许配送」，这家总部/配送中心不能给其他门店配货">不可配送</span></span></td>
+                      <td class="nowrap"><button class="link-btn" @click="showStoreModal(s)">修改</button><button class="link-btn" @click="toggleStoreStatus(s)">{{ s.status===1?'停用':'启用' }}</button><button class="link-btn danger" :disabled="s.canDelete===false" :title="s.canDelete===false?'已有销售或库存记录，只能停用':'删除'" @click="removeStore(s)">删除</button></td>
+                    </tr>
+                    <tr v-if="!storeRows.length && reqBusy('/stores')"><td colspan="9" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!storeRows.length"><td colspan="9" class="empty">暂无机构，点击右上角新增</td></tr>
+                  </tbody>
+                </table>
+                <Pager :busy="reqBusy('/stores')" :page="storePage" :size="storeSize" :total="storeTotal" @update:page="loadStores($event)" @update:size="storeSize=$event;loadStores(1)"></Pager>
+              </div>
+            </div>
+          </section>

@@ -1,0 +1,190 @@
+      <div v-if="userModal" class="modal-mask ws-page" @click.self="userModal=false">
+        <div class="modal user-modal">
+          <div class="modal-head">
+            <h3>用户信息【{{ userForm.userCode || (userEditing ? '—' : '新建') }}】</h3>
+            <button class="modal-close" @click="userModal=false">×</button>
+          </div>
+          <div class="modal-body user-modal-body">
+            <div class="uf-block">
+              <div class="uf-block-title">基础信息</div>
+              <div class="uf-grid">
+                <div class="uf-item">
+                  <label><i class="uf-req">*</i>用户编码</label>
+                  <input v-model="userForm.userCode" class="uf-input" placeholder="留空自动生成">
+                </div>
+                <div class="uf-item">
+                  <label><i class="uf-req">*</i>登录账号</label>
+                  <input v-model="userForm.username" class="uf-input" :disabled="!!userEditing" placeholder="3~30 位字母/数字/下划线">
+                </div>
+                <div class="uf-item">
+                  <label><i class="uf-req">*</i>名称</label>
+                  <input v-model="userForm.realName" class="uf-input" placeholder="真实姓名">
+                </div>
+
+                <div class="uf-item">
+                  <label><i class="uf-req">*</i>状态</label>
+                  <select v-model.number="userForm.status" class="uf-input">
+                    <option :value="1">正常</option>
+                    <option :value="0">停用</option>
+                  </select>
+                </div>
+                <div class="uf-item">
+                  <label><i class="uf-req">*</i>所属机构</label>
+                  <select v-model="userForm.storeId" class="uf-input">
+                    <option value="">总部</option>
+                    <option v-for="s in currentStoreOptions" :key="s.id" :value="String(s.id)">{{ s.displayName || s.name }}</option>
+                  </select>
+                  <div class="form-hint">收银台按这里的门店开单、扣库存，收银员本人不能改。</div>
+                </div>
+                <div class="uf-item">
+                  <label>所属部门</label>
+                  <input v-model="userForm.department" class="uf-input" placeholder="如 生鲜部">
+                </div>
+
+                <div class="uf-item">
+                  <label><i class="uf-req">*</i>密码</label>
+                  <input v-model="userForm.password" type="password" class="uf-input" :placeholder="userEditing ? '留空不修改' : '至少 6 位'">
+                </div>
+                <div class="uf-item">
+                  <label>职务</label>
+                  <input v-model="userForm.duty" class="uf-input" placeholder="如 店长 / 采购主管">
+                </div>
+                <div class="uf-item">
+                  <label>联系电话</label>
+                  <input v-model="userForm.contactPhone" class="uf-input">
+                </div>
+
+                <div class="uf-item uf-item-span3">
+                  <label><i class="uf-req">*</i>角色（可多选，权限取并集，限制取最严）</label>
+                  <div class="role-checks">
+                    <label v-for="r in roleRows" :key="r.id" class="perm-chip" :class="{on: userForm.roleIds.includes(r.id)}">
+                      <input type="checkbox" :value="r.id" v-model="userForm.roleIds">
+                      <span>{{ r.name }}</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="uf-line">
+                <span class="uf-line-label">人员类型：</span>
+                <label v-for="o in personTypeOptions" :key="o.value" class="uf-check">
+                  <input type="checkbox" :value="o.value" v-model="userForm.personTypes"><span>{{ o.label }}</span>
+                </label>
+              </div>
+              <div class="uf-line">
+                <span class="uf-line-label">屏蔽价格：</span>
+                <label v-for="o in hidePriceOptions" :key="o.value" class="uf-check">
+                  <input type="checkbox" :value="o.value" v-model="userForm.hidePrices"><span>{{ o.label }}</span>
+                </label>
+                <button class="btn btn-sm uf-copy-btn" @click="openUserCopy()">权限复制</button>
+              </div>
+            </div>
+
+            <div class="uf-block">
+              <div class="uf-block-title">授权信息</div>
+              <div class="uf-tabs2">
+                <button type="button" class="uf-tab" :class="{on: authTab==='data'}" @click="authTab='data'">数据权限</button>
+                <button type="button" class="uf-tab" :class="{on: authTab==='cashier'}" @click="authTab='cashier'">收银员权限</button>
+                <button type="button" class="uf-tab" :class="{on: authTab==='delivery'}" @click="authTab='delivery'">配送门店受理权限</button>
+              </div>
+
+              <div v-show="authTab==='data'">
+              <div class="uf-auth">
+                <div class="uf-auth-col">
+                  <div class="uf-auth-head">机构数据范围</div>
+                  <label class="uf-radio"><input type="radio" :value="1" v-model.number="userForm.dataScope"><span>查看所有机构数据</span></label>
+                  <label class="uf-radio"><input type="radio" :value="2" v-model.number="userForm.dataScope"><span>查看本机构和下级机构数据</span></label>
+                  <label class="uf-radio"><input type="radio" :value="3" v-model.number="userForm.dataScope"><span>查看指定机构数据</span></label>
+                  <div v-show="userForm.dataScope===3" class="uf-pickrow">
+                    <span class="uf-picksum">{{ pickSummary('store') }}</span>
+                    <button type="button" class="btn uf-pickbtn" @click="openPick('store')">选择机构</button>
+                  </div>
+                </div>
+
+                <div class="uf-auth-col">
+                  <div class="uf-auth-head">业务员数据范围</div>
+                  <label class="uf-radio"><input type="radio" :value="1" v-model.number="userForm.salesmanScope"><span>查看所有业务员数据</span></label>
+                  <label class="uf-radio"><input type="radio" :value="2" v-model.number="userForm.salesmanScope"><span>查看指定业务员数据</span></label>
+                  <div v-show="userForm.salesmanScope===2" class="uf-pickrow">
+                    <span class="uf-picksum">{{ pickSummary('salesman') }}</span>
+                    <button type="button" class="btn uf-pickbtn" @click="openPick('salesman')">选择业务员</button>
+                  </div>
+                </div>
+
+                <div class="uf-auth-col">
+                  <div class="uf-auth-head">查看指定供应商数据（不选=不限）</div>
+                  <div class="uf-pickrow">
+                    <span class="uf-picksum">{{ pickSummary('supplier') }}</span>
+                    <button type="button" class="btn uf-pickbtn" @click="openPick('supplier')">选择供应商</button>
+                  </div>
+                  <div class="uf-auth-head" style="margin-top:10px">查看指定商品类别（不选=不限）</div>
+                  <div class="uf-pickrow">
+                    <span class="uf-picksum">{{ pickSummary('category') }}</span>
+                    <button type="button" class="btn uf-pickbtn" @click="openPick('category')">选择类别</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="uf-limits">
+                <div class="uf-limit-row">
+                  <label class="uf-check"><input type="checkbox" v-model="userForm.purchaseLimitOn" @change="toggleLimit('purchasePriceUpLimit','purchaseLimitOn')"><span>控制标品采购业务单据中的进价调高比例</span></label>
+                  <input type="number" min="0" max="999" step="1" class="uf-num" v-model.number="userForm.purchasePriceUpLimit" :disabled="!userForm.purchaseLimitOn">
+                  <span class="uf-unit">%</span>
+                  <span class="uf-tip">（0-999 之间，0 为不允许调高）</span>
+                </div>
+                <div class="uf-limit-row">
+                  <label class="uf-check"><input type="checkbox" v-model="userForm.freshLimitOn" @change="toggleLimit('freshPriceUpLimit','freshLimitOn')"><span>控制生鲜商品采购业务单据中的进价调高比例</span></label>
+                  <input type="number" min="0" max="999" step="1" class="uf-num" v-model.number="userForm.freshPriceUpLimit" :disabled="!userForm.freshLimitOn">
+                  <span class="uf-unit">%</span>
+                  <span class="uf-tip">（0-999 之间，0 为不允许调高）</span>
+                </div>
+                <div class="uf-limit-row">
+                  <label class="uf-check"><input type="checkbox" v-model="userForm.wholesaleLimitOn" @change="toggleLimit('wholesalePriceDownLimit','wholesaleLimitOn')"><span>控制批发业务单据中的单价调低比例</span></label>
+                  <input type="number" min="0" max="99" step="1" class="uf-num" v-model.number="userForm.wholesalePriceDownLimit" :disabled="!userForm.wholesaleLimitOn">
+                  <span class="uf-unit">%</span>
+                  <span class="uf-tip">（批发销售预订单、批发销售单的批发价，0-99，0=不允许调低）</span>
+                </div>
+              </div>
+              </div>
+
+              <div v-show="authTab==='cashier'" class="uf-perm-pane">
+                <label class="uf-all">
+                  <input type="checkbox" :checked="allCashierChecked" @change="toggleAllCashier($event)">
+                  <span>全选</span>
+                  <em class="uf-all-note">已选 {{ (userForm.cashierPerms || []).length }} / {{ cashierPermTotal }} 项（改动后按勾选生效，不动则沿用角色权限）</em>
+                </label>
+                <div v-for="g in cashierPermGroups" :key="g.key" class="uf-perm-sec">
+                  <div class="uf-perm-cap">{{ g.label }}</div>
+                  <div class="uf-perm-grid">
+                    <label v-for="it in g.items" :key="it.key" class="uf-cbx">
+                      <input type="checkbox" :value="it.key" v-model="userForm.cashierPerms" @change="markCashierDirty">
+                      <span>{{ it.label }}</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div v-show="authTab==='delivery'" class="uf-perm-pane">
+                <label class="uf-all">
+                  <input type="checkbox" v-model="userForm.deliveryAllStores">
+                  <span>不限门店（全部门店受理）</span>
+                  <em class="uf-all-note">不勾则只能受理下面勾选门店的配送单</em>
+                </label>
+                <div class="uf-perm-grid" :class="{dim: userForm.deliveryAllStores}">
+                  <label v-for="s in currentStoreOptions" :key="s.id" class="uf-cbx">
+                    <input type="checkbox" :value="Number(s.id)" v-model="userForm.deliveryStoreIds" :disabled="userForm.deliveryAllStores">
+                    <span>{{ s.displayName || s.name }}</span>
+                  </label>
+                  <span v-if="!currentStoreOptions.length" class="form-hint">暂无可选门店</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-foot user-modal-foot">
+            <button class="btn" @click="showUserModal()">新增</button>
+            <button class="btn primary" @click="submitUser">保存</button>
+            <button class="btn danger" :disabled="!userEditing" @click="removeUserById()">删除</button>
+            <button class="btn" @click="userModal=false">关闭</button>
+          </div>
+        </div>
+      </div>

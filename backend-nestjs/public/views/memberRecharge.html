@@ -1,0 +1,185 @@
+          <section v-if="pageTabsOn.memberRecharge" v-show="page==='memberRecharge'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>会员卡充值</h3>
+                <div class="seg panel-tabs">
+                  <button class="seg-btn" :class="{on: mrTab===1}" @click="mrTabSet(1)">充值</button>
+                  <button class="seg-btn" :class="{on: mrTab===2}" @click="mrTabSet(2)">充值记录</button>
+                  <button class="seg-btn" :class="{on: mrTab===3}" @click="mrTabSet(3)">充值方案</button>
+                </div>
+              </div>
+
+              <!-- ① 充值 -->
+              <div v-show="mrTab===1">
+                <div class="mr-bar">
+                  <input v-model="mrKeyword" placeholder="会员号 / 手机号 / 卡号" class="tool-input" @keyup.enter="mrFindMember">
+                  <button class="btn" @click="mrFindMember">查询会员</button>
+                  <button class="btn" v-if="mrMember" @click="mrClearMember">换会员</button>
+                  <span class="muted grow">礼品卡查出来也能在这里直接充值卖出去。</span>
+                </div>
+                <div class="panel-body">
+                  <div v-if="!mrMember" class="mr-empty">
+                    先在上面输入会员号 / 手机号 / 卡号，查出会员后再充值。
+                  </div>
+                  <template v-else>
+                    <div class="mr-member">
+                      <div class="mr-mname">{{ mrMember.name || '未命名会员' }}<span v-if="mrMember.memberNo" class="mr-mno">{{ mrMember.memberNo }}</span></div>
+                      <div class="mr-mmeta">
+                        <span>卡号 {{ mrMember.cardNo || '—' }}</span>
+                        <span>手机 {{ mrMember.phone || '—' }}</span>
+                        <span class="bold">当前余额 ¥{{ money(mrMember.balance) }}</span>
+                        <span>积分 {{ mrMember.points || 0 }}</span>
+                      </div>
+                    </div>
+
+                    <div class="mr-rules" v-if="mrShowRules.length">
+                      <div class="mr-label">储值方案（点一下自动带出实收和赠送）</div>
+                      <div class="mr-plan" v-for="r in mrShowRules" :key="'pl'+r.id">
+                        <div class="mr-plan-head">
+                          <span class="mr-plan-name">{{ r.name }}</span>
+                          <span class="mr-plan-meta">{{ r.validText }}</span>
+                          <span v-if="r.monthLimit" class="mr-plan-limit">本月已用 {{ r.usedThisMonth || 0 }} / 限 {{ r.monthLimit }} 次</span>
+                          <span v-if="r.remainTimes === 0" class="mr-plan-off">本月次数已用完</span>
+                        </div>
+                        <div class="mr-rule-list">
+                          <button v-for="t in r.tiers" :key="'t'+t.id" class="mr-rule"
+                                  :disabled="r.remainTimes === 0" @click="mrPickRule(r, t)">
+                            充 ¥{{ money(t.rechargeAmount) }}
+                            <span v-if="Number(t.giftAmount) > 0" class="mr-rule-gift">送 ¥{{ money(t.giftAmount) }}</span>
+                            <span v-if="Number(t.giftPoints) > 0" class="mr-rule-gift">+{{ t.giftPoints }} 分</span>
+                          </button>
+                        </div>
+                        <div v-if="r.remark" class="mr-plan-note">{{ r.remark }}</div>
+                      </div>
+                    </div>
+
+                    <div class="mr-form">
+                      <div class="form-group"><label>实收金额（顾客实付）</label>
+                        <input v-model="mrAmount" type="number" step="0.01" min="0" class="full" placeholder="0.00" @input="mrAmountEdited()"></div>
+                      <div class="form-group"><label>赠送金额</label>
+                        <input v-model="mrGift" type="number" step="0.01" min="0" class="full" placeholder="0.00"></div>
+                      <div class="form-group"><label>赠送积分</label>
+                        <input v-model="mrGiftPoints" type="number" step="1" min="0" class="full" placeholder="0"></div>
+                      <div class="form-group"><label>收款方式</label>
+                        <select v-model="mrChannel" class="full">
+                          <option v-for="c in MR_CHANNELS" :key="'mrc'+c.key" :value="c.key">{{ c.name }}</option>
+                        </select>
+                      </div>
+                      <div class="form-group mr-remark"><label>备注</label>
+                        <input v-model="mrRemark" class="full" placeholder="可不填，例如「双十二活动」"></div>
+                    </div>
+
+                    <div class="mr-sum">
+                      本次到账 <b>¥{{ mrToAccount }}</b>（实收 ¥{{ money(mrAmount || 0) }} + 赠送 ¥{{ money(mrGift || 0) }}）
+                      <span v-if="Number(mrGiftPoints) > 0">，另赠 {{ mrGiftPoints }} 积分</span>
+                      <span class="mr-sum-tip">现金充值计入当前班次交班现金，请按顾客实际付款方式选择。</span>
+                    </div>
+
+                    <div class="mr-actions">
+                      <button class="btn primary" :disabled="mrSaving" @click="submitMrRecharge">{{ mrSaving ? '提交中…' : '确认充值' }}</button>
+                      <button class="btn" @click="openMemberLedger(mrMember)">看这个会员的流水</button>
+                      <span class="muted">确认时会要求输入你当前登录账号的密码。</span>
+                    </div>
+                  </template>
+                </div>
+              </div>
+
+              <!-- ② 充值记录 -->
+              <div v-show="mrTab===2">
+                <div class="mr-bar">
+                  <input v-model="mrRecKeyword" placeholder="会员 / 卡号 / 充值单号" class="tool-input" @keyup.enter="mrSearch">
+                  <!-- 充值记录日期区间：换成双联日历，和全站查询口径一致 -->
+                  <date-pick v-model="mrFrom" v-model:range-end="mrTo" range class="tool-input"></date-pick>
+                  <button class="btn" @click="mrSearch">查询</button>
+                  <span class="muted grow"></span>
+                </div>
+                <div class="panel-body no-pad tbl-scroll">
+                  <table class="data-table">
+                    <thead><tr>
+                      <th>时间</th><th>充值单号</th><th>会员</th><th>卡号</th>
+                      <th class="r">实收</th><th class="r">赠送</th><th class="c">赠送积分</th>
+                      <th>收款方式</th><th>门店</th><th>操作员</th><th>备注</th>
+                    </tr></thead>
+                    <tbody>
+                      <tr v-for="r in mrRecords" :key="'mrl'+r.id">
+                        <td class="nowrap">{{ r.createdAt }}</td>
+                        <td class="mono">{{ r.rechargeNo }}</td>
+                        <td><a class="link-btn" @click="openMemberLedger({id: r.memberId, name: r.memberName})">{{ r.memberName || '-' }}</a></td>
+                        <td class="mono">{{ r.cardNo || '-' }}</td>
+                        <td class="r bold">¥{{ money(r.amount) }}</td>
+                        <td class="r">{{ Number(r.giftAmount) > 0 ? ('¥' + money(r.giftAmount)) : '—' }}</td>
+                        <td class="c">{{ r.giftPoints || 0 }}</td>
+                        <td>{{ mrChannelName(r.channel) }}</td>
+                        <td>{{ r.storeName || '-' }}</td>
+                        <td>{{ r.operatorName || '-' }}</td>
+                        <td class="mr-rmk">{{ r.remark || '' }}</td>
+                      </tr>
+                      <tr v-if="!mrRecords.length"><td colspan="11" class="empty">这段时间没有充值记录</td></tr>
+                    </tbody>
+                    <!-- 表尾合计行（1.54.0）：本页实收/赠送金额与赠送积分合计 -->
+                    <tfoot v-if="mrRecords.length">
+                      <tr class="sum-row">
+                        <td>本页合计</td>
+                        <td>{{ mrRecords.length }} 条</td>
+                        <td></td>
+                        <td></td>
+                        <td class="r bold">¥{{ money(mrRecords.reduce((s,r)=>s+Number(r.amount||0),0)) }}</td>
+                        <td class="r">¥{{ money(mrRecords.reduce((s,r)=>s+Number(r.giftAmount||0),0)) }}</td>
+                        <td class="c">{{ mrRecords.reduce((s,r)=>s+Number(r.giftPoints||0),0) }}</td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+                <div class="panel-foot mr-foot">
+                  <span>共 {{ mrTotal }} 笔，实收合计 <b>¥{{ money(mrSumAmount) }}</b>，赠送合计 <b>¥{{ money(mrSumGift) }}</b></span>
+                  <Pager :page="mrPage" :size="mrSize" :total="mrTotal"
+                         @update:page="v=>{mrPage=v;loadMrRecords()}" @update:size="v=>{mrSize=v;mrPage=1;loadMrRecords()}"/>
+                </div>
+              </div>
+
+              <!-- ③ 充值方案 -->
+              <div v-show="mrTab===3">
+                <div class="mr-bar">
+                  <span class="muted grow">方案在这里维护。一条方案可以设多档储值阶梯、限定门店和会员分类，收银台和本页「充值」按规则带出实收与赠送。</span>
+                  <button class="btn primary" @click="showMrRuleModal()">+ 新增方案</button>
+                </div>
+                <div class="panel-body no-pad tbl-scroll">
+                  <table class="data-table">
+                    <thead><tr>
+                      <th>规则名称</th><th>有效时间</th><th>适用门店</th><th>会员分类</th>
+                      <th>储值阶梯</th><th class="c">每月限次</th><th class="c">状态</th><th>操作</th>
+                    </tr></thead>
+                    <tbody>
+                      <tr v-for="r in mrRules" :key="'mrr'+r.id">
+                        <td class="bold">{{ r.name }}
+                          <div v-if="r.remark" class="sub-cell">{{ r.remark }}</div>
+                        </td>
+                        <td class="nowrap">
+                          {{ r.validText }}
+                          <div v-if="r.validType===1 && !r.validNow" class="sub-cell sub-warn">已过期</div>
+                        </td>
+                        <td>{{ r.scopeStoreText }}</td>
+                        <td>{{ r.scopeCategoryText }}</td>
+                        <td>
+                          <span v-for="(t, i) in r.tiers" :key="'tt'+r.id+'_'+i" class="tier-chip">
+                            充{{ money(t.rechargeAmount) }}<template v-if="Number(t.giftAmount) > 0">送{{ money(t.giftAmount) }}</template><template v-if="Number(t.giftPoints) > 0">+{{ t.giftPoints }}分</template><template v-if="!Number(t.giftAmount) && !Number(t.giftPoints)">不送</template>
+                          </span>
+                        </td>
+                        <td class="c">{{ r.monthLimit ? (r.monthLimit + ' 次/月') : '不限' }}</td>
+                        <td class="c"><span class="badge" :class="r.status===1?'st-2':'st-4'">{{ r.status===1?'启用':'停用' }}</span></td>
+                        <td class="nowrap">
+                          <button class="link-btn" @click="toggleMrRule(r)">{{ r.status===1 ? '停用' : '启用' }}</button>
+                          <button class="link-btn" @click="showMrRuleModal(r)">修改</button>
+                          <button class="link-btn danger" @click="removeMrRule(r)">删除</button>
+                        </td>
+                      </tr>
+                      <tr v-if="!mrRules.length"><td colspan="8" class="empty">还没有充值方案。点右上角「新增方案」建一条，比如「门店储值优惠」里放 充500送50、充1000送150 两档。</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>

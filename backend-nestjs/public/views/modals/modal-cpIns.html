@@ -1,0 +1,40 @@
+      <div v-if="cpInsModal" class="modal-mask ws-page" @click.self="cpInsModal=false">
+        <div class="modal modal-wide">
+          <div class="modal-head"><h3>券明细 · {{ (cpInsTarget || {}).name }}</h3><button class="modal-close" @click="cpInsModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="cp-ins-head">
+              <input v-model="cpInsKeyword" placeholder="券码/会员姓名/手机号" class="tool-input" @keyup.enter="loadCpInstances(1)">
+              <select v-model="cpInsStatus" class="tool-input" @change="loadCpInstances(1)">
+                <option value="">全部状态</option>
+                <option value="1">未使用</option><option value="2">已使用</option>
+                <option value="3">已过期</option><option value="4">已作废</option>
+              </select>
+              <button class="btn" @click="loadCpInstances(1)">查询</button>
+            </div>
+            <table class="data-table cp-ins-table">
+              <thead><tr>
+                <th>券码</th><th>会员</th><th class="c">状态</th><th>领取时间</th><th>失效时间</th><th>核销订单</th><th>核销时间</th>
+              </tr></thead>
+              <tbody>
+                <tr v-for="i in cpInsRows" :key="i.id">
+                  <td class="mono">{{ i.code }}</td>
+                  <td>{{ i.memberName || '—' }} {{ i.memberPhone ? '（' + i.memberPhone + '）' : '' }}</td>
+                  <td class="c"><span class="badge" :class="cpInsBadge(i.status)">{{ cpInsStatusName(i.status) }}</span></td>
+                  <td>{{ fmtDateTime(i.receivedAt) }}</td>
+                  <td>{{ fmtDateTime(i.expireAt) }}</td>
+                  <td class="mono">{{ i.orderNo || '—' }}</td>
+                  <td>{{ i.usedAt ? fmtDateTime(i.usedAt) : '—' }}</td>
+                </tr>
+                <tr v-if="!cpInsRows.length"><td colspan="7" class="empty">没有发放记录</td></tr>
+              </tbody>
+            </table>
+            <div class="cp-ins-foot">
+              <span>共 {{ cpInsTotal }} 张</span>
+              <button class="btn-sm" :disabled="cpInsPage <= 1" @click="loadCpInstances(cpInsPage - 1)">上一页</button>
+              <span>{{ cpInsPage }} / {{ Math.max(1, Math.ceil(cpInsTotal / 20)) }}</span>
+              <button class="btn-sm" :disabled="cpInsPage * 20 >= cpInsTotal" @click="loadCpInstances(cpInsPage + 1)">下一页</button>
+            </div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="cpInsModal=false">关闭</button></div>
+        </div>
+      </div>

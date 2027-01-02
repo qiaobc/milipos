@@ -1,0 +1,59 @@
+          <!-- 自定义字段（1.31）：客户自己想记的商品 / 会员信息（货架号、车牌、临期天数…）
+               定义存 sys_custom_field，值存 product.ext_json / member.ext_json。
+               配置化之后，客户加字段不用改表、不用改接口、不用发版。
+               逻辑在 public/vendor/app.js：loadCustomFields / cfOpenNew / cfOpenEdit / cfSubmit / cfRemove / cfQuickSave。 -->
+          <section v-if="pageTabsOn.customField" v-show="page==='customField'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>自定义字段</h3>
+                <div class="seg panel-tabs">
+                  <button v-for="e in CF_ENTITIES" :key="e.key" :class="{on: cfEntity===e.key}" @click="cfSwitchEntity(e.key)">{{ e.name }}</button>
+                </div>
+                <div class="head-tools">
+                  <span class="head-hint">字段编码保存后不可改</span>
+                  <button class="btn" @click="loadCustomFields">刷新</button>
+                  <button class="btn primary" @click="cfOpenNew">+ 新增字段</button>
+                </div>
+              </div>
+              <div class="biz-tip">
+                这里加的字段会直接出现在{{ cfEntityName }}的表单里，保存时一并写入档案；勾「列表显示」列表多一列，勾「打印带出」单据打印会带上。
+                停用只是不再显示输入框，已经录过的值保留着，重新启用还能看到；编码是历史数据的钥匙，建好后不允许再改，要换编码请停用后新建。
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr>
+                    <th class="num" style="width:64px">排序</th>
+                    <th style="width:150px">字段编码</th>
+                    <th>字段名称</th>
+                    <th style="width:120px">类型</th>
+                    <th style="width:96px">填写</th>
+                    <th style="width:104px">列表显示</th>
+                    <th style="width:104px">打印带出</th>
+                    <th style="width:96px">状态</th>
+                    <th>备注</th>
+                    <th style="width:130px">操作</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="d in cfRows" :key="d.id">
+                      <td class="num">{{ d.sortNo }}</td>
+                      <td class="mono">{{ d.code }}</td>
+                      <td>
+                        {{ d.name }}
+                        <span class="muted" v-if="d.defaultValue !== ''">（默认 {{ cfDefaultText(d) }}）</span>
+                      </td>
+                      <td>{{ cfTypeName(d.fieldType) }}<span class="muted" v-if="d.fieldType==='select'"> · {{ cfOptions(d).length }} 项</span></td>
+                      <td><span class="badge" :class="d.required ? 'st-1' : 'st-3'">{{ d.required ? '必填' : '选填' }}</span></td>
+                      <td><button class="link-btn" @click="cfQuickSave(d, { showInList: !d.showInList })">{{ d.showInList ? '显示' : '不显示' }}</button></td>
+                      <td><button class="link-btn" @click="cfQuickSave(d, { showInPrint: !d.showInPrint })">{{ d.showInPrint ? '带出' : '不带' }}</button></td>
+                      <td><button class="link-btn" :class="{ danger: d.enabled }" @click="cfQuickSave(d, { enabled: !d.enabled })">{{ d.enabled ? '启用' : '停用' }}</button></td>
+                      <td class="ellipsis" :title="d.remark">{{ d.remark || '-' }}</td>
+                      <td class="nowrap">
+                        <button class="link-btn" @click="cfOpenEdit(d)">编辑</button>
+                        <button class="link-btn danger" @click="cfRemove(d)">删除</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!cfRows.length"><td colspan="10" class="empty">还没有自定义字段。点右上角「+ 新增字段」，比如给商品加「货架号」、给会员加「车牌号」。</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>

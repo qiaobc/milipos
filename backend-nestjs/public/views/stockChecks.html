@@ -1,0 +1,162 @@
+<!-- 页面：盘点单（page=stockChecks）
+     内容：按盘点单号、类型、范围、机构、仓库、金额区间等筛选；新建盘点、批量审核、看明细详情、导出。
+     逻辑：public/vendor/app.js —— reloadStockChecks / openCheckNew / auditSelectedChecks / openCheckDetail。 -->
+          <section v-if="pageTabsOn.stockChecks" v-show="page==='stockChecks'" class="page">
+            <div class="doc-wrap">
+              <div class="doc-bar">
+                <div class="doc-bar-left">
+                  <button class="doc-btn primary" @click="reloadStockChecks">查询</button>
+                  <button class="doc-btn primary" @click="openCheckNew">新增</button>
+                  <button class="doc-btn primary" @click="auditSelectedChecks">批量审核</button>
+                  <button class="doc-btn primary" @click="ckFilterOpen=!ckFilterOpen">{{ ckFilterOpen ? '隐藏查询条件' : '显示查询条件' }}</button>
+                </div>
+                <div class="doc-bar-right">
+                  <button class="doc-btn" @click="exportStockChecks">导出</button>
+                  <div class="doc-colset">
+                    <button class="doc-btn" @click="ckColOpen=!ckColOpen">列设置</button>
+                    <div v-if="ckColOpen" class="doc-colpanel">
+                      <label v-for="c in CHECK_COLUMNS" :key="c.key">
+                        <input type="checkbox" v-model="ckColShow[c.key]"> {{ c.label }}
+                      </label>
+                    </div>
+                  </div>
+                  <button class="doc-btn" @click="go('stockQuery')">关闭</button>
+                </div>
+              </div>
+
+              <div v-show="ckFilterOpen" class="doc-filter">
+                <div class="df-row">
+                  <div class="df-f"><label class="req">盘点日期</label>
+                    <div class="df-range"><date-pick v-model="ckDateFrom" v-model:range-end="ckDateTo" range></date-pick></div>
+                  </div>
+                  <div class="df-f"><label>盘点单号</label><input v-model="ckNo" placeholder="输入后回车查询" @keyup.enter="reloadStockChecks"></div>
+                  <div class="df-f"><label>盘点仓库</label>
+                    <select v-model="ckWarehouseId">
+                      <option value="">全部</option>
+                      <option v-for="w in ckWarehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="df-row">
+                  <div class="df-f"><label>盘点类型</label>
+                    <select v-model="ckScope" @change="reloadStockChecks">
+                      <option value="">全部</option>
+                      <option value="1">全店盘点</option>
+                      <option value="2">类别盘点</option>
+                      <option value="3">品牌盘点</option>
+                      <option value="4">供应商盘点</option>
+                      <option value="5">指定商品/快速</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>审核状态</label>
+                    <div class="df-radios">
+                      <label><input type="radio" :value="1" v-model.number="ckAuditStatus" @change="reloadStockChecks">盘点中</label>
+                      <label><input type="radio" :value="2" v-model.number="ckAuditStatus" @change="reloadStockChecks">已审核</label>
+                      <label><input type="radio" :value="0" v-model.number="ckAuditStatus" @change="reloadStockChecks">全部</label>
+                    </div>
+                  </div>
+                  <div class="df-f"><label>制单人</label><input v-model="ckOperator" placeholder="姓名/账号" @keyup.enter="reloadStockChecks"></div>
+                </div>
+                <div class="df-row">
+                  <div class="df-f"><label>范围对象</label><input v-model="ckScopeName" placeholder="类别/品牌/供应商名称" @keyup.enter="reloadStockChecks"></div>
+                  <div class="df-f"><label>审核人</label><input v-model="ckAuditBy" placeholder="姓名/账号" @keyup.enter="reloadStockChecks"></div>
+                  <div class="df-f df-wide"><label>备注</label><input v-model="ckRemark" placeholder="备注关键字" @keyup.enter="reloadStockChecks"></div>
+                </div>
+                <div class="df-row">
+                  <div class="df-f"><label>盈亏金额</label>
+                    <div class="df-range"><input type="number" step="0.01" v-model.number="ckMinAmount" placeholder="最小"><span>~</span><input type="number" step="0.01" v-model.number="ckMaxAmount" placeholder="最大"></div>
+                  </div>
+                  <div class="df-f"></div>
+                  <div class="df-f df-acts">
+                    <button class="doc-btn primary" @click="reloadStockChecks">查询</button>
+                    <button class="doc-btn" @click="resetCheckFilter">重置</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="doc-list">
+                <table class="doc-table ck-list">
+                  <thead>
+                    <tr>
+                      <th class="ck"><input type="checkbox" :checked="ckAllChecked" @change="toggleAllChecks"></th>
+                      <th v-show="ckColShow.checkNo" class="w-no">盘点单号</th>
+                      <th v-show="ckColShow.scopeText">盘点类型</th>
+                      <th v-show="ckColShow.scopeName">盘点范围</th>
+                      <th v-show="ckColShow.storeName">盘点机构</th>
+                      <th v-show="ckColShow.warehouseName">盘点仓库</th>
+                      <th v-show="ckColShow.checkDate" class="w-date">盘点日期</th>
+                      <th v-show="ckColShow.itemCount" class="num">明细数</th>
+                      <th v-show="ckColShow.totalBookQty" class="num">账面数量</th>
+                      <th v-show="ckColShow.totalActualQty" class="num">实盘数量</th>
+                      <th v-show="ckColShow.diffQty" class="num">差异数量</th>
+                      <th v-show="ckColShow.diffAmount" class="w-amt num">盈亏金额</th>
+                      <th v-show="ckColShow.status" class="w-st">状态</th>
+                      <th v-show="ckColShow.operatorName" class="w-op">制单人</th>
+                      <th v-show="ckColShow.auditBy" class="w-op">审核人</th>
+                      <th v-show="ckColShow.auditAt" class="w-time">审核日期</th>
+                      <th v-show="ckColShow.remark">备注</th>
+                      <th class="w-ops">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="r in stockChecks" :key="r.id" @click="openCheckDetail(r)" :class="{sel: ckChecked.includes(r.id)}">
+                      <td class="ck" @click.stop><input type="checkbox" :checked="ckChecked.includes(r.id)" @change="toggleCheckCheck(r.id)"></td>
+                      <td v-show="ckColShow.checkNo" class="mono">{{ r.checkNo }}</td>
+                      <td v-show="ckColShow.scopeText">{{ r.checkType===1 ? '快速盘点' : '盘点单' }}</td>
+                      <td v-show="ckColShow.scopeName" :title="r.scopeText">{{ r.scopeText }}</td>
+                      <td v-show="ckColShow.storeName">{{ r.storeName||'-' }}</td>
+                      <td v-show="ckColShow.warehouseName">{{ r.warehouseName||'-' }}</td>
+                      <td v-show="ckColShow.checkDate">{{ r.checkDate }}</td>
+                      <td v-show="ckColShow.itemCount" class="num">{{ r.itemCount }}</td>
+                      <td v-show="ckColShow.totalBookQty" class="num">{{ qtyText(r.totalBookQty) }}</td>
+                      <td v-show="ckColShow.totalActualQty" class="num">{{ qtyText(r.totalActualQty) }}</td>
+                      <td v-show="ckColShow.diffQty" class="num" :class="Number(r.diffQty)>0?'txt-ok':(Number(r.diffQty)<0?'txt-bad':'')">{{ qtyText(r.diffQty) }}</td>
+                      <td v-show="ckColShow.diffAmount" class="num" :class="Number(r.diffAmount)>0?'txt-ok':(Number(r.diffAmount)<0?'txt-bad':'')">{{ money(r.diffAmount) }}</td>
+                      <td v-show="ckColShow.status">
+                        <span class="doc-flag" :class="Number(r.status)===2?'ok':'wait'"><i></i>{{ r.statusText }}</span>
+                      </td>
+                      <td v-show="ckColShow.operatorName">{{ r.operatorName||'-' }}</td>
+                      <td v-show="ckColShow.auditBy">{{ r.auditBy||'-' }}</td>
+                      <td v-show="ckColShow.auditAt">{{ r.auditAt?fmtTime(r.auditAt):'-' }}</td>
+                      <td v-show="ckColShow.remark" :title="r.remark">{{ r.remark||'' }}</td>
+                      <td class="w-ops" @click.stop>
+                        <button class="link-btn" @click="openCheckDetail(r)">查看</button>
+                        <button class="link-btn" v-if="Number(r.status)!==2" @click="auditCheckRow(r)">审核</button>
+                        <button class="link-btn danger" v-if="Number(r.status)!==2" @click="deleteCheckRow(r)">删除</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!stockChecks.length"><td :colspan="18" class="empty">当前条件下没有盘点单，点「新增」按全店/类别/品牌/供应商盘点，或去「快速盘点」扫商品改库存</td></tr>
+                  </tbody>
+                  <!-- 表尾合计行（1.54.0）：数量列与盈亏金额按当前页累加，v-show 与表头列显隐同步 -->
+                  <tfoot v-if="stockChecks.length">
+                    <tr class="sum-row">
+                      <td></td>
+                      <td v-show="ckColShow.checkNo">本页合计</td>
+                      <td v-show="ckColShow.scopeText">{{ stockChecks.length }} 张</td>
+                      <td v-show="ckColShow.scopeName"></td>
+                      <td v-show="ckColShow.storeName"></td>
+                      <td v-show="ckColShow.warehouseName"></td>
+                      <td v-show="ckColShow.checkDate"></td>
+                      <td v-show="ckColShow.itemCount" class="num">{{ stockChecks.reduce((s,r)=>s+Number(r.itemCount||0),0) }}</td>
+                      <td v-show="ckColShow.totalBookQty" class="num">{{ qtyText(stockChecks.reduce((s,r)=>s+Number(r.totalBookQty||0),0)) }}</td>
+                      <td v-show="ckColShow.totalActualQty" class="num">{{ qtyText(stockChecks.reduce((s,r)=>s+Number(r.totalActualQty||0),0)) }}</td>
+                      <td v-show="ckColShow.diffQty" class="num">{{ qtyText(stockChecks.reduce((s,r)=>s+Number(r.diffQty||0),0)) }}</td>
+                      <td v-show="ckColShow.diffAmount" class="num">{{ money(stockChecks.reduce((s,r)=>s+Number(r.diffAmount||0),0)) }}</td>
+                      <td v-show="ckColShow.status"></td>
+                      <td v-show="ckColShow.operatorName"></td>
+                      <td v-show="ckColShow.auditBy"></td>
+                      <td v-show="ckColShow.auditAt"></td>
+                      <td v-show="ckColShow.remark"></td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              <div class="doc-foot">
+                <span>盈亏金额合计 <b>{{ money(ckSummary.amount) }}</b> · 差异数量合计 <b>{{ qtyText(ckSummary.qty) }}</b></span>
+                <Pager :page="checkPage" :size="checkSize" :total="stockCheckTotal" :selected="ckChecked.length" unit="张"
+                       @update:page="v=>{checkPage=v;loadStockChecks()}" @update:size="v=>{checkSize=v;checkPage=1;loadStockChecks()}"></Pager>
+              </div>
+            </div>
+          </section>

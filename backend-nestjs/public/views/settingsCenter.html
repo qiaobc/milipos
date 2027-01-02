@@ -1,0 +1,80 @@
+          <section v-if="pageTabsOn.settingsCenter" v-show="page==='settingsCenter'" class="page">
+            <div class="sc-wrap">
+              <aside class="sc-side">
+                <button v-for="c in scCats" :key="c.key" :class="{ on: c.key === scCatKey }" @click="scPickCat(c)">{{ c.name }}</button>
+                <div class="sc-side-tip" v-if="scCats.length">改完点右下角保存</div>
+              </aside>
+              <div class="sc-main">
+                <div class="sc-head">
+                  <h3>{{ scCurCat ? scCurCat.name : '设置' }}</h3>
+                  <span class="sc-badge" v-if="scDirtyCount">{{ scDirtyCount }} 项未保存</span>
+                  <input class="sc-search" v-model="scQuery" placeholder="请输入要搜索的设置项名称">
+                </div>
+
+                <div v-if="scQuery.trim()" class="sc-body">
+                  <div class="sc-empty" v-if="!scResults.length">没有匹配「{{ scQuery.trim() }}」的设置项</div>
+                  <div class="sc-res-list" v-else>
+                    <button class="sc-res" v-for="r in scResults" :key="r.key" @click="scJump(r)">
+                      <b>{{ r.label }}</b>
+                      <span>{{ r.catName }} · {{ r.tabName }}<i v-if="r.remark">｜{{ r.remark }}</i></span>
+                    </button>
+                  </div>
+                </div>
+
+                <template v-else-if="scCurCat">
+                  <div class="sc-tabs" v-if="scTabs.length > 1">
+                    <button v-for="t in scTabs" :key="t.key" :class="{ on: scCurTab && t.key === scCurTab.key }" @click="scTabKey = t.key">{{ t.name }}</button>
+                  </div>
+
+                  <div v-if="scCurTab && scCurTab.key === 'code'" class="sc-sec">
+                    <div class="sc-sec-t">编码规则</div>
+                    <div class="sc-row">
+                      <div class="sc-label">商品 / 类别 / 供应商 / 客户 / 会员 编码规则
+                        <span class="sc-tip">编码规则带序号与锁，锁定后不允许再改，统一在「初始化设置」里维护；这里查看与进入</span>
+                      </div>
+                      <div class="sc-ctrl"><button class="btn" @click="scGo('initSetting')">打开初始化设置</button></div>
+                    </div>
+                  </div>
+
+                  <div class="sc-sec" v-for="s in (scCurTab ? scCurTab.sections : [])" :key="s.name">
+                    <div class="sc-sec-t">{{ s.displayName || s.name }}</div>
+                    <div class="sc-note" v-if="s.note">{{ s.note }}</div>
+                    <div class="sc-row" v-for="i in s.items" :key="i.key">
+                      <div class="sc-label">{{ i.label }}<span class="sc-tip" v-if="i.remark">{{ i.remark }}</span></div>
+                      <div class="sc-ctrl">
+                        <button v-if="i.type === 'switch'" type="button" class="sc-sw" :class="{ on: i.value === true }" @click="i.value = !i.value"></button>
+                        <select v-else-if="i.type === 'select'" v-model="i.value">
+                          <option v-for="o in i.options" :key="String(o.value)" :value="o.value">{{ o.label }}</option>
+                        </select>
+                        <div v-else-if="i.type === 'checks'" class="sc-checks">
+                          <label v-for="o in i.options" :key="String(o.value)">
+                            <input type="checkbox" :value="o.value" v-model="i.value">
+                            <span>{{ o.label }}</span>
+                          </label>
+                        </div>
+                        <template v-else-if="i.type === 'number'">
+                          <input type="number" v-model.number="i.value" :step="i.step || 1" :min="i.min" :max="i.max">
+                          <span class="sc-unit" v-if="i.unit">{{ i.unit }}</span>
+                        </template>
+                        <input v-else type="text" v-model="i.value">
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="sc-links" v-if="scLinks.length">
+                    <button class="sc-link" v-for="l in scLinks" :key="l.page" @click="scGo(l.page)">
+                      <b>{{ l.name }}</b>
+                      <span>{{ l.desc || '进入维护' }}</span>
+                    </button>
+                  </div>
+
+                  <div class="sc-foot">
+                    <button class="btn" @click="scReset" :disabled="!scDirtyCount">放弃改动</button>
+                    <button class="btn primary" @click="saveConfigCenter" :disabled="scSaving || !scDirtyCount">{{ scSaving ? '保存中…' : '保存设置' }}</button>
+                  </div>
+                </template>
+
+                <div v-else class="sc-empty">{{ scLoading ? '正在加载设置…' : '请选择左侧设置分类' }}</div>
+              </div>
+            </div>
+          </section>

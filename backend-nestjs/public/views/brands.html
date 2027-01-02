@@ -1,0 +1,29 @@
+          <section v-if="pageTabsOn.brands" v-show="page==='brands'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>商品品牌</h3>
+                <div class="head-tools">
+                  <input v-model="brandKeyword" placeholder="品牌名称/编码" class="tool-input" @keyup.enter="loadBrands">
+                  <button class="btn" @click="loadBrands">查询</button>
+                  <button class="btn" @click="openIo('brands')">导入</button>
+                  <button class="btn" @click="exportIo('brands')">导出</button>
+                  <button class="btn primary" @click="showBrandModal()">+ 新增品牌</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>ID</th><th>品牌编码</th><th>品牌名称</th><th>状态</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="b in brandPaged" :key="b.id">
+                      <td>{{ b.id }}</td><td class="mono">{{ b.code }}</td><td>{{ b.name }}</td>
+                      <td><span class="badge" :class="b.status===1?'st-2':'st-4'">{{ b.status===1?'启用':'停用' }}</span></td>
+                      <td class="nowrap"><button class="link-btn" @click="showBrandModal(b)">修改</button><button class="link-btn danger" @click="removeBrand(b)">删除</button></td>
+                    </tr>
+                    <tr v-if="!brandPaged.length && reqBusy('/brands')"><td colspan="5" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!brandPaged.length"><td colspan="5" class="empty">暂无品牌</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <Pager :busy="reqBusy('/brands')" :page="brandPage" :size="brandSize" :total="brands.length"
+                     @update:page="v=>brandPage=v" @update:size="v=>{brandSize=v;brandPage=1}"/>
+            </div>
+          </section>

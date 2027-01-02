@@ -1,0 +1,251 @@
+<!-- 页面：初始化设置 · 建码规则（page=initSetting）
+     内容：配置商品、供应商、客户、会员等档案的编码前缀与首次上线要用的开关，保存后生效。
+     逻辑：public/vendor/app.js —— loadInitSetting / saveInitSetting / toggleInitLock。 -->
+          <section v-if="pageTabsOn.initSetting" v-show="page==='initSetting'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>初始化设置 · 建码规则</h3>
+                <div class="head-tools">
+                  <span class="init-badge" :class="initCfg && initCfg.initLocked ? 'on' : 'off'">{{ initCfg && initCfg.initLocked ? '已锁定' : '未锁定' }}</span>
+                  <button class="btn" @click="loadInitSetting" :disabled="initLoading">刷新样号</button>
+                  <button class="btn primary" @click="saveInitSetting" :disabled="initLoading">保存规则</button>
+                  <button class="btn" @click="toggleInitLock" :disabled="initLoading">{{ initCfg && initCfg.initLocked ? '解锁设置' : '锁定设置' }}</button>
+                </div>
+              </div>
+              <div class="panel-body" v-if="initCfg">
+                <div class="init-tip" :class="initCfg.initLocked ? 'locked' : ''">
+                  <template v-if="initCfg.initLocked">
+                    <b>规则已锁定</b>
+                    <span>{{ initCfg.initLockedBy }} 于 {{ initCfg.initLockedAt }} 锁定。锁定后前缀、前缀来源、级数不能再改，只能把流水位数放宽（加长），历史编码不会重排。</span>
+                  </template>
+                  <template v-else>
+                    <b>首次使用，先把编码规则定好</b>
+                    <span>商品编码是系统唯一码：必填、不允许重复；国际条码允许重复（同码不同规格的，收银台扫码会让收银员点选）。规则定完请点「锁定设置」，避免以后改长改短导致编码断档。</span>
+                  </template>
+                </div>
+
+                <div class="init-steps">
+                  <div class="init-step" v-for="s in INIT_STEPS" :key="s.key">
+                    <i>{{ s.no }}</i>
+                    <div><span>{{ s.displayName || s.name }}</span><code>{{ (initSamples[s.key] || [])[0] || '—' }}</code></div>
+                  </div>
+                </div>
+
+                <div class="init-grid">
+                  <div class="init-card">
+                    <div class="init-card-head">
+                      <h4>01　类别编码</h4>
+                      <div class="init-samples"><code v-for="c in (initSamples.category || [])" :key="c">{{ c }}</code></div>
+                    </div>
+                    <div class="init-card-body">
+                      <div class="init-row">
+                        <label>自动生成</label>
+                        <label class="switch-line"><input type="checkbox" v-model="initCfg.category.auto"> {{ initCfg.category.auto ? '开启（新增类别自动按规则发号）' : '关闭（沿用旧的 C 序号）' }}</label>
+                      </div>
+                      <div class="init-row">
+                        <label>子类拼接父类编码</label>
+                        <label class="switch-line"><input type="checkbox" v-model="initCfg.category.concat"> {{ initCfg.category.concat ? '拼接（0101 → 010101）' : '不拼接（每级独立发号）' }}</label>
+                      </div>
+                      <div class="init-row">
+                        <label>每级位数</label>
+                        <div class="init-lens">
+                          <input type="number" min="1" max="3" v-model.number="initCfg.category.segLen[0]" class="tool-input init-mini">
+                          <input type="number" min="1" max="3" v-model.number="initCfg.category.segLen[1]" class="tool-input init-mini">
+                          <input type="number" min="1" max="3" v-model.number="initCfg.category.segLen[2]" class="tool-input init-mini">
+                          <span class="init-note">一级 / 二级 / 三级，各 1~3 位</span>
+                        </div>
+                      </div>
+                      <div class="init-hint">类别最多 {{ initCfg.categoryMaxLevel }} 级（在「商品设置 → 商品类别最大级数」里调）；改类别名不动编码，调上级不重排子类编码。</div>
+                    </div>
+                  </div>
+
+                  <div class="init-card">
+                    <div class="init-card-head">
+                      <h4>02　商品编码</h4>
+                      <div class="init-samples"><code v-for="c in (initSamples.product || [])" :key="c">{{ c }}</code></div>
+                    </div>
+                    <div class="init-card-body">
+                      <div class="init-row">
+                        <label>自动生成</label>
+                        <label class="switch-line"><input type="checkbox" v-model="initCfg.product.auto"> {{ initCfg.product.auto ? '开启（新增商品留空编码即自动发号）' : '关闭（新增商品必须手填编码）' }}</label>
+                      </div>
+                      <div class="init-row">
+                        <label>前缀来源</label>
+                        <select v-model="initCfg.product.prefixType" class="tool-input init-input">
+                          <option value="none">不加前缀（纯流水号）</option>
+                          <option value="fixed">固定前缀</option>
+                          <option value="category">取商品类别编码前几位</option>
+                          <option value="supplier">取供应商编码前几位</option>
+                        </select>
+                      </div>
+                      <div class="init-row" v-if="initCfg.product.prefixType === 'fixed'">
+                        <label>固定前缀</label>
+                        <input v-model.trim="initCfg.product.prefix" class="tool-input init-input" placeholder="如 SP">
+                      </div>
+                      <div class="init-row" v-if="initCfg.product.prefixType === 'category' || initCfg.product.prefixType === 'supplier'">
+                        <label>取前几位</label>
+                        <input type="number" min="1" max="6" v-model.number="initCfg.product.prefixLen" class="tool-input init-mini">
+                      </div>
+                      <div class="init-row">
+                        <label>流水位数</label>
+                        <div class="init-lens">
+                          <input type="number" min="3" max="8" v-model.number="initCfg.product.seqLen" class="tool-input init-mini">
+                          <span class="init-note">3~8 位</span>
+                        </div>
+                      </div>
+                      <div class="init-row">
+                        <label>起始序号</label>
+                        <input type="number" min="1" v-model.number="initCfg.product.start" class="tool-input init-mini">
+                      </div>
+                      <div class="init-hint">商品编码全系统唯一、必填；国际条码（条形码）与商品编码分开，条码重复不影响保存。</div>
+                    </div>
+                  </div>
+
+                  <div class="init-card">
+                    <div class="init-card-head">
+                      <h4>03　供应商编码</h4>
+                      <div class="init-samples"><code v-for="c in (initSamples.supplier || [])" :key="c">{{ c }}</code></div>
+                    </div>
+                    <div class="init-card-body">
+                      <div class="init-row">
+                        <label>自动生成</label>
+                        <label class="switch-line"><input type="checkbox" v-model="initCfg.supplier.auto"> {{ initCfg.supplier.auto ? '开启（新增供应商留空编码即自动发号）' : '关闭（手填编码）' }}</label>
+                      </div>
+                      <div class="init-row">
+                        <label>固定前缀</label>
+                        <input v-model.trim="initCfg.supplier.prefix" class="tool-input init-input" placeholder="可留空，如 GYS">
+                      </div>
+                      <div class="init-row">
+                        <label>流水位数</label>
+                        <div class="init-lens">
+                          <input type="number" min="3" max="8" v-model.number="initCfg.supplier.seqLen" class="tool-input init-mini">
+                          <span class="init-note">3~8 位</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="init-card">
+                    <div class="init-card-head">
+                      <h4>04　批发客户编码</h4>
+                      <div class="init-samples"><code v-for="c in (initSamples.customer || [])" :key="c">{{ c }}</code></div>
+                    </div>
+                    <div class="init-card-body">
+                      <div class="init-row">
+                        <label>自动生成</label>
+                        <label class="switch-line"><input type="checkbox" v-model="initCfg.customer.auto"> {{ initCfg.customer.auto ? '开启（新增客户留空编码即自动发号）' : '关闭（手填编码）' }}</label>
+                      </div>
+                      <div class="init-row">
+                        <label>前缀来源</label>
+                        <select v-model="initCfg.customer.prefixType" class="tool-input init-input">
+                          <option value="fixed">固定前缀</option>
+                          <option value="area">取客户区域前几位</option>
+                        </select>
+                      </div>
+                      <div class="init-row" v-if="initCfg.customer.prefixType === 'fixed'">
+                        <label>固定前缀</label>
+                        <input v-model.trim="initCfg.customer.prefix" class="tool-input init-input" placeholder="如 KH">
+                      </div>
+                      <div class="init-row" v-if="initCfg.customer.prefixType === 'area'">
+                        <label>取前几位</label>
+                        <input type="number" min="1" max="6" v-model.number="initCfg.customer.prefixLen" class="tool-input init-mini">
+                      </div>
+                      <div class="init-row">
+                        <label>流水位数</label>
+                        <div class="init-lens">
+                          <input type="number" min="3" max="8" v-model.number="initCfg.customer.seqLen" class="tool-input init-mini">
+                          <span class="init-note">3~8 位</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="init-card">
+                    <div class="init-card-head">
+                      <h4>05　会员号</h4>
+                      <div class="init-samples"><code v-for="c in (initSamples.member_no || [])" :key="c">{{ c }}</code></div>
+                    </div>
+                    <div class="init-card-body">
+                      <div class="init-row">
+                        <label>自动生成</label>
+                        <label class="switch-line"><input type="checkbox" v-model="initCfg.member.auto"> {{ initCfg.member.auto ? '开启（建档时自动发号）' : '关闭（建档时手填会员号）' }}</label>
+                      </div>
+                      <div class="init-row">
+                        <label>生成方式</label>
+                        <select v-model="initCfg.member.mode" class="tool-input init-input">
+                          <option value="seq">顺序号（000001、000002 …）</option>
+                          <option value="random">随机号（同位数随机）</option>
+                        </select>
+                      </div>
+                      <div class="init-row">
+                        <label>号段前缀</label>
+                        <input v-model.trim="initCfg.member.prefix" class="tool-input init-input" placeholder="纯数字，可留空">
+                      </div>
+                      <div class="init-row">
+                        <label>编号范围</label>
+                        <div class="init-hint">全公司一套流水号，不拼门店码；开卡门店单独记录，按开卡门店统计会员。</div>
+                      </div>
+                      <div class="init-row">
+                        <label>位数</label>
+                        <div class="init-lens">
+                          <input type="number" min="4" max="12" v-model.number="initCfg.member.seqLen" class="tool-input init-mini">
+                          <span class="init-note">4~12 位，纯数字不带字母</span>
+                        </div>
+                      </div>
+                      <div class="init-hint">手机号是唯一字段，但储值卡可以不登记手机号（用卡号 + 密码）；会员号支持批量生成。</div>
+                    </div>
+                  </div>
+
+                  <div class="init-card">
+                    <div class="init-card-head">
+                      <h4>06　会员卡号（储值卡）</h4>
+                      <div class="init-samples"><code v-for="c in (initSamples.member_card || [])" :key="c">{{ c }}</code></div>
+                    </div>
+                    <div class="init-card-body">
+                      <div class="init-row">
+                        <label>生成方式</label>
+                        <select v-model="initCfg.memberCard.mode" class="tool-input init-input">
+                          <option value="random">随机号（推荐：卡池批量制卡）</option>
+                          <option value="seq">顺序号（按批次连续发号）</option>
+                        </select>
+                      </div>
+                      <div class="init-row">
+                        <label>卡号位数</label>
+                        <div class="init-lens">
+                          <input type="number" min="8" max="16" v-model.number="initCfg.memberCard.seqLen" class="tool-input init-mini">
+                          <span class="init-note">8~16 位纯数字，不加校验位</span>
+                        </div>
+                      </div>
+                      <div class="init-hint">卡号 + 密码制卡：批量生成卡池 → 打印卡面 → 开卡绑定会员。卡号全局唯一。</div>
+                    </div>
+                  </div>
+
+                  <!-- 1.46.0 新增：成本核算方式。初始化时二选一，决定库存成本怎么算。
+                       选「批次」＝全部商品按批、先进先出；选「移动加权」＝默认老口径，可再对单商品/单品类开批 -->
+                  <div class="init-card">
+                    <div class="init-card-head">
+                      <h4>07　成本核算方式</h4>
+                      <div class="init-samples"><code>{{ initCfg.costMethod === 'batch' ? '批次核算' : '移动加权' }}</code></div>
+                    </div>
+                    <div class="init-card-body">
+                      <div class="init-row">
+                        <label>核算口径</label>
+                        <div>
+                          <label class="switch-line"><input type="radio" value="moving" v-model="initCfg.costMethod"> 移动加权平均（默认，老客户沿用）</label>
+                          <label class="switch-line"><input type="radio" value="batch" v-model="initCfg.costMethod"> 批次核算（全部商品默认按批）</label>
+                        </div>
+                      </div>
+                      <div class="init-hint">
+                        选「批次」后：入库自动生成批号（取来源单号，不手工录），出库按入库时间<b>先进先出</b>扣批，
+                        出库成本按被扣那一批的单价结算。切换到批次时会按当前库存自动补一条「期初」批，之后就不会断账。<br>
+                        选「移动加权」后：口径与现在完全一样；要给某个商品或某个品类单独按批，去商品档案 / 商品类别里打开「按批次管理」。
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="panel-foot">
+                <button class="btn primary" @click="saveInitSetting" :disabled="initLoading">保存规则</button>
+                <span class="foot-hint">样号只是按当前规则往后推演，不会占用流水；保存后新增档案立刻按新规则发号。</span>
+              </div>
+            </div>
+          </section>

@@ -1,0 +1,32 @@
+# 写接口未声明 @RequirePerm 清单（2027-01-01T14:46:28）
+# 共 29 个；其中未登记 0 个、已登记 29 个
+
+  1. [已登记] POST   login                      login                    src/auth/auth.controller.ts:38
+  2. [已登记] POST   logout                     logout                   src/auth/auth.controller.ts:59
+  3. [已登记] POST   lock                       lock                     src/auth/auth.controller.ts:69
+  4. [已登记] POST   unlock                     unlock                   src/auth/auth.controller.ts:81
+  5. [已登记] PUT    profile                    updateProfile            src/auth/auth.controller.ts:89
+  6. [已登记] PUT    password                   changePassword           src/auth/auth.controller.ts:97
+  7. [已登记] POST   password                   changePasswordPost       src/auth/auth.controller.ts:106
+  8. [已登记] POST   login                      login                    src/modules/customer/customer.controller.ts:21
+  9. [已登记] POST   change-password            changePassword           src/modules/customer/customer.controller.ts:27
+ 10. [已登记] POST   sign-in                    signIn                   src/modules/customer/customer.controller.ts:43
+ 11. [已登记] POST   coupon-exchange            exchange                 src/modules/customer/customer.controller.ts:78
+ 12. [已登记] POST   sale-buy                   saleBuy                  src/modules/customer/customer.controller.ts:92
+ 13. [已登记] POST   doc-flow/apply             apply                    src/modules/doc-flow/doc-flow.controller.ts:49
+ 14. [已登记] POST   order                      order                    src/modules/fusion-pos/fusion-pos.open.controller.ts:17
+ 15. [已登记] POST   query                      query                    src/modules/fusion-pos/fusion-pos.open.controller.ts:23
+ 16. [已登记] POST   refund                     refund                   src/modules/fusion-pos/fusion-pos.open.controller.ts:29
+ 17. [已登记] POST   refundquery                refundQuery              src/modules/fusion-pos/fusion-pos.open.controller.ts:35
+ 18. [已登记] POST   auth-callback              authCallback             src/modules/fusion-pos/fusion-pos.open.controller.ts:41
+ 19. [已登记] POST   takeaway/orders            receive                  src/modules/open/takeaway.controller.ts:26
+ 20. [已登记] POST   notify/:channel            notify                   src/modules/payment/payment.notify.controller.ts:17
+ 21. [已登记] POST   pos/checkout               checkout                 src/modules/pos-compat/pos-compat.controller.ts:58
+ 22. [已登记] POST   pos/orders/:id/return      returnOrder              src/modules/pos-compat/pos-compat.controller.ts:79
+ 23. [已登记] POST   pos/promotion/calc         promotionCalc            src/modules/pos-compat/pos-compat.controller.ts:108
+ 24. [已登记] POST   pos/shift/open             shiftOpen                src/modules/pos-compat/pos-compat.controller.ts:128
+ 25. [已登记] POST   pos/shift/close            shiftClose               src/modules/pos-compat/pos-compat.controller.ts:132
+ 26. [已登记] POST   log.php                    clientLog                src/modules/pos-compat/pos-compat.controller.ts:148
+ 27. [已登记] POST   syslog.php                 clientSyslog             src/modules/pos-compat/pos-compat.controller.ts:162
+ 28. [已登记] POST   review/submit              submit                   src/modules/receipt-review/receipt-review.public.controller.ts:22
+ 29. [已登记] POST   init                       init                     src/modules/setup/setup.controller.ts:21

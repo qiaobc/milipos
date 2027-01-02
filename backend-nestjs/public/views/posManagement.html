@@ -1,0 +1,87 @@
+          <section v-if="pageTabsOn.posManagement" v-show="page==='posManagement'" class="page">
+            <div class="stat-grid">
+              <div class="stat-card"><div class="stat-icon blue">▤</div><div class="stat-body"><span class="stat-label">门店总数</span><strong class="stat-value">{{ posStats.storeCount }}</strong></div></div>
+              <div class="stat-card"><div class="stat-icon green">◎</div><div class="stat-body"><span class="stat-label">今日登录次数</span><strong class="stat-value">{{ posStats.loginToday }}</strong></div></div>
+              <div class="stat-card"><div class="stat-icon purple">♟</div><div class="stat-body"><span class="stat-label">今日登录收银员</span><strong class="stat-value">{{ posStats.cashierToday }}</strong></div></div>
+              <div class="stat-card"><div class="stat-icon orange">●</div><div class="stat-body"><span class="stat-label">当前在线终端</span><strong class="stat-value">{{ posStats.onlineCount }}</strong></div></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <div class="tabs-inline">
+                  <button class="tab-btn" :class="{active:posTab==='stores'}" @click="posTab='stores'">各门店登录情况</button>
+                  <button class="tab-btn" :class="{active:posTab==='logs'}" @click="posTab='logs';loadPosLoginLogs(1)">登录明细</button>
+                </div>
+              </div>
+              <div v-if="posTab==='stores'" class="panel-body no-pad">
+                <div class="toolbar-line">
+                  <input v-model="posStoreKeyword" placeholder="门店名称/编码" class="tool-input" @keyup.enter="loadPosStoreStats(1)">
+                  <button class="btn" @click="loadPosStoreStats(1)">查询</button>
+                  <button class="btn" @click="resetPosStoreFilter">重置</button>
+                </div>
+                <table class="data-table">
+                  <thead><tr><th>门店编码</th><th>门店名称</th><th>类型</th><th>登录收银员</th><th>今日登录</th><th>累计登录</th><th>在线终端</th><th>在线时长(分)</th><th>最近登录</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="r in posStoreRows" :key="r.storeId">
+                      <td class="mono">{{ r.storeCode }}</td><td class="bold">{{ r.storeName }}</td>
+                      <td><span class="badge" :class="r.storeType==='总部'?'st-2':(r.storeType==='配送中心'?'st-3':'st-1')">{{ r.storeType }}</span></td>
+                      <td>{{ r.cashierCount }}</td><td>{{ r.loginToday }}</td><td>{{ r.loginTotal }}</td>
+                      <td><span class="badge" :class="r.onlineCount>0?'st-2':'st-4'">{{ r.onlineCount }}</span></td>
+                      <td>{{ r.onlineMinutes }}</td>
+                      <td class="mono">{{ r.lastLoginAt ? fmtTime(r.lastLoginAt) : '-' }}</td>
+                      <td class="nowrap"><button class="link-btn" @click="filterStoreLog(r)">查看明细</button></td>
+                    </tr>
+                    <tr v-if="!posStoreRows.length && reqBusy('/pos-login/stores')"><td colspan="10" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!posStoreRows.length"><td colspan="10" class="empty">暂无门店登录数据</td></tr>
+                  </tbody>
+                  <tfoot v-if="posStoreRows.length">
+                    <tr class="sum-row">
+                      <td colspan="4">本页合计 {{ posStoreRows.length }} 家门店</td>
+                      <td>{{ posStoreRows.reduce((s,r)=>s+Number(r.cashierCount||0),0) }}</td>
+                      <td>{{ posStoreRows.reduce((s,r)=>s+Number(r.loginToday||0),0) }}</td>
+                      <td>{{ posStoreRows.reduce((s,r)=>s+Number(r.loginTotal||0),0) }}</td>
+                      <td>{{ posStoreRows.reduce((s,r)=>s+Number(r.onlineCount||0),0) }}</td>
+                      <td>{{ posStoreRows.reduce((s,r)=>s+Number(r.onlineMinutes||0),0) }}</td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+                <Pager :busy="reqBusy('/pos-login/stores')" :page="posStorePage" :size="posStoreSize" :total="posStoreTotal" @update:page="loadPosStoreStats($event)" @update:size="posStoreSize=$event;loadPosStoreStats(1)"></Pager>
+              </div>
+              <div v-else class="panel-body no-pad">
+                <div class="toolbar-line">
+                  <input v-model="posLogKeyword" placeholder="账号/姓名/终端" class="tool-input" @keyup.enter="loadPosLoginLogs(1)">
+                  <select v-model="posLogStoreFilter" class="tool-select">
+                    <option value="">全部门店</option><option value="0">总部</option>
+                    <option v-for="s in storeOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                  </select>
+                  <date-pick v-model="posLogDateFrom" v-model:range-end="posLogDateTo" range class="tool-input"></date-pick>
+                  <label class="inline-check"><input type="checkbox" v-model="posLogOnlineOnly"> 仅在线</label>
+                  <button class="btn" @click="loadPosLoginLogs(1)">查询</button>
+                  <button class="btn" @click="resetPosLogFilter">重置</button>
+                </div>
+                <table class="data-table">
+                  <thead><tr><th>门店</th><th>账号</th><th>姓名</th><th>终端标识</th><th>登录时间</th><th>退出时间</th><th>在线时长(分)</th><th>状态</th></tr></thead>
+                  <tbody>
+                    <tr v-for="l in posLogRows" :key="l.id">
+                      <td>{{ l.storeName }}</td><td class="mono">{{ l.username }}</td><td>{{ l.realName||'-' }}</td>
+                      <td class="mono">{{ l.clientId||'-' }}</td>
+                      <td class="mono">{{ l.loginAt ? fmtTime(l.loginAt) : '-' }}</td>
+                      <td class="mono">{{ l.logoutAt ? fmtTime(l.logoutAt) : '-' }}</td>
+                      <td>{{ l.onlineMinutes }}</td>
+                      <td><span class="badge" :class="l.online?'st-2':'st-4'">{{ l.online?'在线':'已退出' }}</span></td>
+                    </tr>
+                    <tr v-if="!posLogRows.length && reqBusy('/pos-login/logs')"><td colspan="8" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!posLogRows.length"><td colspan="8" class="empty">暂无登录明细</td></tr>
+                  </tbody>
+                  <tfoot v-if="posLogRows.length">
+                    <tr class="sum-row">
+                      <td colspan="6">本页合计 {{ posLogRows.length }} 次登录</td>
+                      <td>{{ posLogRows.reduce((s,l)=>s+Number(l.onlineMinutes||0),0) }}</td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+                <Pager :busy="reqBusy('/pos-login/logs')" :page="posLogPage" :size="posLogSize" :total="posLogTotal" @update:page="loadPosLoginLogs($event)" @update:size="posLogSize=$event;loadPosLoginLogs(1)"></Pager>
+              </div>
+            </div>
+          </section>

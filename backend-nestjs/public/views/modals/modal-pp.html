@@ -1,0 +1,126 @@
+      <div v-if="ppModal" class="modal-mask ws-page" @click.self="ppModal=false">
+        <div class="modal modal-wide">
+          <div class="modal-head"><h3>{{ ppEditing ? '修改积分规则' : '新增积分规则' }}</h3><button class="modal-close" @click="ppModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="cp-form">
+              <div class="form-group">
+                <label>规则名称 *</label>
+                <input v-model="ppForm.name" placeholder="如 生鲜双倍积分 / 会员日 2 倍" maxlength="30">
+              </div>
+              <div class="form-group">
+                <label>优先级</label>
+                <input v-model.number="ppForm.priority" type="number" min="0" max="9999" placeholder="数字大的先匹配，默认 100">
+                <span class="mc-label-hint">同一商品命中多条规则时，取优先级高的那条</span>
+              </div>
+
+              <div class="form-group span-2">
+                <label>适用会员卡</label>
+                <div class="cp-chk-line">
+                  <label v-for="c in ppCategories" :key="c.id" class="mc-chk">
+                    <input type="checkbox" :value="c.id" v-model.number="ppForm.memberCategoryIds"><span>{{ c.name }}</span>
+                  </label>
+                  <span class="form-hint" v-if="!ppCategories.length">还没有会员卡类别，可在「会员类别」里先建</span>
+                </div>
+                <div class="mc-label-hint">一个都不勾 = 所有会员卡都适用</div>
+              </div>
+
+              <div class="form-group span-2">
+                <label>适用范围 *</label>
+                <div class="cp-chk-line">
+                  <label v-for="s in ppScopes" :key="s.value" class="mc-chk">
+                    <input type="radio" :value="s.value" v-model.number="ppForm.scopeType"><span>{{ s.displayName || s.name }}</span>
+                  </label>
+                </div>
+                <div class="cp-pick-row" v-if="Number(ppForm.scopeType) !== 1">
+                  <div class="cp-pick-value" :class="{ empty: !ppScopePicked.length }">
+                    {{ ppScopePicked.length ? ppScopePicked.length + ' 个已选' : '未选择' }}
+                  </div>
+                  <button class="btn" @click="openPpPicker()">选择{{ ppScopePickerTitle }}</button>
+                </div>
+                <div class="cp-chips" v-if="ppScopePicked.length">
+                  <span class="cp-chip" v-for="x in ppScopePicked.slice(0, 12)" :key="x.id">
+                    {{ x.name }}<i class="cp-chip-x" @click="removePpScope(x.id)">×</i>
+                  </span>
+                  <span class="cp-chip more" v-if="ppScopePicked.length > 12">等 {{ ppScopePicked.length }} 个</span>
+                </div>
+              </div>
+
+              <div class="form-group span-2">
+                <label>积分方式 *</label>
+                <div class="cp-chk-line">
+                  <label class="mc-chk"><input type="radio" :value="1" v-model.number="ppForm.earnMode"><span>每消费 1 元给固定积分</span></label>
+                  <label class="mc-chk"><input type="radio" :value="2" v-model.number="ppForm.earnMode"><span>每件商品给固定积分</span></label>
+                </div>
+                <div class="cp-chk-line pp-inline">
+                  <span class="form-hint">{{ Number(ppForm.earnMode) === 2 ? '每件给' : '每 1 元给' }}</span>
+                  <input class="mc-inline-input" type="number" step="0.01" min="0" v-model.number="ppForm.earnRate">
+                  <span class="form-hint">分</span>
+                  <span class="form-hint" style="margin-left:14px">倍数</span>
+                  <input class="mc-inline-input" type="number" step="0.1" min="0.1" max="99" v-model.number="ppForm.earnMultiple">
+                  <span class="form-hint">倍（会员日填 2 即双倍积分）</span>
+                </div>
+                <div class="mc-label-hint">
+                  示例：{{ pointEarnPreviewText }}
+                </div>
+              </div>
+
+              <div class="form-group span-2">
+                <label>生效日期</label>
+                <div class="cp-chk-line">
+                  <label class="mc-chk"><input type="radio" :value="0" v-model.number="ppForm.dayType"><span>长期有效</span></label>
+                  <label class="mc-chk"><input type="radio" :value="1" v-model.number="ppForm.dayType"><span>每周固定日（会员日）</span></label>
+                  <label class="mc-chk"><input type="radio" :value="2" v-model.number="ppForm.dayType"><span>指定日期段</span></label>
+                </div>
+                <div class="cp-chk-line" v-if="Number(ppForm.dayType) === 1">
+                  <label v-for="w in ppWeekOptions" :key="w.value" class="mc-chk">
+                    <input type="checkbox" :value="w.value" v-model.number="ppForm.weekdays"><span>{{ w.name }}</span>
+                  </label>
+                </div>
+                <div class="cp-chk-line" v-if="Number(ppForm.dayType) === 2">
+                  <date-pick v-model="ppForm.startDate" v-model:range-end="ppForm.endDate" range default-today class="cp-date"></date-pick>
+                </div>
+                <div class="mc-label-hint" v-if="Number(ppForm.dayType) === 1">只在勾选的星期生效，倍数只在这几天按上面的值算，适合做「会员日双倍积分」。</div>
+              </div>
+
+              <div class="form-group">
+                <label>最低消费（元）</label>
+                <input v-model.number="ppForm.minAmount" type="number" step="0.01" min="0" placeholder="0 = 不限">
+                <span class="mc-label-hint">整单商品金额达到才按本规则给分</span>
+              </div>
+              <div class="form-group">
+                <label>规则性质</label>
+                <div class="cp-chk-line">
+                  <label class="mc-chk"><input type="checkbox" v-model="ppForm.noPoints"><span>命中该范围不给积分（排除项）</span></label>
+                </div>
+                <span class="mc-label-hint">如「烟酒不积分」：范围选品类=烟酒，勾上此项</span>
+              </div>
+
+              <div class="form-group span-2">
+                <label>适用门店</label>
+                <div class="cp-chk-line">
+                  <label class="mc-chk"><input type="radio" :value="1" v-model.number="ppForm.storeScope"><span>所有门店</span></label>
+                  <label class="mc-chk"><input type="radio" :value="2" v-model.number="ppForm.storeScope"><span>指定门店</span></label>
+                </div>
+                <div class="cp-pick-row" v-if="Number(ppForm.storeScope) === 2">
+                  <div class="cp-pick-value" :class="{ empty: !ppForm.storeIds.length }">
+                    {{ ppForm.storeIds.length ? ppForm.storeIds.length + ' 个门店' : '未选择门店' }}
+                  </div>
+                  <button class="btn" @click="openPpPicker('store')">选择门店</button>
+                </div>
+              </div>
+
+              <div class="form-group span-2">
+                <label>备注</label>
+                <input v-model="ppForm.remark" placeholder="选填" maxlength="200">
+              </div>
+              <div class="form-group">
+                <label>状态</label>
+                <select v-model.number="ppForm.status" class="cp-select">
+                  <option :value="1">启用</option><option :value="0">停用</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="ppModal=false">取消</button><button class="btn primary" @click="submitPointRule">保存</button></div>
+        </div>
+      </div>

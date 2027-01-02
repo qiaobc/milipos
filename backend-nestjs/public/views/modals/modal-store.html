@@ -1,0 +1,61 @@
+      <div v-if="storeModal" class="modal-mask ws-page" @click.self="storeModal=false">
+        <div class="modal modal-wide">
+          <div class="modal-head"><h3>{{ storeEditing ? '修改机构' : '新增机构' }} · {{ (storeTypeOptions.find(t=>t.value===storeForm.type)||{}).name||'' }}</h3><button class="modal-close" @click="storeModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-section-title">基础信息</div>
+            <div class="form-grid">
+              <div class="form-group"><label>机构编码</label><input v-model="storeForm.code" maxlength="3" placeholder="总部000 / 门店001~999，留空自动生成"><div class="fg-hint">单号、报表、权限归属都按它走，建单后不建议再改</div></div>
+              <div class="form-group"><label>机构名称<span class="fg-required">*</span></label><input v-model="storeForm.name" placeholder="请输入机构名称"><div class="fg-hint">收银台选门店、单据和报表都显示这个名称</div></div>
+              <div class="form-group"><label>助记码</label><input v-model="storeForm.mnemonic"><div class="fg-hint">门店列表的搜索框可用简拼找店</div></div>
+              <div class="form-group"><label>机构区域</label><input v-model="storeForm.region" placeholder="输入区域名称"><div class="fg-hint">门店列表按区域筛选、报表按区域汇总</div></div>
+              <div class="form-group"><label>机构类别</label>
+                <select v-model="storeForm.category"><option value="">请选择</option><option v-for="c in storeCategoryOptions" :key="c.name" :value="c.name">{{ c.name }}</option></select>
+              </div>
+              <div class="form-group"><label>机构属性</label>
+                <select v-model="storeForm.property"><option value="">请选择</option><option v-for="p in storePropertyOptions" :key="p.name" :value="p.name">{{ p.name }}</option></select>
+              </div>
+              <div class="form-group"><label>上级机构</label>
+                <select v-model="storeForm.parentId"><option value="">无（总部）</option><option v-for="s in storeOptions" :key="s.id" :value="s.id" :disabled="s.id===storeForm.id">{{ s.displayName || s.name }}</option></select>
+              </div>
+              <div class="form-group"><label>督导</label><input v-model="storeForm.supervisor"></div>
+            </div>
+            <div class="form-section-title">使用标志（决定这个机构能干什么）</div>
+            <div class="form-grid">
+              <div class="form-group span-2">
+                <div class="toggle-row">
+                  <label><input type="checkbox" v-model="storeForm.useFlag"> 启用该机构</label>
+                  <label><input type="checkbox" v-model="storeForm.allowInout"> 允许出入库</label>
+                  <label><input type="checkbox" v-model="storeForm.allowRetail"> 允许零售</label>
+                  <label :class="{ 'is-off': !(storeForm.type===1 || storeForm.type===4) }"><input type="checkbox" v-model="storeForm.allowDelivery" :disabled="!(storeForm.type===1 || storeForm.type===4)"> 允许配送</label>
+                  <span v-if="!(storeForm.type===1 || storeForm.type===4)" class="fg-hint" style="margin:0">（门店只能被配送，不能对外配货）</span>
+                </div>
+                <div class="fg-hint">取消「启用该机构」=整店停用，后台和收银台都用不了；<b>允许零售</b>=收银台能开单；<b>允许出入库</b>=能做采购入库、其他出入库、库存盘点；<b>允许配送</b>=这家机构能给其他门店发配送单/调拨单（总部、配送中心才有，门店只能被配送）。关掉后对应操作会被直接拦下</div>
+              </div>
+            </div>
+            <div class="form-section-title">配送与扩展属性</div>
+            <div class="form-grid">
+              <div class="form-group"><label>配送中心</label><input v-model="storeForm.distributionCenter" placeholder="输入配送中心名称"><div class="fg-hint">记录用：这个门店由哪个配送中心供货</div></div>
+              <div class="form-group"><label>配送周期</label><input v-model="storeForm.deliveryCycle" placeholder="如：每日/隔日"><div class="fg-hint">记录用：配送频次说明</div></div>
+              <div class="form-group"><label>送货天数</label><input v-model.number="storeForm.deliveryDays" type="number" min="0"><div class="fg-hint">要货单自动算预计到货日期（下单日 + 送货天数）</div></div>
+              <div class="form-group"><label>单据标识</label><input v-model="storeForm.documentPrefix" maxlength="8" placeholder="如：LX"><div class="fg-hint">后台单据号前缀：填 LX 后采购单号变成 LX-CG20261225000001…；留空则不带前缀</div></div>
+              <div class="form-group"><label>负库存出库</label>
+                <select v-model="storeForm.negativeStockMode"><option>同系统设置</option><option>允许</option><option>不允许</option></select>
+                <div class="fg-hint">销售扣库存超出可用量时：允许=继续卖、库存扣成负；不允许=直接拦截；同系统设置=跟随商品规则</div>
+              </div>
+              <div class="form-group"><label>零头处理方式</label>
+                <select v-model="storeForm.roundingMode"><option>同系统设置</option><option>四舍五入</option><option>舍去</option><option>进位</option></select>
+                <div class="fg-hint">收银抹零方式；同系统设置=跟随抹零规则</div>
+              </div>
+              <div class="form-group"><label>要货时段（起）</label><input v-model="storeForm.requestTimeStart" placeholder="09:00"><div class="fg-hint">与「止」一起用，只在这个时段内允许发起要货；留空不限</div></div>
+              <div class="form-group"><label>要货时段（止）</label><input v-model="storeForm.requestTimeEnd" placeholder="18:00"><div class="fg-hint">跨零点可填 22:00~06:00</div></div>
+              <div class="form-group"><label>要货周期（天）</label><input type="number" min="1" max="60" v-model.number="storeForm.requestCycleDays"><div class="fg-hint">几天要一次货；跟下面两项相加＝备货覆盖天数，建议量按它算</div></div>
+              <div class="form-group"><label>到货延迟（天）</label><input type="number" min="0" max="30" v-model.number="storeForm.arriveDelayDays"><div class="fg-hint">从下单到总部送到要几天</div></div>
+              <div class="form-group"><label>安全天数</label><input type="number" min="0" max="30" v-model.number="storeForm.safeDays"><div class="fg-hint">多备几天防意外；三项默认 7+1+2=10 天</div></div>
+              <div class="form-group"><label>备货覆盖合计</label>
+                <div class="biz-tip" style="margin:0">约 <b>{{ (Number(storeForm.requestCycleDays)||0)+(Number(storeForm.arriveDelayDays)||0)+(Number(storeForm.safeDays)||0) }}</b> 天的量</div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="storeModal=false">取消</button><button class="btn primary" @click="submitStore">保存</button></div>
+        </div>
+      </div>

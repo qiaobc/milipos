@@ -1,0 +1,32 @@
+<Window x:Class="MiLiLabelTool.Views.SendDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="正在传送 PLU" Height="540" Width="660" WindowStartupLocation="CenterOwner"
+        Background="#F3F6F8" ResizeMode="NoResize">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock x:Name="txtTitle" Text="正在把商品写入电子秤" FontSize="15" FontWeight="SemiBold"/>
+            <TextBlock x:Name="txtSub" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/>
+            <ProgressBar x:Name="barAll" Height="8" Margin="0,10,0,0" Minimum="0" Maximum="100"
+                         Foreground="{StaticResource Primary}" Background="#E7EEF1" BorderThickness="0"/>
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="White" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="6">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="panelList" Margin="12"/>
+            </ScrollViewer>
+        </Border>
+
+        <Grid Grid.Row="2" Margin="0,12,0,0">
+            <TextBlock x:Name="txtResult" FontSize="12" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+            <Button x:Name="btnClose" Content="关闭" Style="{StaticResource BtnPrimary}" Width="96" HorizontalAlignment="Right"
+                    IsEnabled="False" Click="btnClose_Click"/>
+        </Grid>
+    </Grid>
+</Window>

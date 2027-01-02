@@ -1,0 +1,148 @@
+          <!-- 页面：门店收支单（page=storeCashBills）
+               内容：① 收支单列表（按日期区间 / 门店 / 收入还是支出 / 状态 / 关键字筛）
+                     ② 新建·编辑弹窗（收入或支出、项目、金额、付款方式、往来方、经办、备注）
+                     ③ 审核 / 反审核 / 作废
+               逻辑：public/vendor/app.js —— loadBills / openBillModal / saveBillForm /
+                     auditBillRow / cancelBillRow / voidBillRow
+               口径：收入记对应账户流入、支出记流出（现金→CASH，银行→BANK，其他按 CASH 记）；
+                     这些钱不进营业额，只走账务台账与总收对账。 -->
+          <section v-if="pageTabsOn.storeCashBills" v-show="page==='storeCashBills'" class="page">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">门店收支单</div>
+                  <div class="panel-sub">水电费、房租、办公用品、废品收入这类零散进出单独立单，不掺进营业额。审核后一笔账进账务中心，反审核红冲。</div>
+                </div>
+                <div class="head-tools">
+                  <button class="btn" @click="resetBillFilter">重置</button>
+                  <button class="btn" @click="loadBills(1)">查询</button>
+                  <button class="btn primary" @click="openBillModal(null)">+ 新建收支单</button>
+                </div>
+              </div>
+              <filter-bar v-model:open="flt.storeCashBill" hint="收入支出可分开筛；关键字命中项目 / 往来方 / 备注">
+                <div class="df-row">
+                  <div class="df-f"><label>业务日期</label>
+                    <div class="df-range"><date-pick v-model="scBillFrom" v-model:range-end="scBillTo" range></date-pick></div>
+                  </div>
+                  <div class="df-f"><label>门店</label>
+                    <select v-model="scStoreId" @change="loadBills(1)">
+                      <option value="">全部门店</option>
+                      <option v-for="s in currentStoreOptions" :key="'scbs'+s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>收支类型</label>
+                    <select v-model="scBillType" @change="loadBills(1)">
+                      <option value="">全部</option><option value="1">收入</option><option value="2">支出</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>状态</label>
+                    <select v-model="scBillStatus" @change="loadBills(1)">
+                      <option value="">全部</option><option value="0">待审核</option><option value="1">已审核</option><option value="2">已作废</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>关键字</label><input v-model="scBillKeyword" placeholder="单号 / 项目 / 往来方" @keyup.enter="loadBills(1)"></div>
+                </div>
+              </filter-bar>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr>
+                    <th>单据号</th><th>门店</th><th>日期</th><th>类型</th><th>项目</th>
+                    <th>金额</th><th>付款方式</th><th>往来方 / 经办</th><th>状态</th><th>操作</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="b in scBills" :key="'scb'+b.id">
+                      <td class="mono">{{ b.billNo }}</td>
+                      <td class="nowrap">{{ b.storeName || '-' }}</td>
+                      <td class="time">{{ b.billDate }}</td>
+                      <td>
+                        <span class="badge" :class="Number(b.billType)===1 ? 'st-tm' : 'st-1'">{{ Number(b.billType)===1 ? '收入' : '支出' }}</span>
+                      </td>
+                      <td class="ellipsis">{{ b.itemName }}</td>
+                      <td class="mono">¥{{ money(b.amount) }}</td>
+                      <td class="nowrap">{{ scPayWayText(b.payWay) }}</td>
+                      <!-- 往来方与经办合成一格：窄屏也能一屏看到状态和操作 -->
+                      <td class="ellipsis">
+                        <div>{{ b.party || '-' }}</div>
+                        <div class="muted" v-if="b.handler">经办 {{ b.handler }}</div>
+                      </td>
+                      <td><span class="badge" :class="scStatusClass(b.status)">{{ scStatusText(b.status) }}</span></td>
+                      <td class="nowrap">
+                        <template v-if="Number(b.status) === 0">
+                          <button class="link-btn" @click="openBillModal(b)">编辑</button>
+                          <button class="link-btn" v-if="can('finance:cash:audit')" @click="auditBillRow(b)">审核</button>
+                          <button class="link-btn danger" v-if="can('finance:cash:void')" @click="voidBillRow(b)">作废</button>
+                        </template>
+                        <template v-else-if="Number(b.status) === 1">
+                          <button class="link-btn" v-if="can('finance:cash:audit')" @click="cancelBillRow(b)">反审核</button>
+                        </template>
+                        <span v-else class="muted">-</span>
+                      </td>
+                    </tr>
+                    <tr v-if="!scBills.length"><td colspan="10" class="empty">没有符合条件的收支单</td></tr>
+                  </tbody>
+                  <!-- 表尾合计行（1.54.0）：收支混在一张表里，先分收入/支出小计，金额列给净额（收入-支出） -->
+                  <tfoot v-if="scBills.length">
+                    <tr class="sum-row">
+                      <td>本页合计</td>
+                      <td>{{ scBills.length }} 张</td>
+                      <td></td>
+                      <td></td>
+                      <td class="ellipsis">收入 ¥{{ money(scBillPageSum.income) }} · 支出 ¥{{ money(scBillPageSum.expense) }}</td>
+                      <td class="mono">{{ scBillPageSum.net < 0 ? '-¥' : '¥' }}{{ money(Math.abs(scBillPageSum.net)) }}</td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <Pager :page="scBillPage" :size="scBillSize" :total="scBillTotal"
+                     @update:page="v=>{scBillPage=v;loadBills()}" @update:size="v=>{scBillSize=v;loadBills(1)}"/>
+            </div>
+
+            <!-- 新建 / 编辑收支单 -->
+            <div v-if="scBillModal" class="modal-mask ws-page" @click.self="scBillModal=false">
+              <div class="modal">
+                <div class="modal-head"><h3>{{ scBillDraft.id ? '编辑收支单' : '新建收支单' }}</h3><button class="modal-close" @click="scBillModal=false">×</button></div>
+                <div class="modal-body">
+                  <div class="form-grid">
+                    <div class="form-group"><label>收支类型 *</label>
+                      <select v-model.number="scBillDraft.billType">
+                        <option :value="2">支出（花钱）</option><option :value="1">收入（进钱）</option>
+                      </select>
+                    </div>
+                    <div class="form-group"><label>收支项目 *</label>
+                      <input v-model="scBillDraft.itemName" placeholder="如 水电费 / 废品收入" maxlength="50">
+                    </div>
+                    <div class="form-group"><label>金额 *</label>
+                      <input v-model.number="scBillDraft.amount" type="number" min="0.01" step="0.01" placeholder="0.00">
+                    </div>
+                    <div class="form-group"><label>业务日期 *</label>
+                      <input v-model="scBillDraft.billDate" type="date">
+                    </div>
+                    <div class="form-group"><label>付款方式</label>
+                      <select v-model.number="scBillDraft.payWay">
+                        <option :value="1">现金</option><option :value="2">银行</option><option :value="3">其他</option>
+                      </select>
+                    </div>
+                    <div class="form-group"><label>往来方</label>
+                      <input v-model="scBillDraft.party" placeholder="收付对象，如 自来水公司" maxlength="100">
+                    </div>
+                    <div class="form-group"><label>经办人</label>
+                      <input v-model="scBillDraft.handler" placeholder="经办人" maxlength="50">
+                    </div>
+                    <div class="form-group"><label>备注</label>
+                      <input v-model="scBillDraft.remark" placeholder="备注" maxlength="200">
+                    </div>
+                  </div>
+                  <div class="form-hint">付款方式选现金记现金账户、选银行记银行账户；选「其他」目前也按现金账户记，方便和总收对账对上。</div>
+                  <label class="form-check"><input type="checkbox" v-model="scBillDraft.confirm"> 保存后立即审核（不勾则先存成待审核）</label>
+                </div>
+                <div class="modal-foot">
+                  <button class="btn" @click="scBillModal=false">取消</button>
+                  <button class="btn primary" :disabled="scBillBusy" @click="saveBillForm">{{ scBillBusy ? '保存中…' : '保存' }}</button>
+                </div>
+              </div>
+            </div>
+          </section>

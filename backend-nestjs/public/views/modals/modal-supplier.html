@@ -1,0 +1,151 @@
+      <div v-if="supplierModal" class="modal-mask ws-page" @click.self="supplierModal=false">
+        <div class="modal supplier-modal">
+          <div class="fs-head">
+            <span>供应商档案【{{ supplierEditing ? (newSupplier.code || newSupplier.name || newSupplier.id) : '新增' }}】</span>
+            <button class="fs-close" @click="supplierModal=false">×</button>
+          </div>
+          <div class="fs-tabs">
+            <button v-for="(t,i) in supplierTabs" :key="t" :class="{active:supplierTab===i}" @click="supplierTab=i">{{ t }}</button>
+          </div>
+          <div class="fs-body">
+            <!-- 基础信息 + 结算信息 -->
+            <div v-if="supplierTab===0" class="fs-pane">
+              <div class="fs-section">
+                <div class="fs-section-title">基础信息</div>
+                <div class="fs-grid fs-grid-3">
+                  <div class="fs-field"><label>编码</label><input v-model="newSupplier.code" placeholder="留空自动按 ID 展示"></div>
+                  <div class="fs-field"><label>区域</label><input v-model="newSupplier.region" placeholder="如 兰山区 / 河东区"></div>
+                  <div class="fs-field"><label>助记码</label><input v-model="newSupplier.mnemonic" placeholder="拼音首字母"></div>
+                  <div class="fs-field"><label>名称 <em>*</em></label><input v-model="newSupplier.name" placeholder="供应商全称"></div>
+                  <div class="fs-field"><label>归属门店</label>
+                    <select v-model.number="newSupplier.storeId" :disabled="!isHqAccount">
+                      <option :value="0">总部（全部门店可用）</option>
+                      <option v-for="s in storeOptions.filter(x => x.type !== 1)" :key="s.id" :value="s.id">{{ s.displayName || s.name }}（仅本门店可用）</option>
+                    </select>
+                  </div>
+                  <div class="fs-field"><label>联系人</label><input v-model="newSupplier.contact" placeholder="对接人"></div>
+                  <div class="fs-field"><label>手机号码</label><input v-model="newSupplier.mobile" placeholder="业务手机"></div>
+                  <div class="fs-field span-2"><label>地址</label><input v-model="newSupplier.address" placeholder="详细地址"></div>
+                  <div class="fs-field"><label>邮编</label><input v-model="newSupplier.zipcode" placeholder="邮编"></div>
+                  <div class="fs-field"><label>联系电话</label><input v-model="newSupplier.phone" placeholder="座机 / 电话"></div>
+                  <div class="fs-field"><label>传真</label><input v-model="newSupplier.fax" placeholder="传真"></div>
+                  <div class="fs-field"><label>邮件</label><input v-model="newSupplier.email" placeholder="邮箱"></div>
+                  <div class="fs-field"><label>状态</label>
+                    <select v-model.number="newSupplier.status"><option :value="1">正常</option><option :value="0">停用</option></select>
+                  </div>
+                  <div class="fs-field"><label>采购周期</label>
+                    <div class="fs-input-suffix"><input v-model.number="newSupplier.purchaseCycle" type="number" min="0" step="1" placeholder="0"><span>天</span></div>
+                  </div>
+                  <div class="fs-field"><label>送货天数</label>
+                    <div class="fs-input-suffix"><input v-model.number="newSupplier.deliveryDays" type="number" min="0" step="1" placeholder="0"><span>天</span></div>
+                  </div>
+                </div>
+              </div>
+              <div class="fs-section">
+                <div class="fs-section-title">结算信息<span class="fs-section-note">经营方式建档时可选；建档后要改，先点「核验并变更」把商品与库存清干净</span></div>
+                <div class="fs-grid fs-grid-3">
+                  <div class="fs-field"><label>经营方式 <em>*</em></label>
+                    <select v-model.number="newSupplier.supplierType" :disabled="supplierTypeLocked" :title="supplierTypeLocked ? '已建档锁定，需核验后才能改' : ''">
+                      <option v-for="t in SUPPLIER_TYPES" :key="t.value" :value="t.value">{{ t.name }}</option>
+                    </select>
+                    <button v-if="supplierEditing" type="button" class="btn mini biz-btn" @click="openSupplierBizCheck">核验并变更</button>
+                  </div>
+                  <div class="fs-field"><label>结算方式</label>
+                    <select v-model.number="newSupplier.settlementType">
+                      <option :value="1">现结</option><option :value="2">月结</option><option :value="3">代销</option>
+                    </select>
+                  </div>
+                  <div class="fs-field"><label>结账日</label>
+                    <div class="fs-input-suffix"><input v-model.number="newSupplier.settleDay" type="number" min="0" max="31" step="1" placeholder="每月几号"><span>号</span></div>
+                  </div>
+                  <div class="fs-field" v-if="newSupplier.supplierType===3"><label>联营扣点</label>
+                    <div class="fs-input-suffix"><input v-model.number="newSupplier.jointDeduct" type="number" min="0" max="100" step="0.01" placeholder="按销售额扣"><span>%</span></div>
+                  </div>
+                  <div class="fs-field" v-if="newSupplier.supplierType===3"><label>联营促销扣点</label>
+                    <div class="fs-input-suffix"><input v-model.number="newSupplier.jointPromoDeduct" type="number" min="0" max="100" step="0.01" placeholder="促销期扣点"><span>%</span></div>
+                  </div>
+                  <div class="fs-field"><label>结算天数</label>
+                    <div class="fs-input-suffix"><input v-model.number="newSupplier.settleDays" type="number" min="0" step="1" placeholder="账期天数"><span>天</span></div>
+                  </div>
+                  <div class="fs-field"><label>税务登记号</label><input v-model="newSupplier.taxNo" placeholder="纳税人识别号"></div>
+                  <div class="fs-field"><label>营业执照号</label><input v-model="newSupplier.licenseNo" placeholder="统一社会信用代码"></div>
+                  <div class="fs-field"><label>开户行</label><input v-model="newSupplier.bankName" placeholder="对公账户开户行"></div>
+                  <div class="fs-field"><label>账号</label><input v-model="newSupplier.bankAccount" placeholder="对公账号"></div>
+                  <div class="fs-field"><label>开户人</label><input v-model="newSupplier.bankOwner" placeholder="户名"></div>
+                  <div class="fs-field"><label>现金开户行</label><input v-model="newSupplier.cashBankName" placeholder="现金结算账户开户行"></div>
+                  <div class="fs-field"><label>现金银行账号</label><input v-model="newSupplier.cashBankAccount" placeholder="现金结算账号"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 证照资料 -->
+            <div v-else-if="supplierTab===1" class="fs-pane">
+              <div class="fs-section">
+                <div class="fs-section-title">证照资料
+                  <span class="fs-section-note">支持 JPG / PNG / WEBP，单张 ≤ 2M；上传后自动压缩（长边 1600px、约 200KB）再存服务器，原件不用改</span>
+                </div>
+                <div class="lic-up">
+                  <select v-model.number="licForm.licType" class="tool-select" @change="licTab = licForm.licType">
+                    <option v-for="t in LIC_TYPES" :key="t.value" :value="t.value">{{ t.name }}</option>
+                  </select>
+                  <input v-model="licForm.title" class="lic-title-input" maxlength="50" placeholder="名称（选填，如 2026年营业执照）">
+                  <label class="btn primary lic-pick" :class="{disabled:!supplierEditing || licUploading}">
+                    {{ licUploading ? '上传中…' : '＋ 选择图片' }}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" hidden :disabled="!supplierEditing || licUploading" @change="onSupplierLicPick">
+                  </label>
+                  <span class="lic-tip" v-if="!supplierEditing">先保存档案，再回来上传证照</span>
+                  <span class="lic-tip" v-else>已存 {{ supplierLicenses.length }} 张 · 存放在 uploads/supplier/{{ newSupplier.code || ('S' + newSupplier.id) }}/</span>
+                </div>
+                <div class="lic-filter">
+                  <button type="button" class="lic-chip" :class="{active:licTab===0}" @click="licTab=0">
+                    全部<i class="lic-chip-n" :class="{zero:!supplierLicenses.length}">{{ supplierLicenses.length }}</i>
+                  </button>
+                  <button type="button" v-for="t in LIC_TYPES" :key="t.value" class="lic-chip"
+                    :class="{active:licTab===t.value, empty:!(licTypeCounts[t.value]||0)}" @click="pickLicType(t.value)">
+                    {{ t.name }}<i class="lic-chip-n" :class="{zero:!(licTypeCounts[t.value]||0)}">{{ licTypeCounts[t.value]||0 }}</i>
+                  </button>
+                </div>
+                <div class="lic-grid" v-if="visibleLicenses.length">
+                  <div class="lic-card" v-for="l in visibleLicenses" :key="l.id">
+                    <a :href="l.path" target="_blank" class="lic-thumb" :title="l.title || l.licTypeText">
+                      <img :src="l.path" :alt="l.title || l.licTypeText" loading="lazy">
+                    </a>
+                    <div class="lic-meta">
+                      <div class="lic-name">{{ l.licTypeText }}<span v-if="l.title && l.title!==l.licTypeText">· {{ l.title }}</span></div>
+                      <div class="lic-sub">压缩后 {{ fmtFileSize(l.fileSize) }} · 原图 {{ fmtFileSize(l.rawSize) }}</div>
+                      <div class="lic-sub">{{ l.uploadedBy || '-' }} · {{ l.createdAt }}</div>
+                    </div>
+                    <button class="link-btn danger" @click="removeSupplierLic(l)">删除</button>
+                  </div>
+                </div>
+                <div class="fs-placeholder" v-else-if="supplierLicenses.length">
+                  该分类还没有证照，切到「全部」可以看到其他分类的 {{ supplierLicenses.length }} 张
+                </div>
+                <div class="fs-placeholder" v-else>还没有上传证照</div>
+              </div>
+            </div>
+
+            <!-- 维护记录 -->
+            <div v-else class="fs-pane">
+              <div class="fs-section">
+                <div class="fs-section-title">维护记录<span class="fs-section-note">新增 / 修改 / 变更经营方式 / 传证照 都会留痕，最多显示最近 100 条</span></div>
+                <table class="pkg-table lic-log-table">
+                  <thead><tr><th style="width:150px">时间</th><th style="width:120px">操作</th><th>说明</th><th style="width:110px">操作人</th></tr></thead>
+                  <tbody>
+                    <tr v-for="g in supplierLogs" :key="g.id">
+                      <td class="mono">{{ g.createdAt }}</td><td>{{ g.action }}</td>
+                      <td class="lic-log-detail">{{ g.detail || '-' }}</td><td>{{ g.operator || '-' }}</td>
+                    </tr>
+                    <tr v-if="!supplierLogs.length && reqBusy('/suppliers/')"><td colspan="4" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!supplierLogs.length"><td colspan="4" class="empty">暂无记录</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="fs-foot">
+            <button class="btn" @click="supplierModal=false">关闭</button>
+            <button class="btn primary" @click="submitSupplier">保存</button>
+          </div>
+        </div>
+      </div>

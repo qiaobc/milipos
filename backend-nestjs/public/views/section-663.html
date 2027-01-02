@@ -1,0 +1,20 @@
+              <section class="pc-sec" v-if="!profileEditing">
+                <div class="pc-meta-row">
+                  <div class="pc-meta"><span>显示名称</span><b>{{ userInfo.realName || userInfo.username || '-' }}</b></div>
+                  <div class="pc-meta"><span>手机号</span><b>{{ (userInfo.phone || '').replace(/(\d{3})\d{4}(\d{4})/, '$1****$2') || '未填写' }}</b></div>
+                  <div class="pc-meta pc-meta-store">
+                    <span>门店</span>
+                    <select v-if="currentStoreOptions.length > 1" :value="currentStoreId" @change="setStore($event.target.value)" title="切换后商品、库存、订单、报表都按新门店显示；平时不用动">
+                      <option :value="0">全部门店</option>
+                      <option v-for="s in currentStoreOptions.filter(x => !(Number(x.type) === 1 || String(x.code) === '000'))" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                    <b v-else title="门店由个人档案指定">{{ userInfo.storeName || '总部' }}</b>
+                  </div>
+                </div>
+                <div class="pc-meta-row" v-if="userInfo.session">
+                  <div class="pc-meta"><span>本次登录</span><b>{{ userInfo.session.loginAt || '-' }}</b></div>
+                  <div class="pc-meta"><span>登录设备</span><b>{{ userInfo.session.device || '-' }}</b></div>
+                  <div class="pc-meta"><span>登录 IP</span><b>{{ userInfo.session.ip || '-' }}</b></div>
+                </div>
+                <div class="pc-sec-tip">后台会话超过设定时间（默认 10 分钟）没有操作会自动退出；期间有操作会自动续期，最长 24 小时到期需重新登录（收银台不受影响）。</div>
+              </section>

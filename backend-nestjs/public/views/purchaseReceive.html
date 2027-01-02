@@ -1,0 +1,169 @@
+<!-- 页面：采购收货单（验收入库，page=purchaseReceive）
+     内容：按单据编号、供应商、商品、审核状态等筛选收货单；新增收货、批量审核、看相关单据、导出与批量打印。
+     逻辑：public/vendor/app.js —— openReceiptModal / auditSelectedReceipts / reloadPurchaseReceipts。 -->
+          <section v-if="pageTabsOn.purchaseReceive" v-show="page==='purchaseReceive'" class="page">
+            <div class="doc-wrap">
+              <div class="doc-bar">
+                <div class="doc-bar-left">
+                  <button class="doc-btn primary doc-btn-add" @click="openReceiptModal" title="新增验收入库单">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+                    <span>新增</span>
+                  </button>
+                  <span class="doc-bar-sep"></span>
+                  <button class="doc-btn" @click="auditSelectedReceipts">批量审核</button>
+                  <button class="doc-btn" @click="showReceiptRelated">相关单据</button>
+                  <span class="doc-bar-sep"></span>
+                  <button class="doc-btn" @click="receiptFilterOpen=!receiptFilterOpen">{{ receiptFilterOpen ? '隐藏查询条件' : '显示查询条件' }}</button>
+                  <button class="doc-btn" @click="reloadPurchaseReceipts" title="按当前条件重新查询列表">刷新列表</button>
+                </div>
+                <div class="doc-bar-right">
+                  <button class="doc-btn" @click="exportPurchaseReceipts">导出</button>
+                  <button class="doc-btn" @click="printSelectedReceipts">批量打印</button>
+                  <div class="doc-colset">
+                    <button class="doc-btn" @click="receiptColOpen=!receiptColOpen">列设置</button>
+                    <div v-if="receiptColOpen" class="doc-colpanel">
+                      <label v-for="c in RECEIPT_COLUMNS" :key="c.key">
+                        <input type="checkbox" v-model="receiptColShow[c.key]"> {{ c.label }}
+                      </label>
+                    </div>
+                  </div>
+                  <button class="doc-btn" @click="go('purchaseOrders')">关闭</button>
+                </div>
+              </div>
+
+              <div v-show="receiptFilterOpen" class="doc-filter">
+                <div class="df-row">
+                  <div class="df-f"><label class="req">查询日期</label>
+                    <div class="df-range"><date-pick v-model="receiptDateFrom" v-model:range-end="receiptDateTo" range></date-pick></div>
+                  </div>
+                  <div class="df-f"><label>单据编号</label><input v-model="receiptNo" placeholder="输入后回车查询" @keyup.enter="reloadPurchaseReceipts"></div>
+                  <div class="df-f"><label>收货仓</label>
+                    <select v-model="receiptWarehouseId">
+                      <option value="">全部</option>
+                      <option v-for="w in receiptWarehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="df-row">
+                  <div class="df-f"><label>供应商</label>
+                    <select v-model="receiptSupplierId">
+                      <option value="">全部</option>
+                      <option v-for="s in suppliers" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>制单人</label><input v-model="receiptOperator" placeholder="姓名/账号" @keyup.enter="reloadPurchaseReceipts"></div>
+                  <div class="df-f"><label>审核人</label><input v-model="receiptAuditBy" placeholder="姓名/账号" @keyup.enter="reloadPurchaseReceipts"></div>
+                </div>
+                <div class="df-row">
+                  <div class="df-f"><label>审核状态</label>
+                    <div class="df-radios">
+                      <label><input type="radio" :value="1" v-model.number="receiptAuditStatus">未审核</label>
+                      <label><input type="radio" :value="2" v-model.number="receiptAuditStatus">已审核</label>
+                      <label><input type="radio" :value="0" v-model.number="receiptAuditStatus">全部</label>
+                    </div>
+                  </div>
+                  <div class="df-f"><label>日期模式</label>
+                    <div class="df-radios">
+                      <label><input type="radio" value="create" v-model="receiptDateMode">制单日期</label>
+                      <label><input type="radio" value="audit" v-model="receiptDateMode">审核日期</label>
+                      <label><input type="radio" value="receive" v-model="receiptDateMode">收货日期</label>
+                    </div>
+                  </div>
+                  <div class="df-f"><label>采购商品</label><input v-model="receiptProductName" placeholder="商品名称/编码/条码" @keyup.enter="reloadPurchaseReceipts"></div>
+                </div>
+                <div class="df-row">
+                  <div class="df-f"><label>作废状态</label>
+                    <div class="df-radios">
+                      <label><input type="radio" :value="0" v-model.number="receiptVoidStatus">未作废</label>
+                      <label><input type="radio" :value="1" v-model.number="receiptVoidStatus">已作废</label>
+                      <label><input type="radio" :value="2" v-model.number="receiptVoidStatus">全部</label>
+                    </div>
+                  </div>
+                  <div class="df-f df-wide"><label>备注</label><input v-model="receiptRemarkFilter" placeholder="备注关键字" @keyup.enter="reloadPurchaseReceipts"></div>
+                  <div class="df-f df-acts">
+                    <button class="doc-btn primary" @click="reloadPurchaseReceipts">查询</button>
+                    <button class="doc-btn" @click="resetReceiptFilter">重置</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="doc-list">
+                <table class="doc-table">
+                  <thead>
+                    <tr>
+                      <th class="ck"><input type="checkbox" :checked="receiptAllChecked" @change="toggleAllReceipts"></th>
+                      <th v-show="receiptColShow.receiptNo" class="w-no">单据编号</th>
+                      <th v-show="receiptColShow.auditStatus" class="w-st">审核状态</th>
+                      <th v-show="receiptColShow.supplierCode" class="w-scode">供应商编码</th>
+                      <th v-show="receiptColShow.supplierName">供应商</th>
+                      <th v-show="receiptColShow.warehouseName">收货仓</th>
+                      <th v-show="receiptColShow.operatorName" class="w-op">制单人</th>
+                      <th v-show="receiptColShow.createdAt" class="w-time">制单日期</th>
+                      <th v-show="receiptColShow.receiveDate" class="w-date">收货日期</th>
+                      <th v-show="receiptColShow.totalAmount" class="w-amt num">单据金额</th>
+                      <th v-show="receiptColShow.reconcileStatus" class="w-st">对账状态</th>
+                      <th v-show="receiptColShow.actualAmount" class="w-amt num">实际金额</th>
+                      <th v-show="receiptColShow.auditBy" class="w-op">审核人</th>
+                      <th v-show="receiptColShow.auditAt" class="w-time">审核日期</th>
+                      <th v-show="receiptColShow.settleStatus" class="w-st">结算状态</th>
+                      <th v-show="receiptColShow.remark">备注</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="r in receiptRows" :key="r.id" @click="openReceiptDetail(r)" :class="{sel: receiptChecked.includes(r.id)}">
+                      <td class="ck" @click.stop><input type="checkbox" :checked="receiptChecked.includes(r.id)" @change="toggleReceiptCheck(r.id)"></td>
+                      <td v-show="receiptColShow.receiptNo" class="mono">{{ r.receiptNo }}</td>
+                      <td v-show="receiptColShow.auditStatus">
+                        <span class="doc-flag" :class="Number(r.status)===2?'ok':'wait'">
+                          <i></i>{{ receiptAuditText(r) }}
+                        </span>
+                      </td>
+                      <td v-show="receiptColShow.supplierCode" class="mono">{{ r.supplierCode||'-' }}</td>
+                      <td v-show="receiptColShow.supplierName" :title="r.supplierName">{{ r.supplierName||'-' }}</td>
+                      <td v-show="receiptColShow.warehouseName">{{ r.warehouseName||'-' }}</td>
+                      <td v-show="receiptColShow.operatorName">{{ r.operatorName||'-' }}</td>
+                      <td v-show="receiptColShow.createdAt">{{ fmtTime(r.createdAt) }}</td>
+                      <td v-show="receiptColShow.receiveDate">{{ r.receiveDate||'-' }}</td>
+                      <td v-show="receiptColShow.totalAmount" class="num">{{ money(r.totalAmount) }}</td>
+                      <td v-show="receiptColShow.reconcileStatus" :class="Number(r.reconcileStatus)===1?'txt-ok':'txt-muted'">{{ receiptReconcileText(r) }}</td>
+                      <td v-show="receiptColShow.actualAmount" class="num bold">{{ money(receiptActualAmount(r)) }}</td>
+                      <td v-show="receiptColShow.auditBy">{{ r.auditBy||'-' }}</td>
+                      <td v-show="receiptColShow.auditAt">{{ r.auditAt?fmtTime(r.auditAt):'-' }}</td>
+                      <td v-show="receiptColShow.settleStatus" :class="Number(r.settleStatus)===1?'txt-ok':'txt-muted'">{{ receiptSettleText(r) }}</td>
+                      <td v-show="receiptColShow.remark" :title="r.remark">{{ r.remark||'' }}</td>
+                    </tr>
+                    <tr v-if="!receiptRows.length"><td :colspan="16" class="empty">当前条件下没有单据，点「新增」建立验收入库单，或调整查询条件</td></tr>
+                  </tbody>
+                  <!-- 表尾合计行（1.54.0）：本页合计，列与表头一一对应，列设置里隐藏的列这里同步隐藏 -->
+                  <tfoot v-if="receiptRows.length">
+                    <tr class="sum-row">
+                      <td class="ck"></td>
+                      <td v-show="receiptColShow.receiptNo">本页合计</td>
+                      <td v-show="receiptColShow.auditStatus"></td>
+                      <td v-show="receiptColShow.supplierCode"></td>
+                      <td v-show="receiptColShow.supplierName">{{ receiptRows.length }} 张</td>
+                      <td v-show="receiptColShow.warehouseName"></td>
+                      <td v-show="receiptColShow.operatorName"></td>
+                      <td v-show="receiptColShow.createdAt"></td>
+                      <td v-show="receiptColShow.receiveDate"></td>
+                      <td v-show="receiptColShow.totalAmount" class="num">{{ money(receiptPageSum.total) }}</td>
+                      <td v-show="receiptColShow.reconcileStatus"></td>
+                      <td v-show="receiptColShow.actualAmount" class="num">{{ money(receiptPageSum.actual) }}</td>
+                      <td v-show="receiptColShow.auditBy"></td>
+                      <td v-show="receiptColShow.auditAt"></td>
+                      <td v-show="receiptColShow.settleStatus"></td>
+                      <td v-show="receiptColShow.remark"></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              <div class="doc-foot">
+                <span>商品金额合计 <b>¥{{ money(receiptSummary.amountSum) }}</b> · 数量合计 <b>{{ receiptSummary.qtySum }}</b></span>
+                <span class="doc-hint">点击单据行查看详情（只读查询）；新增单据请点左上角「＋ 新增」</span>
+                <!-- 张数与已选统一由 Pager 显示，这里不再重复写一遍 -->
+                <Pager :page="receiptPage" :size="receiptSize" :total="receiptTotal" :selected="receiptChecked.length" unit="张"
+                       @update:page="v=>{receiptPage=v;loadPurchaseReceipts()}" @update:size="v=>{receiptSize=v;receiptPage=1;loadPurchaseReceipts()}"></Pager>
+              </div>
+            </div>
+          </section>

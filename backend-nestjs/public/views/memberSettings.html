@@ -1,0 +1,47 @@
+          <section v-if="pageTabsOn.memberSettings" v-show="page==='memberSettings'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>会员设置</h3>
+                <div class="head-tools">
+                  <button class="btn primary" @click="saveMemberSettings">保存设置</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="form-sec">
+                  <div class="form-sec-title">建档规则</div>
+                  <div class="mf-grid">
+                    <div class="form-group"><label>卡号留空自动生成</label>
+                      <select v-model.number="memberSetting.cardNoAuto" class="full">
+                        <option :value="1">开启（按 年月日 + 6 位流水生成 12 位数字）</option>
+                        <option :value="0">关闭（必须手工录入卡号）</option>
+                      </select>
+                    </div>
+                    <div class="form-group"><label>默认会员类别</label>
+                      <select v-model.number="memberSetting.defaultCategoryId" class="full">
+                        <option :value="0">不预选</option>
+                        <option v-for="c in mcRows" :key="c.id" :value="c.id">{{ c.name }}（{{ c.code }}）</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-sec">
+                  <div class="form-sec-title">必填字段<span class="form-sec-note">勾选的字段在新增/编辑会员时必填，保存和后端接口都会校验；会员类别为系统必填项，不可取消</span></div>
+                  <div class="req-grid">
+                    <label v-for="f in MEMBER_REQUIRED_FIELDS" :key="f.key" class="req-item"
+                           :class="{ 'req-lock': MEMBER_LOCKED_REQUIRED.includes(f.key) }">
+                      <input type="checkbox" :value="f.key" v-model="memberSetting.requiredFields"
+                             :disabled="MEMBER_LOCKED_REQUIRED.includes(f.key)">
+                      <span>{{ f.label }}</span>
+                      <i v-if="MEMBER_LOCKED_REQUIRED.includes(f.key)" class="req-lock-tag">必填</i>
+                    </label>
+                  </div>
+                  <div class="form-hint req-tip">
+                    当前必填：{{ memberSetting.requiredFields.length ? memberSetting.requiredFields.map(k => memberFieldLabel(k)).join('、') : '无（全部选填）' }}
+                  </div>
+                  <div class="form-hint req-tip">
+                    建议：只勾「手机号码 + 会员姓名 + 会员类别」就够用。生日、身份证号、邮箱这些资料不必设为必填——顾客在手机端自己注册时可以填（选填），收银台开卡就不会卡在录不上；确实要做生日券或大额储值留档，再单独勾。
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>

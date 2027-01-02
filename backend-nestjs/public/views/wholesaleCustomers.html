@@ -1,0 +1,46 @@
+                    <section v-if="pageTabsOn.wholesaleCustomers" v-show="page==='wholesaleCustomers'" class="page wl-wide">
+            <div class="panel">
+              <div class="panel-head"><h3>批发客户</h3>
+                <div class="head-tools">
+                  <input v-model="wlCustKeyword" placeholder="名称/编号/联系人/电话" class="tool-input" @keyup.enter="reloadWlCustomers">
+                  <select v-model.number="wlCustLevelFilter" class="tool-select" @change="reloadWlCustomers">
+                    <option :value="0">全部等级</option>
+                    <option v-for="l in wlLevels" :key="l.id" :value="l.id">{{ l.name }}</option>
+                  </select>
+                  <button class="btn" @click="reloadWlCustomers">查询</button>
+                  <button class="btn" @click="openIo('wholesale')">导入</button>
+                  <button class="btn" @click="exportIo('wholesale')">导出</button>
+                  <button class="btn primary" @click="showWlCustModal(null)">+ 新增客户</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>ID</th><th>客户名称</th><th>编号</th><th>客户等级</th><th>折扣率</th><th>联系人 / 电话</th><th>区域</th><th>余额</th><th class="ta-r">赊账额度</th><th class="ta-r">当前应收</th><th>状态</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="c in wlCustomers" :key="c.id">
+                      <td>{{ c.id }}</td>
+                      <td class="bold">{{ c.name }}</td>
+                      <td class="mono">{{ c.code || '-' }}</td>
+                      <td><span class="badge st-1">{{ c.levelName || '未定级' }}</span></td>
+                      <td>{{ c.rate }}%</td>
+                      <td><span class="wl-two">{{ c.contact || '-' }}</span><span class="wl-two sub mono">{{ c.phone || '-' }}</span></td>
+                      <td>{{ c.area || '-' }}</td>
+                      <td>¥{{ money(c.balance) }}</td>
+                      <td class="ta-r">{{ money(c.creditLimit || 0) }}</td>
+                      <td class="ta-r" :class="Number(c.creditBalance||0) > 0 ? 'text-red bold' : 'muted'">{{ money(c.creditBalance || 0) }}</td>
+                      <td><span class="badge" :class="c.status===1?'st-2':'st-4'">{{ c.status===1?'启用':'停用' }}</span></td>
+                      <td class="nowrap">
+                        <button class="link-btn" @click="showWlCustModal(c)">修改</button>
+                        <button class="link-btn" @click="openWlCustPrice(c)">专属价</button>
+                        <button class="link-btn danger" @click="removeWlCustomer(c)">删除</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!wlCustomers.length && reqBusy('/wholesale/customers')"><td colspan="12" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!wlCustomers.length"><td colspan="12" class="empty">暂无批发客户，点击右上角新增</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <Pager :busy="reqBusy('/wholesale/customers')" :page="wlCustPage" :size="wlCustSize" :total="wlCustTotal"
+                     @update:page="v=>{wlCustPage=v;loadWlCustomers()}" @update:size="v=>{wlCustSize=v;wlCustPage=1;loadWlCustomers()}"/>
+            </div>
+          </section>

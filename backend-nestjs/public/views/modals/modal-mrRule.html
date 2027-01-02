@@ -1,0 +1,96 @@
+      <div v-if="mrRuleModal" class="modal-mask ws-page" @click.self="mrRuleModal=false">
+        <div class="modal" style="width:720px;max-width:96vw">
+          <div class="modal-head"><h3>{{ mrRuleForm.id ? '修改充值方案' : '新增充值方案' }}</h3><button class="modal-close" @click="mrRuleModal=false">×</button></div>
+          <div class="modal-body mr-rule-body">
+            <div class="form-group"><label>规则名称</label><input v-model="mrRuleForm.name" class="full" placeholder="例如「门店储值优惠」「新客首充」"></div>
+
+            <div class="form-row">
+              <div class="form-group"><label>有效时间</label>
+                <select v-model.number="mrRuleForm.validType" class="full">
+                  <option :value="0">长期有效</option>
+                  <option :value="1">指定时间</option>
+                </select>
+              </div>
+              <template v-if="mrRuleForm.validType===1">
+                <!-- 有效期起止合成一个双联日历 -->
+                <div class="form-group"><label>有效期间</label><date-pick v-model="mrRuleForm.validStart" v-model:range-end="mrRuleForm.validEnd" range class="full"></date-pick></div>
+              </template>
+            </div>
+
+            <div class="mr-scope">
+              <div class="mr-scope-col">
+                <div class="form-group"><label>适用门店</label>
+                  <select v-model.number="mrRuleForm.scopeType" class="full">
+                    <option :value="1">全部门店</option>
+                    <option :value="2">指定门店</option>
+                  </select>
+                </div>
+                <div class="form-group" v-if="mrRuleForm.scopeType===2">
+                  <label>勾选门店（可多选）</label>
+                  <div class="mr-chk-box">
+                    <label v-for="s in mrStoreOptions" :key="'rs'+s.id" class="mr-chk">
+                      <input type="checkbox" :value="s.id" v-model="mrRuleForm.scopeStoreIds"> {{ s.displayName || s.name }}
+                    </label>
+                    <span v-if="!mrStoreOptions.length" class="muted">门店档案里还没有启用的门店</span>
+                  </div>
+                </div>
+                <p v-else class="mr-scope-note">对全部门店生效，不用勾选。</p>
+              </div>
+              <div class="mr-scope-col">
+                <div class="form-group"><label>适用会员分类</label>
+                  <select v-model.number="mrRuleForm.scopeCategoryType" class="full">
+                    <option :value="1">全部会员</option>
+                    <option :value="2">指定分类</option>
+                  </select>
+                </div>
+                <div class="form-group" v-if="mrRuleForm.scopeCategoryType===2">
+                  <label>勾选会员分类（可多选）</label>
+                  <div class="mr-chk-box">
+                    <label v-for="c in mrCategoryOptions" :key="'rc'+c.id" class="mr-chk">
+                      <input type="checkbox" :value="c.id" v-model="mrRuleForm.scopeCategoryIds"> {{ c.name }}
+                    </label>
+                    <span v-if="!mrCategoryOptions.length" class="muted">会员类别里还没有建分类</span>
+                  </div>
+                </div>
+                <p v-else class="mr-scope-note">对全部会员分类生效，不用勾选。</p>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>储值方案 · 储值阶梯（充多少、送多少，可加多档）</label>
+              <div class="mr-tier-editor">
+                <div class="mr-tier-row mr-tier-head">
+                  <span>充多少（实收）</span><span>送金额</span><span>送积分</span><span></span>
+                </div>
+                <div class="mr-tier-row" v-for="(t, i) in mrRuleForm.tiers" :key="'tier'+i">
+                  <input v-model="t.rechargeAmount" type="number" step="0.01" min="0" placeholder="500.00">
+                  <input v-model="t.giftAmount" type="number" step="0.01" min="0" placeholder="0.00">
+                  <input v-model="t.giftPoints" type="number" step="1" min="0" placeholder="0">
+                  <button class="btn" type="button" @click="mrRemoveTier(i)" :disabled="mrRuleForm.tiers.length<=1">删除</button>
+                </div>
+                <button class="btn" type="button" @click="mrAddTier" :disabled="mrRuleForm.tiers.length>=20">+ 加一档</button>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group"><label>会员限储值次数（次 / 每月，0 = 不限）</label>
+                <div class="mr-limit-row">
+                  <input v-model.number="mrRuleForm.monthLimit" type="number" step="1" min="0" max="999">
+                  <span class="muted">次 / 月</span>
+                </div>
+              </div>
+              <div class="form-group"><label>排序（小的在前）</label><input v-model="mrRuleForm.sort" type="number" step="1" class="full" placeholder="0"></div>
+              <div class="form-group"><label>状态</label>
+                <select v-model.number="mrRuleForm.status" class="full"><option :value="1">启用</option><option :value="0">停用</option></select>
+              </div>
+            </div>
+
+            <div class="form-group"><label>储值说明</label><input v-model="mrRuleForm.remark" class="full" placeholder="给收银员和顾客看的说明，可不填"></div>
+            <p class="form-tip">储值阶梯是给程序算钱的：收银台点哪一档就按哪一档带出实收和赠送，金额以这里的设置为准。停用只是不再出现在充值时，历史充值记录不受影响。</p>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="mrRuleModal=false">取消</button>
+            <button class="btn primary" :disabled="mrSaving" @click="submitMrRule">{{ mrSaving ? '保存中…' : '保存' }}</button>
+          </div>
+        </div>
+      </div>

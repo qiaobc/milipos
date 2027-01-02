@@ -1,0 +1,29 @@
+      <div v-if="retPickModal" class="modal-mask ws-page" @click.self="retPickModal=false">
+        <div class="modal doc-pick-modal">
+          <div class="modal-head"><h3>选择要退货的验收入库单</h3><button class="modal-close" @click="retPickModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="rc-subbar">
+              <input v-model="retPickKeyword" placeholder="入库单号 / 供应商，回车查询" @keyup.enter="loadRetPick">
+              <button class="doc-btn" @click="loadRetPick">查询</button>
+              <span class="doc-bar-space"></span>
+              <span class="rc-subhint">只列已审核入库单，带入后数量默认为原入库数量，可改小</span>
+            </div>
+            <div class="doc-pick-wrap">
+            <table class="doc-table">
+              <thead><tr><th>单据编号</th><th>供应商</th><th>收货仓</th><th>收货日期</th><th class="num">金额</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr v-for="r in retPickRows" :key="r.id">
+                  <td class="mono">{{ r.receiptNo }}</td>
+                  <td>{{ r.supplierName }}</td>
+                  <td>{{ r.warehouseName }}</td>
+                  <td>{{ r.receiveDate }}</td>
+                  <td class="num">¥{{ money(r.totalAmount) }}</td>
+                  <td><button class="link-btn" @click="applyRetPick(r)">引用</button></td>
+                </tr>
+                <tr v-if="!retPickRows.length"><td colspan="6" class="empty">没有可引用的已审核入库单</td></tr>
+              </tbody>
+            </table>
+            </div>
+          </div>
+        </div>
+      </div>

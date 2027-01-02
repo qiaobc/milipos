@@ -1,0 +1,118 @@
+<Window
+        xmlns:local="clr-namespace:MiLiCashier" x:Class="MiLiCashier.PriceTagFieldsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="打印内容" Height="560" Width="460" WindowStartupLocation="CenterOwner"
+        FontFamily="Microsoft YaHei" ResizeMode="NoResize" WindowStyle="None"
+        Style="{StaticResource DlgWindow}">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6"
+                      GlassFrameThickness="0" CornerRadius="0"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <DockPanel Background="{DynamicResource BgApp}">
+        <local:DlgChrome DockPanel.Dock="Top" Title="打印内容：勾选要印在价签上的"/>
+        <Grid Margin="20,14,20,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 内置字段 -->
+            <Border Grid.Row="0" Background="{DynamicResource BgPanel}" CornerRadius="10"
+                    BorderBrush="{DynamicResource BgHover}" BorderThickness="1" Padding="14,10">
+                <StackPanel>
+                    <TextBlock Text="内置字段" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TxtMain}"/>
+                    <WrapPanel Margin="0,8,0,0">
+                        <CheckBox x:Name="ChkName"    Content="品名"      FontSize="13.5" Margin="0,4,18,4"/>
+                        <CheckBox x:Name="ChkPrice"   Content="售价"      FontSize="13.5" Margin="0,4,18,4"/>
+                        <CheckBox x:Name="ChkMember"  Content="会员价"    FontSize="13.5" Margin="0,4,18,4" ToolTip="档案里填了会员价的商品才印"/>
+                        <CheckBox x:Name="ChkBarcode"   Content="条码图形" FontSize="13.5" Margin="0,4,18,4"
+                                  ToolTip="条形码图案。下面那串数字是单独一项 —— 想只印数字不印图案就只勾它"/>
+                        <CheckBox x:Name="ChkBarcodeNo" Content="条码数字" FontSize="13.5" Margin="0,4,18,4"
+                                  ToolTip="条码下方那串数字，位置和字号都能在预览里单独调"/>
+                        <CheckBox x:Name="ChkUnit"    Content="单位/规格" FontSize="13.5" Margin="0,4,18,4"/>
+                        <CheckBox x:Name="ChkOrigin"  Content="产地"      FontSize="13.5" Margin="0,4,18,4" ToolTip="档案里填了产地的商品才印"/>
+                        <CheckBox x:Name="ChkShop"    Content="门店名"    FontSize="13.5" Margin="0,4,18,4"/>
+                        <CheckBox x:Name="ChkDate"    Content="日期"      FontSize="13.5" Margin="0,4,0,4"/>
+                    </WrapPanel>
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="品名用" FontSize="13.5" Foreground="{DynamicResource TxtOff}" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="NameSourceBox" Grid.Column="1" Width="130" Height="32" FontSize="13.5" Margin="8,0,0,0"
+                                  ToolTip="简称：后台商品档案里的「商品简称」（留空时自动截名称前 8 字）">
+                            <ComboBoxItem Content="简称（默认）" Tag="short"/>
+                            <ComboBoxItem Content="全名" Tag="full"/>
+                        </ComboBox>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 自定义文字（多条） -->
+            <Border Grid.Row="1" Background="{DynamicResource BgPanel}" CornerRadius="10"
+                    BorderBrush="{DynamicResource BgHover}" BorderThickness="1" Padding="14,10" Margin="0,12,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="自定义文字（可加多条，勾选才印）" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TxtMain}"/>
+                        <Button Grid.Column="1" Content="＋ 添加" Width="88" Height="30" FontSize="13" Cursor="Hand"
+                                Click="AddCustom_Click"/>
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
+                        <ItemsControl x:Name="CustomList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,3">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="36"/>
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox IsChecked="{Binding On, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center"/>
+                                        <TextBox Grid.Column="1" Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 Height="30" FontSize="13" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                 ToolTip="要印在价签上的文字，如：买一送一 / 特价 / 到期提醒"/>
+                                        <Button Grid.Column="2" Content="✕" Width="30" Height="30" FontSize="13" Cursor="Hand"
+                                                Background="{DynamicResource BgApp}" Foreground="{DynamicResource TxtOff}" BorderThickness="0"
+                                                ToolTip="删除这条" Click="DelCustom_Click"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <StackPanel Grid.Row="2" Margin="0,8,0,0">
+                        <TextBlock Text="每条自定义文字在预览里都是独立一块，可以单独拖位置、改字体字号。"
+                                   FontSize="12" Foreground="{DynamicResource TxtOff}" TextWrapping="Wrap"/>
+                        <TextBlock Text="★ 在预览里双击任意字段（包括条码图形、条码数字）→ 弹出它自己的字体 / 大小设置。"
+                                   FontSize="12" Foreground="{DynamicResource TxtOff}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 底栏 -->
+            <Grid Grid.Row="2" Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="1" Content="取消" Width="100" Height="42" FontSize="14" Cursor="Hand"
+                        Click="Cancel_Click"/>
+                <Button Grid.Column="2" Content="确定" Width="120" Height="42" FontSize="14"
+                        Style="{StaticResource BtnPrimary}" Margin="10,0,0,0" Cursor="Hand" Click="Ok_Click"/>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>

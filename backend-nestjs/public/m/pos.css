@@ -1,0 +1,228 @@
+/* 手机收银台（/m/pos.html）样式：移动端专用，独立于后台 PC 版式 */
+/* 设计令牌：与后台 style.css 同一套主色，手机端跟随后台选的「主题色」 */
+/* 设计令牌：与后台 style.css 同一套主色，手机端跟随后台选的「主题色」 */
+:root {
+  --primary: #0e9f8a;
+  --primary-dark: #0b8474;
+  --primary-ink: #0a7a6b;
+  --primary-light: color-mix(in srgb, var(--primary) 11%, #fff);
+  --primary-soft: color-mix(in srgb, var(--primary) 5%, #fff);
+  --on-primary: #ffffff;
+  --text: #1f2d36;
+  --text-2: #4d5e69;
+  --muted: #7e8f9b;
+  --muted-2: #9aa9b4;
+  --line: #eef2f4;
+  --border: #e5eaee;
+  --border-strong: #d4dde3;
+  --bg: #f3f6f8;
+  --surface-2: #f8fafb;
+  --surface-3: #f1f4f7;
+  --card: #ffffff;
+  --warn: #e08a1e;
+  --warn-ink: #b45309;
+  --warn-bg: #fff4e5;
+  --danger: #e5484d;
+  --danger-ink: #c43a40;
+  --danger-bg: #fdecec;
+  --ok: #16a34a;
+  --ok-ink: #15803d;
+  --ok-bg: #e8f7ee;
+  /* 绿色别名：与 ok 同一组色，量化规则里浅绿底会落到 --green-bg */
+  --green: #16a34a;
+  --green-ink: #15803d;
+  --green-bg: #e8f7ee;
+  --info: #3483de;
+  --info-ink: #2563eb;
+  --info-bg: #e8f1fd;
+  --purple: #8b5cf6;
+  --purple-ink: #6d3fd1;
+  --purple-bg: #f1eafd;
+  --shadow-tint: #0a1e23;
+  --radius: 14px;
+}
+/* 主题色预设：与后台 style.css 的 html[data-accent] 一一对应；
+   页面 <head> 里的小脚本会把 localStorage.retail_ui_accent 写到 <html data-accent>，手机端就跟着换色 */
+html[data-accent="mint"]     { --primary: #0e9f8a; --primary-dark: #0b8474; }
+html[data-accent="sakura"]   { --primary: #d9648a; --primary-dark: #bf4c72; }
+html[data-accent="lavender"] { --primary: #8172dc; --primary-dark: #6a5bc4; }
+html[data-accent="sky"]      { --primary: #3f8fd9; --primary-dark: #2f78bd; }
+html[data-accent="matcha"]   { --primary: #4d9e68; --primary-dark: #3c8554; }
+html[data-accent="peach"]    { --primary: #d96f45; --primary-dark: #bf5a32; }
+html[data-accent="butter"]   { --primary: #b0861c; --primary-dark: #967016; }
+html[data-accent="grape"]    { --primary: #9a5fb8; --primary-dark: #82499e; }
+/* 主题色预设：与后台 style.css 的 html[data-accent] 一一对应；
+   页面 <head> 里的小脚本会把 localStorage.retail_ui_accent 写到 <html data-accent>，手机端就跟着换色 */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Source Han Sans SC", system-ui, -apple-system, sans-serif;
+  font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+button, input, select { font-family: inherit; font-size: 14px; color: inherit; }
+input:focus { outline: none; }
+button { cursor: pointer; border: none; background: none; }
+.hide { display: none !important; }
+
+/* ---------- 通用按钮 ---------- */
+.btn {
+  height: 42px; padding: 0 16px; border-radius: 11px; background: var(--surface-3); color: var(--text);
+  font-weight: 600; border: 1px solid transparent;
+}
+.btn:active { background: var(--primary-light); }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:active { background: var(--primary-ink); }
+.btn-block { display: block; width: 100%; }
+.linkbtn { margin-top: 10px; background: none; color: var(--muted); font-weight: 400; font-size: 12.5px; height: 30px; }
+
+/* ---------- 登录 ---------- */
+.login-wrap { height: 100%; overflow: auto; display: flex; flex-direction: column; justify-content: center; padding: 32px 24px 48px;
+  background: linear-gradient(180deg, var(--surface-3) 0%, var(--surface-3) 46%); }
+.login-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; }
+.login-logo i { width: 42px; height: 42px; border-radius: 12px; background: var(--primary); display: flex; align-items: center; justify-content: center; }
+.login-logo i svg { width: 22px; height: 22px; }
+.login-logo b { font-size: 19px; letter-spacing: .5px; }
+.login-logo span { display: block; font-size: 11.5px; color: var(--muted); font-weight: 400; letter-spacing: 2px; }
+.login-card { background: var(--card); border-radius: 18px; padding: 22px 18px 16px; box-shadow: 0 10px 30px color-mix(in srgb, var(--card) 8%, transparent); }
+.login-card h1 { margin: 0 0 4px; font-size: 17px; }
+.login-card p.tip { margin: 0 0 18px; font-size: 12px; color: var(--muted); }
+.fld { margin-bottom: 14px; }
+.fld label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.fld input { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 11px; padding: 0 13px; background: var(--surface-2); }
+
+/* ---------- 顶部栏 ---------- */
+#app { height: 100%; display: flex; flex-direction: column; }
+.bar { display: flex; align-items: center; gap: 6px; padding: 10px 12px; background: var(--primary); color: #fff;
+  padding-top: calc(10px + env(safe-area-inset-top)); }
+.shop { flex: 1; min-width: 0; }
+.shop b { display: block; font-size: 15.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shop span { display: block; font-size: 11.5px; opacity: .82; margin-top: 2px; }
+.icon-btn { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  color: inherit; font-size: 20px; line-height: 1; background: color-mix(in srgb, var(--overlay-ink) 13%, transparent); }
+.icon-btn svg { width: 21px; height: 21px; }
+
+/* ---------- 搜索 ---------- */
+.searchrow { display: flex; align-items: center; gap: 8px; padding: 9px 12px; background: var(--card); border-bottom: 1px solid var(--line); }
+.searchrow.inner { border: none; padding: 0 0 10px; background: none; }
+.searchrow .sicon { width: 16px; height: 16px; color: var(--muted); flex: 0 0 auto; }
+.searchrow .sicon svg { width: 16px; height: 16px; }
+#scan { flex: 1; height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; background: var(--surface-2); font-size: 15px; }
+.clearbtn { width: 32px; height: 32px; border-radius: 50%; color: var(--muted); font-size: 20px; line-height: 1; }
+#mbKw { flex: 1; height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; background: var(--surface-2); }
+
+/* ---------- 分类条 ---------- */
+.catrow { display: flex; gap: 8px; overflow-x: auto; padding: 8px 12px; background: var(--card);
+  border-bottom: 1px solid var(--line); -webkit-overflow-scrolling: touch; }
+.catrow::-webkit-scrollbar { display: none; }
+.cat { flex: 0 0 auto; height: 30px; padding: 0 13px; border-radius: 15px; background: var(--surface-3); color: var(--primary-dark); font-size: 13px; white-space: nowrap; }
+.cat.on { background: var(--primary-light); color: var(--primary-ink); font-weight: 600; }
+
+/* ---------- 商品网格 ---------- */
+.grid { flex: 1; overflow-y: auto; padding: 10px 10px 76px; display: flex; flex-wrap: wrap; align-content: flex-start; -webkit-overflow-scrolling: touch; }
+.gcard { width: calc(50% - 5px); margin: 0 10px 10px 0; background: var(--card); border-radius: 12px; padding: 10px 11px 11px;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow-tint) 5%, transparent); position: relative; }
+.gcard:nth-child(2n) { margin-right: 0; }
+.gcard:active { background: var(--surface-2); }
+.gcard .n { font-size: 13.5px; line-height: 1.35; height: 36px; overflow: hidden; }
+.gcard .sp { font-size: 11px; color: var(--muted); margin-top: 2px; height: 16px; overflow: hidden; }
+.gcard .p { font-size: 16px; font-weight: 700; color: var(--danger); margin-top: 3px; }
+.gcard .p small { font-size: 11px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+.gcard .st { position: absolute; right: 9px; top: 9px; font-size: 10.5px; color: var(--muted); }
+.gcard .tag { display: inline-block; font-size: 10.5px; padding: 0 5px; border-radius: 4px; background: var(--primary-light);
+  color: var(--primary-ink); margin-right: 4px; }
+.empty { width: 100%; text-align: center; color: var(--muted); font-size: 13px; padding: 40px 0; }
+
+/* ---------- 底部结算条 ---------- */
+.cartbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px calc(9px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line);
+  box-shadow: 0 -4px 16px color-mix(in srgb, var(--shadow-tint) 5%, transparent); }
+.cartbar .sum { flex: 1; min-width: 0; }
+.cartbar .sum span { display: block; font-size: 11.5px; color: var(--muted); }
+.cartbar .sum b { font-size: 19px; color: var(--danger); }
+.paybtn { height: 46px; min-width: 104px; background: var(--primary); color: #fff; font-size: 16px; border-radius: 12px; }
+.holdbtn { height: 46px; background: var(--surface-3); color: var(--primary-dark); border-radius: 12px; }
+
+/* ---------- 抽屉 ---------- */
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 88%; display: flex; flex-direction: column;
+  background: var(--card); border-radius: 18px 18px 0 0; box-shadow: 0 -10px 34px color-mix(in srgb, var(--shadow-tint) 16%, transparent); z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom); animation: up .18s ease-out; }
+@keyframes up { from { transform: translateY(22px); } to { transform: none; } }
+.sheet-hd { display: flex; align-items: center; justify-content: space-between; padding: 13px 14px 11px; border-bottom: 1px solid var(--line); }
+.sheet-hd b { font-size: 15.5px; }
+.sheet-hd .icon-btn { background: var(--surface-3); color: var(--primary-dark); }
+.sheet-bd { flex: 1; overflow-y: auto; padding: 12px 14px; -webkit-overflow-scrolling: touch; }
+.sheet-ft { display: flex; gap: 10px; padding: 10px 14px 14px; border-top: 1px solid var(--line); }
+.sheet-ft .btn { flex: 1; height: 46px; font-size: 15.5px; }
+
+/* ---------- 购物车行 ---------- */
+.crow { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.crow .cn { flex: 1; min-width: 0; }
+.crow .cn b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crow .cn span { font-size: 11.5px; color: var(--muted); }
+.crow .qty { display: flex; align-items: center; gap: 2px; }
+.crow .qty button { width: 30px; height: 30px; border-radius: 8px; background: var(--surface-3); font-size: 16px; line-height: 1; }
+.crow .qty i { min-width: 34px; text-align: center; font-style: normal; font-size: 14px; }
+.crow .amt { min-width: 62px; text-align: right; font-weight: 700; }
+.crow .pr { color: var(--primary-ink); font-size: 12px; text-decoration: underline dotted; }
+
+/* ---------- 结算 ---------- */
+.pay-top { display: flex; gap: 10px; margin-bottom: 12px; }
+.pay-due, .pay-rest { flex: 1; background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+.pay-due span, .pay-rest span { display: block; font-size: 11.5px; color: var(--muted); }
+.pay-due b { font-size: 22px; color: var(--danger); }
+.pay-rest b { font-size: 22px; color: var(--primary-ink); }
+.pay-list { margin-bottom: 12px; }
+.pay-item { display: flex; align-items: center; justify-content: space-between; padding: 9px 11px; background: var(--surface-2);
+  border-radius: 10px; margin-bottom: 7px; font-size: 13.5px; }
+.pay-item em { font-style: normal; color: var(--muted); margin-left: 6px; font-size: 12px; }
+.pay-item .del { color: var(--danger); font-size: 12.5px; padding: 2px 6px; }
+.pay-methods { display: flex; flex-wrap: wrap; gap: 9px; }
+.pmethod { width: calc(33.333% - 6px); height: 52px; border-radius: 11px; background: var(--surface-3); color: var(--text); font-weight: 600; font-size: 14px; }
+.pmethod:active { background: var(--primary-light); }
+.pmethod.cash { background: var(--primary-light); color: var(--primary-ink); }
+
+/* ---------- 键盘 ---------- */
+.kp-display { text-align: right; padding: 6px 4px 12px; border-bottom: 1px solid var(--line); }
+.kp-display b { font-size: 30px; font-weight: 700; }
+.kp-display span { display: block; font-size: 12px; color: var(--muted); min-height: 18px; }
+.kp-keys { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.kp-keys button { width: calc(33.333% - 6px); height: 52px; border-radius: 11px; background: var(--surface-3); font-size: 19px; font-weight: 600; }
+.kp-keys button.fn { background: var(--primary-light); font-size: 15px; }
+.kp-keys button.ok { background: var(--primary); color: #fff; }
+
+/* ---------- 会员 ---------- */
+.mb-card { background: var(--primary-light); border-radius: 12px; padding: 11px 13px; margin-bottom: 10px; }
+.mb-card b { font-size: 15px; }
+.mb-card .row { display: flex; gap: 14px; margin-top: 6px; font-size: 12.5px; color: var(--text); }
+.mb-card .row i { font-style: normal; font-weight: 700; }
+.mb-list .mrow2 { padding: 10px 2px; border-bottom: 1px dashed var(--line); }
+.mb-list .mrow2 b { font-size: 14px; }
+.mb-list .mrow2 span { display: block; font-size: 12px; color: var(--muted); }
+.mb-actions { display: flex; gap: 10px; margin-top: 12px; }
+.mb-actions .btn { flex: 1; }
+
+/* ---------- 菜单 ---------- */
+.menu-list { padding: 6px 14px 14px; }
+.mrow { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 15px 2px; border-bottom: 1px solid var(--line); font-size: 15px; text-align: left; }
+.mrow em { font-style: normal; font-size: 12.5px; color: var(--muted); }
+.mrow.danger { color: var(--danger); }
+
+/* ---------- 结果 ---------- */
+.done-row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.done-row b { font-weight: 700; }
+.done-big { text-align: center; padding: 10px 0 16px; }
+.done-big b { font-size: 26px; color: var(--danger); }
+.done-big span { display: block; font-size: 12px; color: var(--muted); }
+
+/* ---------- toast / 遮罩 ---------- */
+#toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); max-width: 78%;
+  background: color-mix(in srgb, var(--shadow-tint) 92%, transparent); color: #fff; font-size: 13px; padding: 9px 14px; border-radius: 10px;
+  opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 300; text-align: center; }
+#toast.show { opacity: 1; }
+#toast.err { background: color-mix(in srgb, var(--card) 94%, transparent); }
+.loading-mask { position: fixed; inset: 0; background: color-mix(in srgb, var(--card) 55%, transparent); display: flex; align-items: center; justify-content: center; z-index: 400; }
+.spin { width: 30px; height: 30px; border: 3px solid var(--primary-light); border-top-color: var(--primary); border-radius: 50%; animation: sp .8s linear infinite; }
+@keyframes sp { to { transform: rotate(360deg); } }

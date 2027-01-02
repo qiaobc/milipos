@@ -1,0 +1,65 @@
+<Window x:Class="MiLiCashier.SplashWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="米粒掌柜收银台"
+        Width="520" Height="330"
+        WindowStyle="None" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="True"
+        FontFamily="Microsoft YaHei"
+        Background="#071022"
+        MouseLeftButtonDown="Window_MouseLeftButtonDown"
+        KeyDown="Window_KeyDown">
+
+    <!-- 启动画面（v1.0.15）：照搬网页后台刷新时的那屏 —— 深底 + 米字方块 + 「正在加载后台…」+ 一条来回滑的薄荷进度条。
+         ⚠️ 仍然不用 AllowsTransparency（远程桌面/老显卡偶发黑窗），直角深色窗最稳。 -->
+    <Grid>
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+            <!-- 品牌字标：红色 mili（2026-12-20 统一品牌标识，去掉旧的薄荷方块「米」） -->
+            <Image Source="Assets/logo-wordmark.png" Height="46" HorizontalAlignment="Center"
+                   Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality">
+                <Image.Effect>
+                    <DropShadowEffect Color="#E3211C" BlurRadius="26" ShadowDepth="0" Opacity="0.30"/>
+                </Image.Effect>
+            </Image>
+
+            <TextBlock Text="米粒掌柜收银台" FontSize="16" FontWeight="SemiBold"
+                       Foreground="#E6EEFB" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+
+            <TextBlock x:Name="SubText" Text="正在加载后台…" FontSize="12"
+                       Foreground="#7D8FAE" HorizontalAlignment="Center" Margin="0,7,0,0"/>
+
+            <!-- 进度条：148×3 的槽，里面一条 42% 宽的薄荷条来回滑（对应后台 bootSlide） -->
+            <Border Width="148" Height="3" CornerRadius="2" Background="#152238"
+                    HorizontalAlignment="Center" Margin="0,16,0,0" ClipToBounds="True">
+                <Rectangle Width="62" Height="3" RadiusX="2" RadiusY="2" HorizontalAlignment="Left">
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#2563EB" Offset="0"/>
+                            <GradientStop Color="#5B8CFF" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                    <Rectangle.RenderTransform>
+                        <TranslateTransform x:Name="BarShift" X="-62"/>
+                    </Rectangle.RenderTransform>
+                </Rectangle>
+            </Border>
+        </StackPanel>
+
+        <!-- 底部信息条：左侧版权，右侧跳过提示 -->
+        <Border VerticalAlignment="Bottom" Height="36" Background="#0A1322">
+            <Grid Margin="18,0,16,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="CopyText" Grid.Column="0" VerticalAlignment="Center"
+                           FontSize="11.5" Foreground="#6E82A2"
+                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                <TextBlock x:Name="SkipText" Grid.Column="1" VerticalAlignment="Center" Margin="14,0,0,0"
+                           FontSize="12" Foreground="#A9BCDA" Opacity="0.85" TextWrapping="NoWrap"
+                           Text="点击任意处跳过"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,74 @@
+      <div v-if="bizScopeModal" class="modal-mask ws-page" @click.self="bizScopeModal=false">
+        <div class="modal modal-wide">
+          <div class="modal-head"><h3>{{ bizScopeEditing ? '修改经营范围模板' : '新增经营范围模板' }}</h3><button class="modal-close" @click="bizScopeModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="scope-row2">
+              <div class="form-group"><label>模板名称 *</label><input v-model="bizScopeForm.name" maxlength="50" placeholder="如 校园店 / 社区店 / 生鲜店"></div>
+              <div class="form-group"><label>状态</label>
+                <select v-model.number="bizScopeForm.status"><option :value="1">启用</option><option :value="0">停用（门店按不限制处理）</option></select>
+              </div>
+            </div>
+            <div class="form-group"><label>说明</label><input v-model="bizScopeForm.memo" maxlength="200" placeholder="如 校园店只卖标品，不卖生鲜和烟草"></div>
+
+            <div class="scope-field">
+              <label>适用门店（一个门店只能挂一个模板）</label>
+              <div class="scope-stores">
+                <label v-for="st in bizScopeOptions.stores" :key="st.id">
+                  <input type="checkbox" :value="st.id" v-model="bizScopeForm.storeIds">
+                  <span>{{ st.name }}</span>
+                  <em v-if="st.scopeId && st.scopeId!==bizScopeForm.id" class="scope-taken">已挂在别的模板</em>
+                </label>
+                <span v-if="!bizScopeOptions.stores.length" class="scope-note">没有可选门店</span>
+              </div>
+            </div>
+
+            <div class="scope-field">
+              <label>允许销售（一个都不选 = 全部商品都允许）</label>
+              <div class="scope-note">选了父类就等于选中它下面的所有子类；类别 / 品牌 / 供应商三条是「或」的关系。</div>
+              <div class="scope-grid">
+                <div class="scope-pick" v-for="d in scopeIncludeDims" :key="d.key">
+                  <div class="scope-pick-head">{{ d.label }}<em>已选 {{ d.picked.length }}</em></div>
+                  <div class="scope-pick-search"><input v-model="bizScopeSearch[d.key]" :placeholder="'搜索' + d.label"></div>
+                  <div class="scope-chips" v-if="d.picked.length">
+                    <span class="scope-chip" v-for="id in d.picked.slice(0,4)" :key="id">{{ scopeNameOf(d.key, id) }}</span>
+                    <span class="scope-chip" v-if="d.picked.length>4">+{{ d.picked.length-4 }}</span>
+                  </div>
+                  <div class="scope-pick-list">
+                    <div v-for="it in scopeFiltered(d.key)" :key="it.id" class="scope-pick-item" :class="{on: d.picked.includes(it.id)}" @click="toggleScopePick(d, it.id)">
+                      <input type="checkbox" :checked="d.picked.includes(it.id)" @click.stop="toggleScopePick(d, it.id)">
+                      <span>{{ it.path || it.name }}</span>
+                    </div>
+                    <div v-if="!scopeFiltered(d.key).length" class="scope-note" style="padding:6px 10px">无匹配</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="scope-field">
+              <label>禁止销售（优先级高于上面的允许）</label>
+              <div class="scope-note">例：高校校园店不许卖烟草 → 在类别里勾「烟草」；单个商品要单独禁卖，去商品档案的「所属经营模板」标签里点强制排除。</div>
+              <div class="scope-grid">
+                <div class="scope-pick" v-for="d in scopeExcludeDims" :key="d.key">
+                  <div class="scope-pick-head">{{ d.label }}<em>已禁 {{ d.picked.length }}</em></div>
+                  <div class="scope-pick-search"><input v-model="bizScopeSearch[d.key]" :placeholder="'搜索' + d.label"></div>
+                  <div class="scope-chips" v-if="d.picked.length">
+                    <span class="scope-chip danger-chip" v-for="id in d.picked.slice(0,4)" :key="id">{{ scopeNameOf(d.key, id) }}</span>
+                    <span class="scope-chip" v-if="d.picked.length>4">+{{ d.picked.length-4 }}</span>
+                  </div>
+                  <div class="scope-pick-list">
+                    <div v-for="it in scopeFiltered(d.key)" :key="it.id" class="scope-pick-item" :class="{on: d.picked.includes(it.id)}" @click="toggleScopePick(d, it.id)">
+                      <input type="checkbox" :checked="d.picked.includes(it.id)" @click.stop="toggleScopePick(d, it.id)">
+                      <span>{{ it.path || it.name }}</span>
+                    </div>
+                    <div v-if="!scopeFiltered(d.key).length" class="scope-note" style="padding:6px 10px">无匹配</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="bizScopeModal=false">取消</button>
+            <button class="btn primary" :disabled="bizScopeSaving" @click="submitBizScope">{{ bizScopeSaving ? '保存中…' : '保存并重算' }}</button>
+          </div>
+        </div>
+      </div>

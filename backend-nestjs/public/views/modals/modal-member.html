@@ -1,0 +1,170 @@
+      <div v-if="memberModal" class="modal-mask ws-page" @click.self="memberModal=false">
+        <div class="modal modal-wide">
+          <div class="modal-head"><h3>{{ memberEditing ? '编辑会员档案' : '新增会员档案' }}</h3><button class="modal-close" @click="memberModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-sec">
+              <div class="form-sec-title">快速建档<span class="form-sec-note">开卡只填这几项就够；照片、生日、证件、卡信息、第三方会员名都在下面「更多资料」里</span></div>
+              <div class="mf-grid">
+                <div class="form-group"><label :class="{req: memberIsReq('name')}">会员姓名</label><input v-model="memberForm.name" class="full"></div>
+                <div class="form-group"><label :class="{req: memberIsReq('phone')}">手机号码</label><input v-model="memberForm.phone" class="full" maxlength="20"></div>
+                <div class="form-group"><label :class="{req: memberIsReq('memberCategoryId')}">会员类别</label>
+                  <select v-model.number="memberForm.memberCategoryId" class="full">
+                    <option :value="0">请选择会员分类</option>
+                    <option v-for="c in mcRows" :key="c.id" :value="c.id">{{ c.name }}（{{ c.code }}）</option>
+                  </select>
+                </div>
+                <div class="form-group"><label :class="{req: memberIsReq('cardNo')}">卡号</label>
+                  <input v-model="memberForm.cardNo" class="full" :placeholder="memberCardNoAuto ? '留空自动生成' : '请输入卡号'">
+                </div>
+              </div>
+              <div v-if="memberMoreHint" class="mem-more-hint">{{ memberMoreHint }}</div>
+              <button type="button" class="mem-more-toggle" @click="memberMoreOpen = !memberMoreOpen">
+                <span class="mmt-arrow" :class="{ open: memberMoreOpen }">▸</span>
+                <span>{{ memberMoreOpen ? '收起更多资料' : '展开更多资料' }}</span>
+                <span class="mmt-note">照片 / 生日 / 身份证 / 邮箱 / 卡信息 / 第三方会员名</span>
+              </button>
+            </div>
+
+            <div v-show="memberMoreOpen" class="mem-more-body">
+            <div class="form-sec">
+              <div class="form-sec-title">会员资料</div>
+              <div class="mf-grid">
+                <div class="form-group span-2">
+                  <label :class="{req: memberIsReq('avatar')}">会员照片</label>
+                  <div class="mem-avatar-line">
+                    <div class="mem-avatar-box">
+                      <img v-if="memberForm.avatar" :src="memberForm.avatar" alt="会员照片">
+                      <span v-else class="mem-avatar-ph">未上传</span>
+                    </div>
+                    <div class="mem-avatar-tools">
+                      <label class="btn sm">
+                        选择图片
+                        <input type="file" accept="image/*" style="display:none" @change="pickMemberAvatar($event.target)">
+                      </label>
+                      <button v-if="memberForm.avatar" class="btn sm" @click="memberForm.avatar=''">清除</button>
+                      <div class="form-hint">自动裁成 300×300 方图，最大 1MB。会员照片用于收银台/会员中心显示，非必填时留空即可。</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-group"><label :class="{req: memberIsReq('birthday')}">阳历生日</label><date-pick v-model="memberForm.birthday"  class="full"></date-pick></div>
+                <div class="form-group"><label :class="{req: memberIsReq('lunarBirthday')}">阴历生日</label><input v-model="memberForm.lunarBirthday" class="full" placeholder="如 冬月初八"></div>
+                <div class="form-group"><label :class="{req: memberIsReq('idCard')}">身份证号</label><input v-model="memberForm.idCard" class="full" maxlength="30"></div>
+                <div class="form-group"><label :class="{req: memberIsReq('email')}">电子邮箱</label><input v-model="memberForm.email" class="full" maxlength="100" placeholder="如 name@example.com"></div>
+                <div class="form-group"><label :class="{req: memberIsReq('tel')}">座机号码</label><input v-model="memberForm.tel" class="full" placeholder="如 0539-1234567"></div>
+                <div class="form-group"><label :class="{req: memberIsReq('gender')}">性别</label>
+                  <select v-model.number="memberForm.gender" class="full">
+                    <option :value="0">未填写</option>
+                    <option :value="1">男</option>
+                    <option :value="2">女</option>
+                  </select>
+                </div>
+                <div class="form-group"><label :class="{req: memberIsReq('wechatNick')}">微信昵称</label><input v-model="memberForm.wechatNick" class="full"></div>
+              </div>
+            </div>
+
+            <div class="form-sec">
+              <div class="form-sec-title">第三方会员名<span class="form-sec-note">会员在美团 / 抖音 / 太米 / 鲸有米等外部平台的账号，一家平台一行；用于对账、客服查人，不影响本地会员权益</span></div>
+              <div class="ext-list">
+                <div v-for="(e, i) in memberForm.externals" :key="i" class="ext-row">
+                  <select v-model="e.channelCode" class="ext-ch">
+                    <option v-for="c in MEMBER_EXTERNAL_CHANNELS" :key="c.code" :value="c.code">{{ c.name }}</option>
+                  </select>
+                  <input v-model="e.externalName" class="ext-name" maxlength="100" placeholder="第三方会员名 / 昵称">
+                  <input v-model="e.externalNo" class="ext-no" maxlength="100" placeholder="第三方会员号 / ID（选填）">
+                  <button class="btn sm" @click="removeMemberExternal(i)">删除</button>
+                </div>
+                <div v-if="!memberForm.externals.length" class="ext-empty">还没有第三方账号，需要就点下面「添加一行」</div>
+                <button class="btn sm" @click="addMemberExternal()">+ 添加一行</button>
+              </div>
+            </div>
+
+            <!-- 自定义字段（1.31）：定义在「系统管理 → 自定义字段」维护，加字段不用改程序 -->
+            <div class="form-sec" v-if="cfEnabled('member').length">
+              <div class="form-sec-title">自定义字段<span class="form-sec-note">客户自己加的会员信息，比如车牌号、推荐人；停用的字段这里不显示，已录的值保留</span></div>
+              <div class="mf-grid">
+                <div class="form-group" v-for="d in cfEnabled('member')" :key="'cf-'+d.code">
+                  <label :class="{ req: d.required }">{{ d.name }}</label>
+                  <select v-if="d.fieldType === 'select'" v-model="memberForm.ext[d.code]" class="full">
+                    <option value="">请选择</option>
+                    <option v-for="o in cfOptions(d)" :key="o" :value="o">{{ o }}</option>
+                  </select>
+                  <label class="chk" v-else-if="d.fieldType === 'switch'">
+                    <input type="checkbox" :checked="Number(memberForm.ext[d.code]) === 1"
+                           @change="memberForm.ext[d.code] = $event.target.checked ? 1 : 0">
+                    {{ Number(memberForm.ext[d.code]) === 1 ? '是' : '否' }}
+                  </label>
+                  <input v-else-if="d.fieldType === 'date'" type="date" v-model="memberForm.ext[d.code]" class="full">
+                  <input v-else-if="d.fieldType === 'number'" type="number" step="0.01" v-model.number="memberForm.ext[d.code]" class="full">
+                  <input v-else type="text" maxlength="200" v-model="memberForm.ext[d.code]" class="full">
+                </div>
+              </div>
+            </div>
+
+            <div class="form-sec">
+              <div class="form-sec-title">会员卡信息<span class="form-sec-note">实体卡、换卡、入会日期这些，办实体卡时才需要填</span></div>
+              <div class="mf-grid">
+                <div class="form-group"><label>卡状态</label>
+                  <select v-model.number="memberForm.status" class="full">
+                    <option :value="1">正常</option>
+                    <option :value="0">停用</option>
+                  </select>
+                </div>
+                <div class="form-group"><label>原始卡号</label><input v-model="memberForm.origCardNo" class="full" placeholder="换卡前的旧卡号"></div>
+                <div class="form-group"><label :class="{req: memberIsReq('cardType')}">卡类型</label>
+                  <select v-model.number="memberForm.cardType" class="full">
+                    <option v-for="t in MEMBER_CARD_TYPES" :key="t.value" :value="t.value">{{ t.name }}</option>
+                  </select>
+                </div>
+                <div class="form-group"><label>注册来源</label>
+                  <input class="full ro-input" :value="memberForm.registerSource || '门店开卡'" readonly title="系统按建档入口自动记录，不需要手选">
+                  <span class="ro-hint">系统按建档入口自动记录（后台建档 / 收银台开卡 / 批量导入），不需要手选</span>
+                </div>
+                <div class="form-group"><label :class="{req: memberIsReq('joinDate')}">入会日期</label><date-pick v-model="memberForm.joinDate" default-today  class="full"></date-pick></div>
+                <div class="form-group"><label>失效日期</label><date-pick v-model="memberForm.expireDate"  class="full"></date-pick></div>
+                <div class="form-group"><label>发卡日期</label><date-pick v-model="memberForm.issueDate" default-today  class="full"></date-pick></div>
+                <div class="form-group"><label :class="{req: memberIsReq('issueOrg')}">发卡机构</label><input v-model="memberForm.issueOrg" class="full" placeholder="如 临沂兰山店"></div>
+                <div class="form-group"><label>押金</label><input v-model="memberForm.deposit" type="number" step="0.01" min="0" class="full"></div>
+                <div class="form-group"><label>备注</label><input v-model="memberForm.remark" class="full" maxlength="200"></div>
+              </div>
+            </div>
+            </div><!-- /mem-more-body -->
+
+            <div v-if="memberEditing" class="form-sec">
+              <div class="form-sec-title">消费信息<span class="form-sec-note">后台只读，由充值/消费自动累计</span></div>
+              <div class="mf-grid mf-readonly">
+                <div class="form-group"><label>累计消费次数</label><input :value="memberForm.consumptionCount || 0" class="full" readonly></div>
+                <div class="form-group"><label>累计消费金额</label><input :value="'¥' + money(memberForm.totalConsumption)" class="full" readonly></div>
+                <div class="form-group"><label>电子零钱</label><input :value="'¥' + money(memberForm.electronicChange)" class="full" readonly></div>
+                <div class="form-group"><label>充值总额</label><input :value="'¥' + money(memberForm.totalRecharge)" class="full" readonly></div>
+                <div class="form-group"><label>余额</label><input :value="'¥' + money(memberForm.balance)" class="full" readonly></div>
+                <div class="form-group"><label>其中赠送余额</label><input :value="'¥' + money(memberForm.giftBalance)" class="full" readonly></div>
+                <div class="form-group"><label>累计积分</label><input :value="memberForm.points || 0" class="full" readonly></div>
+                <div class="form-group"><label>可用积分</label><input :value="memberForm.points || 0" class="full" readonly></div>
+              </div>
+            </div>
+            <div v-if="memberEditing" class="form-sec">
+              <div class="form-sec-title">手机端登录<span class="form-sec-note">顾客用会员号 / 手机号 + 密码登录 H5 会员中心</span></div>
+              <div class="mf-grid">
+                <div class="form-group span-2">
+                  <label>登录密码</label>
+                  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                    <input v-model="memberForm.newPassword" class="full" maxlength="6" inputmode="numeric"
+                           placeholder="6 位数字（留空则用默认密码 123456）" style="max-width:280px"
+                           @input="memberForm.newPassword = (memberForm.newPassword||'').replace(/[^0-9]/g,'')">
+                    <button class="btn" @click="resetMemberPwd(true)">设为这个密码</button>
+                    <button class="btn" @click="resetMemberPwd(false)">重置为 123456</button>
+                  </div>
+                  <div class="form-hint">密码统一 6 位数字，收银台数字小键盘就能输；重置后顾客下次登录必须先改密码。</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+          <div class="modal-foot">
+            <span class="form-hint" v-if="memberRequired.length">带 <b class="req-star">*</b> 为必填项</span>
+            <button class="btn" v-if="memberForm.id" @click="printMemberProfile(memberForm)" title="按当前保存的资料打印，勾了「打印带出」的自定义字段会带出来">打印会员资料</button>
+            <button class="btn" @click="memberModal=false">取消</button>
+            <button class="btn primary" @click="submitMember">{{ memberEditing ? '保存' : '保存并建档' }}</button>
+          </div>
+        </div>
+      </div>

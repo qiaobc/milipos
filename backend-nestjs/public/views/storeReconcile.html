@@ -1,0 +1,105 @@
+          <!-- 页面：总收对账（page=storeReconcile）
+               内容：① 汇总卡（应存 / 已存 / 差额 / 不平天数）
+                     ② 按日明细：销售现金、退款、营业外收入、营业外支出、应存、已存、差额、是否平
+                     ③ 日期区间 + 门店筛选，以及「今天 / 昨天 / 本月」快切
+               逻辑：public/vendor/app.js —— loadReconcile / scReconQuick
+               口径：应存 = 销售现金收 − 退款 + 营业外收入 − 营业外支出；
+                     已存 = 存款单里现金账户的流出；差额 = 应存 − 已存。
+                     差额不为 0 的那天，就是收银少交、存款漏登或支出没走单据的地方。 -->
+          <section v-if="pageTabsOn.storeReconcile" v-show="page==='storeReconcile'" class="page">
+            <div class="stat-grid">
+              <div class="stat-card">
+                <div class="stat-icon green">＝</div>
+                <div class="stat-body">
+                  <span class="stat-label">应存现金（区间合计）</span>
+                  <strong class="stat-value">¥{{ money(scReconSummary.shouldDeposit) }}</strong>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon blue">↓</div>
+                <div class="stat-body">
+                  <span class="stat-label">已存现金（存款单）</span>
+                  <strong class="stat-value">¥{{ money(scReconSummary.deposited) }}</strong>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon" :class="Number(scReconSummary.diff) ? 'red' : 'green'">Δ</div>
+                <div class="stat-body">
+                  <span class="stat-label">差额（应存 − 已存）</span>
+                  <strong class="stat-value" :class="Number(scReconSummary.diff) ? 'neg-num' : ''">¥{{ money(scReconSummary.diff) }}</strong>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon" :class="Number(scReconSummary.badDays) ? 'orange' : 'green'">!</div>
+                <div class="stat-body">
+                  <span class="stat-label">不平天数</span>
+                  <strong class="stat-value">{{ Number(scReconSummary.badDays) || 0 }}<em class="cl-of">/ {{ scReconRows.length }} 天</em></strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <div class="panel-title">逐日对账明细</div>
+                  <div class="panel-sub">只算现金账户：销售收到现金、退款付出的现金、营业外收支、以及实际存进银行的钱。刷卡与扫码不进这里。</div>
+                </div>
+                <div class="head-tools">
+                  <button class="btn" @click="scReconQuick('today')">今天</button>
+                  <button class="btn" @click="scReconQuick('yesterday')">昨天</button>
+                  <button class="btn" @click="scReconQuick('month')">本月</button>
+                  <button class="btn primary" :disabled="scReconBusy" @click="loadReconcile">{{ scReconBusy ? '查询中…' : '查询' }}</button>
+                </div>
+              </div>
+              <filter-bar v-model:open="flt.storeReconcile" hint="默认今天；门店不选时总部看全部门店">
+                <div class="df-row">
+                  <div class="df-f"><label>日期区间</label>
+                    <div class="df-range"><date-pick v-model="scReconFrom" v-model:range-end="scReconTo" range></date-pick></div>
+                  </div>
+                  <div class="df-f"><label>门店</label>
+                    <select v-model="scStoreId" @change="loadReconcile">
+                      <option value="">全部门店</option>
+                      <option v-for="s in currentStoreOptions" :key="'scrs'+s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                </div>
+              </filter-bar>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr>
+                    <th>日期</th><th>销售现金</th><th>退款</th><th>营业外收入</th><th>营业外支出</th>
+                    <th>应存</th><th>已存</th><th>差额</th><th>对账</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="r in scReconRows" :key="'scr'+r.day">
+                      <td class="time">{{ r.day }}</td>
+                      <td class="mono">¥{{ money(r.saleCash) }}</td>
+                      <td class="mono">¥{{ money(r.refundCash) }}</td>
+                      <td class="mono">¥{{ money(r.income) }}</td>
+                      <td class="mono">¥{{ money(r.expense) }}</td>
+                      <td class="mono">¥{{ money(r.shouldDeposit) }}</td>
+                      <td class="mono">¥{{ money(r.deposited) }}</td>
+                      <td class="mono" :class="Number(r.diff) ? 'neg-num' : ''">¥{{ money(r.diff) }}</td>
+                      <td>
+                        <span class="badge" :class="r.ok ? 'st-tm' : 'st-3'">{{ r.ok ? '平' : '不平' }}</span>
+                      </td>
+                    </tr>
+                    <tr v-if="!scReconRows.length"><td colspan="9" class="empty">这个区间没有现金进出，或还没做日结</td></tr>
+                  </tbody>
+                  <tfoot v-if="scReconRows.length">
+                    <tr class="sum-row">
+                      <td>合计 {{ scReconRows.length }} 天</td>
+                      <td>¥{{ money(scReconRows.reduce((s,r)=>s+Number(r.saleCash||0),0)) }}</td>
+                      <td>¥{{ money(scReconRows.reduce((s,r)=>s+Number(r.refundCash||0),0)) }}</td>
+                      <td>¥{{ money(scReconRows.reduce((s,r)=>s+Number(r.income||0),0)) }}</td>
+                      <td>¥{{ money(scReconRows.reduce((s,r)=>s+Number(r.expense||0),0)) }}</td>
+                      <td>¥{{ money(scReconRows.reduce((s,r)=>s+Number(r.shouldDeposit||0),0)) }}</td>
+                      <td>¥{{ money(scReconRows.reduce((s,r)=>s+Number(r.deposited||0),0)) }}</td>
+                      <td class="bold">¥{{ money(scReconRows.reduce((s,r)=>s+Number(r.diff||0),0)) }}</td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          </section>

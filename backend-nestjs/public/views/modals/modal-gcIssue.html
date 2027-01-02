@@ -1,0 +1,13 @@
+      <div v-if="gcIssueModal" class="modal-mask ws-page" @click.self="gcIssueModal=false">
+        <div class="modal small">
+          <div class="modal-head"><h3>批量发卡</h3><button class="modal-close" @click="gcIssueModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-group"><label>发卡数量（1–200）</label><input v-model="gcIssueCount" type="number" step="1" min="1" max="200" class="full"></div>
+            <p class="form-tip gc-wide">生成的是空卡（待售、余额 0），每张都有 12 位数字卡号，可直接印卡。售出时才收款入账，钱进当前班次。</p>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="gcIssueModal=false">取消</button>
+            <button class="btn primary" :disabled="gcSaving" @click="submitGcIssue">{{ gcSaving ? '生成中…' : '确认发卡' }}</button>
+          </div>
+        </div>
+      </div>

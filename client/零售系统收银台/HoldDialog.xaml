@@ -1,0 +1,181 @@
+<Window
+        xmlns:local="clr-namespace:MiLiCashier" x:Class="MiLiCashier.HoldDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="挂单列表" Height="706" Width="1040" WindowStartupLocation="CenterOwner"
+        Loaded="Window_Loaded" FontFamily="Microsoft YaHei" ResizeMode="CanResize"
+        MinWidth="880" MinHeight="540"
+        WindowStyle="None"
+        Style="{StaticResource DlgWindow}">
+    <Window.Resources>
+        <!-- 空字符串的说明行要整行收起，不留空档（行高不一致会让右侧明细看着像漏了行） -->
+        <BooleanToVisibilityConverter x:Key="B2V"/>
+    </Window.Resources>
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6"
+                      GlassFrameThickness="0" CornerRadius="0"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <DockPanel Background="{DynamicResource BgApp}">
+        <local:DlgChrome DockPanel.Dock="Top" Title="挂单列表" ShowMaximize="True"/>
+        <Grid Background="{DynamicResource BgApp}" Margin="22">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 标题 -->
+            <TextBlock Grid.Row="0" Text="挂单列表" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource TxtMain}"/>
+            <TextBlock Grid.Row="1" FontSize="13.5" Foreground="{DynamicResource TxtOff}" Margin="0,6,0,14" TextWrapping="Wrap"
+                       Text="左边是本机挂着的单，↑↓ 键挑选，右边看这一单的商品明细。取单 = 取回来接着收（挂单没收过钱，不进收款记录）；删除 = 这张不要了。"/>
+
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="300"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- ===================== 左：挂单单号 ===================== -->
+                <Border Grid.Column="0" Background="{DynamicResource BgPanel}" CornerRadius="12" BorderBrush="{DynamicResource BgHover}" BorderThickness="1"
+                        Padding="12,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock x:Name="ListTitle" Grid.Row="0" Text="挂单单号" FontSize="16" FontWeight="Bold"
+                                   Foreground="{DynamicResource TxtMain}" Margin="4,0,0,10"/>
+
+                        <ListView x:Name="HoldList" Grid.Row="1" BorderThickness="0" Background="Transparent"
+                                  FontSize="14" SelectionChanged="HoldList_SelectionChanged"
+                                  MouseDoubleClick="HoldList_MouseDoubleClick"
+                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="2,7">
+                                        <TextBlock Text="{Binding NoText}" FontSize="15.5" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TxtMain}"/>
+                                        <TextBlock Text="{Binding SubText}" FontSize="12.5" Foreground="{DynamicResource TxtOff}"
+                                                   Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+
+                        <TextBlock x:Name="EmptyHint" Grid.Row="1" FontSize="14" Foreground="{DynamicResource TxtOff}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   TextAlignment="Center" Visibility="Collapsed"
+                                   Text="本机现在没有挂着的单。&#10;&#10;本单有商品时点底部「挂单」就会直接挂起来，那些单会出现在这里。"/>
+                    </Grid>
+                </Border>
+
+                <!-- ===================== 右：这一单的明细 ===================== -->
+                <Border Grid.Column="2" Background="{DynamicResource BgPanel}" CornerRadius="12" BorderBrush="{DynamicResource BgHover}" BorderThickness="1"
+                        Padding="18,16">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0">
+                            <TextBlock x:Name="DetNo" Text="—" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource TxtMain}"/>
+                            <TextBlock x:Name="DetMeta" Text="" FontSize="13" Foreground="{DynamicResource TxtOff}"
+                                       Margin="0,6,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <!-- 明细表头（列宽与下面每一行严格对齐） -->
+                        <Border Grid.Row="1" Background="{DynamicResource BgApp}" CornerRadius="6" Padding="8,7" Margin="0,14,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="70"/>
+                                    <ColumnDefinition Width="80"/>
+                                    <ColumnDefinition Width="90"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="商品" FontSize="12.5" Foreground="{DynamicResource TxtDim}"/>
+                                <TextBlock Grid.Column="1" Text="数量" FontSize="12.5" Foreground="{DynamicResource TxtDim}" HorizontalAlignment="Right"/>
+                                <TextBlock Grid.Column="2" Text="单价" FontSize="12.5" Foreground="{DynamicResource TxtDim}" HorizontalAlignment="Right"/>
+                                <TextBlock Grid.Column="3" Text="金额" FontSize="12.5" Foreground="{DynamicResource TxtDim}" HorizontalAlignment="Right"/>
+                            </Grid>
+                        </Border>
+
+                        <ListView x:Name="LineList" Grid.Row="2" BorderThickness="0" Background="Transparent"
+                                  Margin="0,6,0,0" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="8,7">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="70"/>
+                                            <ColumnDefinition Width="80"/>
+                                            <ColumnDefinition Width="90"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{Binding NameText}" FontSize="14.5" Foreground="{DynamicResource TxtMain}"
+                                                       TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding SubText}" FontSize="12" Foreground="{DynamicResource WarnText}"
+                                                       Margin="0,3,0,0" TextWrapping="Wrap"
+                                                       Visibility="{Binding HasSub, Converter={StaticResource B2V}}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding QtyText}" FontSize="14"
+                                                   Foreground="{DynamicResource TxtMain}" HorizontalAlignment="Right"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding PriceText}" FontSize="14"
+                                                   Foreground="{DynamicResource TxtMain}" HorizontalAlignment="Right"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding AmountText}" FontSize="14"
+                                                   FontWeight="SemiBold" Foreground="{DynamicResource TxtMain}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+
+                        <!-- 明细读不出来 / 没选中：盖在明细区上说清楚，别让人对着空白猜 -->
+                        <TextBlock x:Name="DetHint" Grid.Row="2" FontSize="14" Foreground="{DynamicResource TxtOff}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   TextAlignment="Center" Visibility="Collapsed"
+                                   Text="左边选一张挂单，这里显示它的商品明细。"/>
+
+                        <Border Grid.Row="3" Background="{DynamicResource BgPanel}" CornerRadius="8" Padding="14,11" Margin="0,12,0,0">
+                            <TextBlock x:Name="DetTotal" Text="" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TxtMain}"
+                                       TextWrapping="Wrap"/>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- 底栏：取单 / 删除 / 关闭 -->
+            <Grid Grid.Row="3" Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12.5" Foreground="{DynamicResource TxtOff}"
+                           TextWrapping="Wrap" Margin="0,0,12,0"
+                           Text="挂单存在本机数据库里，收银台断电 / 重启都不会丢。"/>
+
+                <Button x:Name="TakeBtn" Grid.Column="1" Content="取单" Width="150" Height="50" FontSize="16"
+                        FontWeight="Bold" Background="{DynamicResource SuccessDeep}" Foreground="{DynamicResource TxtOnBrand}" BorderThickness="0"
+                        Cursor="Hand" IsEnabled="False" Click="TakeBtn_Click"/>
+
+                <Button x:Name="DelBtn" Grid.Column="2" Content="删除" Width="110" Height="50" FontSize="15"
+                        Background="{DynamicResource DangerWash}" Foreground="{DynamicResource DangerText}" BorderThickness="0" Margin="12,0,0,0"
+                        Cursor="Hand" IsEnabled="False" Click="DelBtn_Click"/>
+
+                <Button Style="{StaticResource BtnGhost}" x:Name="CloseBtn" Grid.Column="3" Content="关闭（Esc）" Width="150" Height="50" FontSize="15" Margin="12,0,0,0" Cursor="Hand"
+                        Click="CloseBtn_Click"/>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>

@@ -1,0 +1,63 @@
+          <section v-if="pageTabsOn.purchaseOrders" v-show="page==='purchaseOrders'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>采购订单</h3>
+                <div class="head-tools">
+                  <input v-model="purchaseOrderKeyword" placeholder="采购单号/供应商" class="tool-input" @keyup.enter="loadPurchaseOrders">
+                  <select v-model.number="purchaseOrderStatus" class="tool-select" @change="purchaseOrderPending=false; loadPurchaseOrders()">
+                    <option :value="undefined">全部状态</option>
+                    <option :value="1">待入库</option><option :value="2">部分入库</option>
+                    <option :value="3">已入库</option><option :value="4">已取消</option>
+                  </select>
+                  <select v-model.number="purchaseOrderAudited" class="tool-select" @change="purchaseOrderPending=false; loadPurchaseOrders()">
+                    <option :value="undefined">全部审核状态</option>
+                    <option :value="0">未审核</option><option :value="1">已审核</option>
+                  </select>
+                  <button class="btn" @click="loadPurchaseOrders">查询</button>
+                  <button class="btn primary" @click="showPurchaseDraft(null)">+ 新建采购单</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad pr-list">
+                <table class="data-table">
+                  <colgroup><col style="width:21%"><col style="width:13%"><col style="width:13%"><col style="width:6%"><col style="width:12%"><col style="width:12%"><col style="width:23%"></colgroup>
+                  <thead><tr><th>采购单号</th><th>供应商</th><th>订单日期</th><th>数量</th><th>采购金额</th><th>状态</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="o in purchaseOrders" :key="o.id">
+                      <td class="mono" :title="o.remark||''">{{ o.orderNo }}</td>
+                      <td :title="o.supplierName">{{ o.supplierName }}</td>
+                      <td>{{ o.orderDate }}</td>
+                      <td>{{ o.totalQty }}</td>
+                      <td class="bold">¥{{ money(o.totalAmount) }}<span class="rem-sub">已入 ¥{{ money(o.receivedAmount) }}</span></td>
+                      <td>
+                        <span class="badge" :class="o.status===3?'st-2':(o.status===4?'st-4':'st-1')">{{ o.statusText }}</span>
+                        <span class="rem-sub">{{ o.audited?'已审核':'未审核' }}</span>
+                      </td>
+                      <td class="nowrap">
+                        <button class="link-btn" :disabled="o.audited||o.status!==1" @click="showPurchaseDraft(o)">修改</button>
+                        <button class="link-btn" @click="togglePurchaseAudit(o)">{{ o.audited?'反审核':'审核' }}</button>
+                        <button class="link-btn" :disabled="!o.audited||o.status===3||o.status===4"
+                                :title="!o.audited?'审核后才能转入库单':(o.status===3?'已全部入库':'')"
+                                @click="openReceiptFromOrder(o)">转入库单</button>
+                        <button class="link-btn danger" :disabled="o.audited||o.status!==1" @click="removePurchaseOrder(o)">删除</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!purchaseOrders.length && reqBusy('/purchase-orders')"><td colspan="8" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!purchaseOrders.length"><td colspan="8" class="empty">暂无采购订单</td></tr>
+                  </tbody>
+                  <!-- 表尾合计行（1.54.0）：本页采购数量与采购金额合计 -->
+                  <tfoot v-if="purchaseOrders.length">
+                    <tr class="sum-row">
+                      <td>本页合计</td>
+                      <td>{{ purchaseOrders.length }} 张</td>
+                      <td></td>
+                      <td>{{ num3(poPageSum.qty) }}</td>
+                      <td class="bold">¥{{ money(poPageSum.amount) }}</td>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <Pager :busy="reqBusy('/purchase-orders')" :page="purchaseOrderPage" :size="purchaseOrderSize" :total="purchaseOrderTotal"
+                     @update:page="v=>{purchaseOrderPage=v;loadPurchaseOrders()}" @update:size="v=>{purchaseOrderSize=v;loadPurchaseOrders()}"/>
+            </div>
+          </section>

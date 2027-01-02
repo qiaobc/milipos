@@ -1,0 +1,198 @@
+      <!-- 商品选择器（2026-12-30 照行业主流 POS 的「商品选择」版式重排）：
+           左侧三档维度（商品类别 / 商品品牌 / 供应商）+ 右侧「全部 / 普通 / 生鲜」+ 查询框 + 12 列宽表，
+           底部固定 共 N 条 + 分页 + 取消 / 确定。三种模式（多选批量 / 行内填入 / 只回 id）不变。 -->
+      <div v-if="prodPick.open" class="modal-mask ws-page prod-pick-mask" @click.self="closeProdPicker">
+        <div class="modal pick-dialog pick-dialog-wide" role="dialog" aria-label="商品选择器">
+          <div class="modal-head">
+            <h3>
+              <span>商品选择</span>
+              <span class="pick-sub">{{ prodPickCtxLabel }}</span>
+              <span class="pick-sub" v-if="prodPickRowMode">· 点商品行直接填入本行</span>
+              <span class="pick-sub" v-else>· 勾选后加入，可多选</span>
+            </h3>
+            <button class="modal-close" type="button" @click="closeProdPicker">×</button>
+          </div>
+
+          <div class="picker-shell">
+            <!-- 左栏：维度切换 + 树/列表 -->
+            <aside class="pick-side">
+              <div class="pick-dims">
+                <button v-for="d in PROD_PICK_DIMS" :key="d.value" type="button" class="pick-dim"
+                        :class="{ active: prodPick.dim === d.value }" @click="switchProdPickDim(d.value)">{{ d.label }}</button>
+              </div>
+              <div class="pick-side-search">
+                <input v-model="prodPick.dimKeyword" :placeholder="'筛选' + prodPickDimLabel">
+              </div>
+              <div class="pick-side-list">
+                <div class="pick-node" :class="{ active: prodPick.sideId === 0 }" @click="selectProdPickSide(0)">
+                  <span class="pick-node-name">全部{{ prodPickDimLabel }}</span>
+                </div>
+                <template v-if="prodPick.dim === 'category'">
+                  <div v-for="n in prodPickSideRows" :key="'pc' + n.id" class="pick-node"
+                       :class="{ active: prodPick.filters.categoryId === n.id }"
+                       :style="{ paddingLeft: (6 + (n.level - 1) * 14) + 'px' }" :title="n.path || n.name"
+                       @click="selectProdPickSide(n.id)">
+                    <button v-if="n.children && n.children.length" class="tree-toggle" type="button"
+                            @click.stop="toggleProdPickCat(n.id)">{{ prodPick.catExpanded[n.id] ? '−' : '+' }}</button>
+                    <span v-else class="tree-toggle-spacer"></span>
+                    <span class="pick-node-name">{{ n.name }}</span>
+                    <span class="node-count">{{ n.productCount }}</span>
+                  </div>
+                </template>
+                <template v-else>
+                  <div v-for="n in prodPickSideRows" :key="'pl' + n.id" class="pick-node"
+                       :class="{ active: (prodPick.dim === 'brand' ? prodPick.filters.brandId : prodPick.filters.supplierId) === n.id }"
+                       @click="selectProdPickSide(n.id)">
+                    <span class="pick-node-name">{{ n.name }}</span>
+                    <span v-if="n.productCount > 0" class="node-count">{{ n.productCount }}</span>
+                  </div>
+                </template>
+                <div v-if="!prodPickSideRows.length" class="pick-node pick-node-empty">没有匹配项</div>
+              </div>
+            </aside>
+
+            <!-- 右栏：类型筛选 + 查询 + 宽表 + 分页 -->
+            <div class="pick-main">
+              <div class="pick-topbar">
+                <div class="pick-types">
+                  <label v-for="t in PROD_PICK_TYPES" :key="t.value" class="pick-radio">
+                    <input type="radio" :value="t.value" v-model="prodPick.type" @change="searchProdPicker()">
+                    <span>{{ t.label }}</span>
+                  </label>
+                </div>
+                <input class="tool-input pick-kw" v-model="prodPick.keyword" autocomplete="off"
+                       placeholder="可按编码、条码、品名、助记码等查询"
+                       @keyup.enter="searchProdPicker">
+                <button class="btn primary" type="button" :disabled="prodPick.loading" @click="searchProdPicker">{{ prodPick.loading ? '检索中…' : '查询' }}</button>
+              </div>
+
+              <div class="pick-grid">
+                <table class="data-table pick-table">
+                  <thead>
+                    <tr>
+                      <th v-if="!prodPickRowMode" class="pick-check">
+                        <input class="pick-cb" type="checkbox" aria-label="全选本页" title="全选本页"
+                               :checked="prodPickPageAll" :indeterminate.prop="prodPickPageSome"
+                               @change="toggleProdPickAll($event.target.checked)">
+                      </th>
+                      <th style="width:96px">商品编码
+                        <button class="pick-funnel" type="button" :class="{ on: !!prodPick.filters.sku }" title="按编码筛选"
+                                @click.stop="toggleProdPickFilter('sku')">▾</button>
+                        <div v-if="prodPick.filterCol === 'sku'" class="pick-filter-pop" @click.stop>
+                          <input v-model="prodPick.filters.sku" placeholder="编码包含…" @keyup.enter="applyProdPickFilter">
+                          <button class="link-btn" type="button" @click="clearProdPickFilter('sku')">清空</button>
+                        </div>
+                      </th>
+                      <th style="width:118px">国际条码
+                        <button class="pick-funnel" type="button" :class="{ on: !!prodPick.filters.barcode }" title="按条码筛选"
+                                @click.stop="toggleProdPickFilter('barcode')">▾</button>
+                        <div v-if="prodPick.filterCol === 'barcode'" class="pick-filter-pop" @click.stop>
+                          <input v-model="prodPick.filters.barcode" placeholder="条码包含…" @keyup.enter="applyProdPickFilter">
+                          <button class="link-btn" type="button" @click="clearProdPickFilter('barcode')">清空</button>
+                        </div>
+                      </th>
+                      <th>商品名称
+                        <button class="pick-funnel" type="button" :class="{ on: !!prodPick.filters.name }" title="按名称筛选"
+                                @click.stop="toggleProdPickFilter('name')">▾</button>
+                        <div v-if="prodPick.filterCol === 'name'" class="pick-filter-pop" @click.stop>
+                          <input v-model="prodPick.filters.name" placeholder="名称包含…" @keyup.enter="applyProdPickFilter">
+                          <button class="link-btn" type="button" @click="clearProdPickFilter('name')">清空</button>
+                        </div>
+                      </th>
+                      <th style="width:46px">单位</th>
+                      <th class="num" style="width:64px">库存</th>
+                      <th class="num" style="width:82px">参考进价</th>
+                      <th style="width:92px">商品类别
+                        <button class="pick-funnel" type="button" :class="{ on: !!prodPick.filters.categoryId }" title="按类别筛选"
+                                @click.stop="toggleProdPickFilter('categoryId')">▾</button>
+                        <div v-if="prodPick.filterCol === 'categoryId'" class="pick-filter-pop" @click.stop>
+                          <select v-model.number="prodPick.filters.categoryId" @change="applyProdPickFilter">
+                            <option :value="0">全部类别</option>
+                            <option v-for="c in prodPickCategoryFlat" :key="'fc' + c.id" :value="c.id">{{ c.path }}</option>
+                          </select>
+                        </div>
+                      </th>
+                      <th style="width:92px">商品品牌
+                        <button class="pick-funnel" type="button" :class="{ on: !!prodPick.filters.brandId }" title="按品牌筛选"
+                                @click.stop="toggleProdPickFilter('brandId')">▾</button>
+                        <div v-if="prodPick.filterCol === 'brandId'" class="pick-filter-pop" @click.stop>
+                          <select v-model.number="prodPick.filters.brandId" @change="applyProdPickFilter">
+                            <option :value="0">全部品牌</option>
+                            <option v-for="b in prodPick.brandList" :key="'fb' + b.id" :value="b.id">{{ b.name }}</option>
+                          </select>
+                        </div>
+                      </th>
+                      <th style="width:118px">供应商
+                        <button class="pick-funnel" type="button" :class="{ on: !!prodPick.filters.supplierId }" title="按供应商筛选"
+                                @click.stop="toggleProdPickFilter('supplierId')">▾</button>
+                        <div v-if="prodPick.filterCol === 'supplierId'" class="pick-filter-pop" @click.stop>
+                          <select v-model.number="prodPick.filters.supplierId" @change="applyProdPickFilter">
+                            <option :value="0">全部供应商</option>
+                            <option v-for="s in prodPick.supplierList" :key="'fs' + s.id" :value="s.id">{{ s.name }}</option>
+                          </select>
+                        </div>
+                      </th>
+                      <th class="num" style="width:76px">零售价</th>
+                      <th style="width:70px">规格</th>
+                      <th style="width:96px">助记码
+                        <button class="pick-funnel" type="button" :class="{ on: !!prodPick.filters.mnemonic }" title="按助记码筛选"
+                                @click.stop="toggleProdPickFilter('mnemonic')">▾</button>
+                        <div v-if="prodPick.filterCol === 'mnemonic'" class="pick-filter-pop" @click.stop>
+                          <input v-model="prodPick.filters.mnemonic" placeholder="助记码包含…" @keyup.enter="applyProdPickFilter">
+                          <button class="link-btn" type="button" @click="clearProdPickFilter('mnemonic')">清空</button>
+                        </div>
+                      </th>
+                      <th v-if="prodPickRowMode" class="pick-op" style="width:76px">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="p in prodPick.rows" :key="p.id" :class="{ picked: isProdPicked(p) }"
+                        @click="onProdPickRowClick(p)">
+                      <td v-if="!prodPickRowMode" class="pick-check">
+                        <input class="pick-cb" type="checkbox" :aria-label="'选择 ' + (p.name || '')"
+                               :checked="isProdPicked(p)" @click.stop="toggleProdPick(p, $event.target.checked)">
+                      </td>
+                      <td class="mono">{{ p.sku || '-' }}</td>
+                      <td class="mono">{{ p.barcode || '-' }}</td>
+                      <td class="pick-name">{{ p.name }}</td>
+                      <td>{{ p.unitName || '-' }}</td>
+                      <td class="num">{{ p.stock != null ? p.stock : '-' }}</td>
+                      <td class="num">{{ p.costPrice != null ? money(p.costPrice) : '-' }}</td>
+                      <td>{{ p.categoryName || '-' }}</td>
+                      <td class="pick-ellipsis" :title="p.brandName || ''">{{ p.brandName || '-' }}</td>
+                      <td class="pick-ellipsis" :title="p.supplierName || ''">{{ p.supplierName || '-' }}</td>
+                      <td class="num">{{ p.salePrice != null ? money(p.salePrice) : '-' }}</td>
+                      <td class="pick-ellipsis" :title="p.spec || ''">{{ p.spec || '-' }}</td>
+                      <td class="mono pick-ellipsis" :title="p.mnemonic || ''">{{ p.mnemonic || '-' }}</td>
+                      <td v-if="prodPickRowMode" class="pick-op">
+                        <button class="link-btn" type="button" @click.stop="pickProdRow(p)">填入本行</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!prodPick.rows.length">
+                      <td :colspan="prodPickRowMode ? 14 : 13" class="empty">{{ prodPick.loading ? '正在检索商品…' : '没有查到商品，换个条码、编码、名称或助记码试试' }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="pick-pagebar">
+                <Pager :page="prodPick.page" :size="prodPick.size" :total="prodPick.total"
+                       @update:page="v=>loadProdPicker(v)" @update:size="v=>{prodPick.size=v;loadProdPicker(1)}"></Pager>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-foot picker-foot">
+            <span class="picker-foot-tip">
+              <span v-if="!prodPickRowMode">已选 <b>{{ prodPickPickedCount }}</b> 项 · </span>左侧按类别 / 品牌 / 供应商挑，顶部可切 全部 / 普通 / 生鲜；表头漏斗可按单列再筛
+            </span>
+            <div class="picker-actions">
+              <button class="btn" type="button" @click="closeProdPicker">取消</button>
+              <button v-if="!prodPickRowMode" class="btn primary pick-confirm-btn" type="button"
+                      :disabled="!prodPickPickedCount || prodPickBusy" @click="confirmProdPick">
+                {{ prodPickBusy ? '处理中…' : prodPickConfirmLabel }}<template v-if="prodPickPickedCount">（{{ prodPickPickedCount }}）</template>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>

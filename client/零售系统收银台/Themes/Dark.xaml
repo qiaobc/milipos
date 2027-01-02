@@ -1,0 +1,164 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ============================================================================
+         米粒掌柜收银台 · 暗色主题（默认）
+         ============================================================================
+         来源：主收银界面 v92 那套"主流深蓝配色"的取色（窗口底 #0E1726 / 顶栏 #071C33 /
+         卡片 #1B2740 / 合计金字 #F3BD23）。本文件把它抽成全局色板，弹窗与主界面共用。
+
+         ★ 铁律
+           1. 键名必须与 Light.xaml **完全一致** —— 换主题就是整本字典替换。
+           2. 界面里一律用 {DynamicResource 键名} 引用（**不能用 StaticResource**：
+              静态引用在换字典时不会重解析，切主题会有一半界面不变色）。
+           3. 想调颜色只改这两本字典，不许在窗口里写死 #RRGGBB。
+         ============================================================================ -->
+
+    <!-- ============ 一、底色与结构 ============
+         v1.0.25 深色精修：整体往「更沉的墨蓝 + 更干净的层次」收。
+         改动只动色相/纯度与相邻层的明度差，文字与底色明度差保持 ≥ 原值，对比度不退化。 -->
+    <SolidColorBrush x:Key="BgApp"      Color="#0B1220"/>   <!-- 窗口底：更深更沉（原 #0E1726）-->
+    <SolidColorBrush x:Key="BgBar"      Color="#101A2E"/>   <!-- 顶栏 / 底部功能条：与窗口底拉开层次（原 #071C33）-->
+    <SolidColorBrush x:Key="BgPanel"    Color="#18243B"/>   <!-- 卡片 / 分区底 -->
+    <SolidColorBrush x:Key="BgCell"     Color="#202E49"/>   <!-- 卡片里的块、次要按钮底 -->
+    <SolidColorBrush x:Key="BgHover"    Color="#2B3C5B"/>   <!-- 悬停提亮 -->
+    <SolidColorBrush x:Key="BgInset"    Color="#131E33"/>   <!-- 内嵌区（输入框 / 表体） -->
+    <SolidColorBrush x:Key="BgSel"      Color="#1E3A63"/>   <!-- 选中行底 -->
+    <SolidColorBrush x:Key="LineC"      Color="#2A3B59"/>   <!-- 分隔线 / 描边 -->
+    <SolidColorBrush x:Key="LineSoft"   Color="#21304B"/>   <!-- 更淡的分隔线 -->
+    <SolidColorBrush x:Key="ShadowC"    Color="#000000"/>   <!-- 投影 -->
+
+    <!-- ============ 二、文字 ============ -->
+    <SolidColorBrush x:Key="TxtMain"    Color="#F0F4FC"/>   <!-- 主文字：略提亮，读起来更清爽 -->
+    <SolidColorBrush x:Key="TxtDim"     Color="#96A9CC"/>   <!-- 次要文字 -->
+    <SolidColorBrush x:Key="TxtOff"     Color="#6B80A3"/>   <!-- 更弱的说明文字（略提亮保证浅底可读）-->
+    <SolidColorBrush x:Key="TxtOnBrand" Color="#FFFFFF"/>   <!-- 彩色按钮上的字 -->
+
+    <!-- ============ 三、品牌与状态色（v1.0.26 科技蓝体系）============
+         四层语义，各司其职、不再互相串色：
+           · 主色 Brand（蓝）：全系统唯一的「主操作色」——收款 / 结算 / 保存 / 确认，一眼同色。
+           · 强调 Gold/Amber（金）：只给「钱」——合计金额 / 会员 / 快捷键字母。
+           · 语义 Success/Danger/Warn：只表达状态，不做普通按钮底色。
+           · 现金 Teal、次级 Blue 收敛到主色蓝阶，不再各来一套。 -->
+    <SolidColorBrush x:Key="Brand"      Color="#2563EB"/>   <!-- 主操作蓝 -->
+    <SolidColorBrush x:Key="BrandHov"   Color="#3B75EE"/>
+    <SolidColorBrush x:Key="BrandDeep"  Color="#1D4FD1"/>   <!-- 按下 -->
+    <SolidColorBrush x:Key="Gold"       Color="#F5B301"/>   <!-- 金额强调金（合计 / 会员）-->
+    <SolidColorBrush x:Key="Amber"      Color="#E5A900"/>   <!-- 快捷键字母 / 强调（同金系深一档）-->
+    <SolidColorBrush x:Key="Blue"       Color="#1D4FD1"/>   <!-- 次级蓝（信息类按钮）-->
+    <SolidColorBrush x:Key="BlueHov"    Color="#2563EB"/>
+    <!-- 结算键 = 主色蓝三档，和弹窗收款按钮完全同色（v1.0.26 消除"点了变脸"） -->
+    <SolidColorBrush x:Key="PayGo"      Color="#2563EB"/>
+    <SolidColorBrush x:Key="PayGoHov"   Color="#3B75EE"/>
+    <SolidColorBrush x:Key="PayGoDown"  Color="#1D4FD1"/>
+    <SolidColorBrush x:Key="Success"    Color="#22C55E"/>   <!-- 语义绿：已付 / 找零 / 成功文字 -->
+    <SolidColorBrush x:Key="SuccessHov" Color="#34D26E"/>
+    <SolidColorBrush x:Key="SuccessDeep" Color="#15803D"/>
+    <SolidColorBrush x:Key="Warn"       Color="#F5B301"/>   <!-- 语义金：注意 / 待办（与金额同系）-->
+    <SolidColorBrush x:Key="WarnDeep"   Color="#B26A00"/>
+    <SolidColorBrush x:Key="Danger"     Color="#E0463C"/>   <!-- 语义红：危险 / 退款 -->
+    <SolidColorBrush x:Key="DangerHov"  Color="#F2604F"/>
+    <!-- v1.0.61（需求方）：收款记录里「已退款」整行的底色 —— 暗底上一抹偏暖的深红，
+         跟普通行的冷藏青（BgInset / BgPanel）形成冷暖对比，扫一眼就能挑出来。
+         ⚠️ 键名必须与 Light.xaml 完全一致。 -->
+    <SolidColorBrush x:Key="RowRefundBg" Color="#3C1E25"/>
+    <!-- 「已退款」那两个字的专用色：**不能**用 Danger(#E0463C) ——
+         红字压在同行的暗红底上只有 ~3.7:1，达不到 4.5:1；这档浅鲑红在 RowRefundBg 上是 ~7.5:1。 -->
+    <SolidColorBrush x:Key="RowRefundFg" Color="#FF9E93"/>
+    <SolidColorBrush x:Key="Teal"       Color="#1D4FD1"/>   <!-- 现金收款：v1.0.26 收敛到主色蓝阶 -->
+    <SolidColorBrush x:Key="PayOther"   Color="#94A3B8"/>   <!-- 自定义付款方式角标（v1.0.34） -->
+    <!-- 顶栏 WiFi 徽标底（v1.0.35）：跟主题走，深色主题保持原来的深藏青 / 深红。 -->
+    <SolidColorBrush x:Key="WifiBadgeBg"    Color="#16243C"/>
+    <SolidColorBrush x:Key="WifiOffBadgeBg" Color="#3A181F"/>
+    <SolidColorBrush x:Key="TealHov"    Color="#2563EB"/>
+
+    <!-- ============ 四、控件专用 ============ -->
+    <SolidColorBrush x:Key="FieldBg"    Color="#16233B"/>   <!-- 输入框底 -->
+    <SolidColorBrush x:Key="FieldLine"  Color="#2C3D5C"/>   <!-- 输入框描边 -->
+    <SolidColorBrush x:Key="FieldFg"    Color="#EAF0FA"/>   <!-- 输入框文字 -->
+    <SolidColorBrush x:Key="FieldHint"  Color="#5E7396"/>   <!-- 占位提示 -->
+    <SolidColorBrush x:Key="BtnGhostBg" Color="#22304B"/>   <!-- 次要按钮底 -->
+    <SolidColorBrush x:Key="BtnGhostFg" Color="#C7D3E8"/>   <!-- 次要按钮字 -->
+    <SolidColorBrush x:Key="BtnGhostHov" Color="#2E4160"/>
+    <SolidColorBrush x:Key="SelBg"      Color="#1E3A63"/>   <!-- 列表选中底 -->
+    <SolidColorBrush x:Key="SelFg"      Color="#FFFFFF"/>   <!-- 列表选中字 -->
+    <SolidColorBrush x:Key="Overlay"    Color="#CC000000"/> <!-- 遮罩 -->
+
+    <!-- ============ 五、补充语义色（v101 统一弹窗时从各处零散色值里归纳出来的）============
+         这些原来散在 20 多个窗口里各写各的（#FFF7E6 / #FDECEC / #5B9BF0 …），
+         统一成"底色 + 描边 + 文字"三件套，两套主题各自给值。 -->
+    <SolidColorBrush x:Key="BgPressed"   Color="#3A5178"/>  <!-- 按钮按下 -->
+    <SolidColorBrush x:Key="OnGold"      Color="#3A2A00"/>  <!-- 金字上的深字（合计条）-->
+    <SolidColorBrush x:Key="WashLight"   Color="#33FFFFFF"/> <!-- 半透明提亮覆盖 -->
+
+    <!-- 图标色系（顶部工具 / 操作窄条）：v1.0.26 收敛到蓝色系三档 -->
+    <SolidColorBrush x:Key="IconBlue"    Color="#5B94F0"/>
+    <SolidColorBrush x:Key="IconSky"     Color="#8FB4F5"/>
+    <SolidColorBrush x:Key="IconPurple"  Color="#8FA8F0"/>
+    <SolidColorBrush x:Key="Purple"      Color="#8FA8F0"/>
+
+    <!-- 「开发中」的灰块 -->
+    <SolidColorBrush x:Key="DevCell"     Color="#25314A"/>
+    <SolidColorBrush x:Key="DevTxt"      Color="#61748F"/>
+
+    <!-- 金色提示条（拆分付款的"还差多少"） -->
+    <SolidColorBrush x:Key="GoldWash"    Color="#3A2F14"/>
+    <SolidColorBrush x:Key="GoldLine"    Color="#6B5520"/>
+    <SolidColorBrush x:Key="GoldText"    Color="#D8BC72"/>
+    <SolidColorBrush x:Key="GoldTextDim" Color="#B99A4A"/>
+
+    <!-- 注意 / 待办 -->
+    <SolidColorBrush x:Key="WarnWash"    Color="#3A2A10"/>
+    <SolidColorBrush x:Key="WarnLine"    Color="#6B5520"/>
+    <SolidColorBrush x:Key="WarnText"    Color="#F0B98C"/>
+    <SolidColorBrush x:Key="WarnTextDim" Color="#B98A3A"/>
+
+    <!-- 危险提示 -->
+    <SolidColorBrush x:Key="DangerWash"  Color="#3A1F1F"/>
+    <SolidColorBrush x:Key="DangerLine"  Color="#6B3B3B"/>
+    <SolidColorBrush x:Key="DangerText"  Color="#E5484D"/>
+
+    <!-- 成功提示 -->
+    <SolidColorBrush x:Key="SuccessWash" Color="#12301F"/>
+    <SolidColorBrush x:Key="SuccessLine" Color="#1B7A3E"/>
+    <SolidColorBrush x:Key="SuccessText" Color="#3FD07A"/>
+
+    <!-- 品牌色浅底（扫码建档 / 提示块） -->
+    <SolidColorBrush x:Key="BrandWash"   Color="#3A2A10"/>
+
+    <!-- 第三方支付品牌色（微信绿 / 支付宝蓝，两套主题都一样） -->
+    <SolidColorBrush x:Key="WeChat"      Color="#1AAD19"/>
+    <SolidColorBrush x:Key="AliPay"      Color="#1677FF"/>
+
+    <!-- ============ 六、v102 新增：商品块 / 购物车选中 / 收款界面 ============
+         为什么单独开这几个键，而不是复用 BgCell / TxtMain：
+           · 商品块要"一眼看出是能点的方块"，底色得和卡片有层次（暗色下比卡片亮一档）；
+           · 购物车选中行原来用 BgHover + TxtOnBrand —— 暗色下还行，白色主题里
+             白字压在浅灰底上，**选中的那一行商品名直接看不见**（Linyi 2026-09-21 反馈
+             "商品区白色主题下商品名称不明显"，就是这里）。
+           · 收款界面的"待付红 / 已付绿"来自竞品截图，两套主题各给一组，别写死。 -->
+    <SolidColorBrush x:Key="GoodsCell"    Color="#202E4A"/>   <!-- 商品块底（比卡片亮一档） -->
+    <SolidColorBrush x:Key="GoodsCellHov" Color="#2C4269"/>   <!-- 商品块悬停 -->
+    <SolidColorBrush x:Key="GoodsLine"    Color="#314362"/>   <!-- 商品块描边：略提亮，块边界更清楚 -->
+    <SolidColorBrush x:Key="GoodsName"    Color="#F5F9FF"/>   <!-- 商品名：必须最亮，不能被底色吃掉 -->
+
+    <SolidColorBrush x:Key="CartSelBg"    Color="#2E4E80"/>   <!-- 购物车选中行底 -->
+    <SolidColorBrush x:Key="CartSelFg"    Color="#FFFFFF"/>   <!-- 购物车选中行字 -->
+
+    <SolidColorBrush x:Key="PayCellBg"    Color="#22304B"/>   <!-- 收款界面付款方式块 -->
+    <SolidColorBrush x:Key="PayCellLine"  Color="#38496B"/>
+    <SolidColorBrush x:Key="PayCellOn"    Color="#3B75EE"/>   <!-- 选中描边：统一到主色蓝阶 -->
+    <SolidColorBrush x:Key="PayCellOnBg"  Color="#1D3357"/>   <!-- 选中底 -->
+    <SolidColorBrush x:Key="PayCellOffBg" Color="#1A2436"/>   <!-- 后台已关闭：灰块 -->
+    <SolidColorBrush x:Key="PayCellOffFg" Color="#5C6A82"/>
+
+    <SolidColorBrush x:Key="PaySumDue"    Color="#FF5A5F"/>   <!-- 应收 / 待付（红） -->
+    <SolidColorBrush x:Key="PaySumPaid"   Color="#3FD07A"/>   <!-- 已付 / 找零（绿） -->
+
+    <SolidColorBrush x:Key="KeyCapBg"     Color="#3A4A68"/>   <!-- 快捷键角标底 -->
+    <SolidColorBrush x:Key="KeyCapFg"     Color="#CBDAF0"/>
+
+    <SolidColorBrush x:Key="SplitWash"    Color="#2A2413"/>   <!-- 收款界面"部分收款"提示条底 -->
+    <SolidColorBrush x:Key="SplitLine"    Color="#6B5520"/>
+
+</ResourceDictionary>

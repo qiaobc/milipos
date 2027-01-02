@@ -1,0 +1,153 @@
+<UserControl x:Class="MiLiLabelTool.Views.DesignerPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="True">
+    <Grid Margin="12,12,12,12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="212"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="272"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- 左：模板 + 元素 -->
+        <Border Grid.Column="0" Background="White" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="6" Margin="0,0,10,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Margin="12,12,12,6">
+                    <Grid>
+                        <TextBlock Text="价签模板" FontWeight="SemiBold"/>
+                        <Button x:Name="btnNewTpl" Content="+ 新建" Style="{StaticResource BtnLink}" HorizontalAlignment="Right" Click="btnNewTpl_Click"/>
+                    </Grid>
+                </StackPanel>
+
+                <ListBox x:Name="lstTemplates" Grid.Row="1" Margin="6,0,6,6" BorderThickness="0"
+                         SelectionChanged="lstTemplates_SelectionChanged"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="2,5">
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="12.5"/>
+                                <TextBlock FontSize="11" Foreground="#8A9AA4"
+                                           Text="{Binding SizeText}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="6,2"/>
+                            <Setter Property="Margin" Value="0,1"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="b" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="#F4F7F9"/>
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="{StaticResource PrimarySoft}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                </ListBox>
+
+                <Border Grid.Row="2" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="12,10">
+                    <StackPanel>
+                        <TextBlock Text="添加元素" FontWeight="SemiBold" FontSize="12" Margin="0,0,0,8"/>
+                        <UniformGrid Columns="2" x:Name="gridAdd">
+                            <Button Content="文字" Style="{StaticResource BtnGhost}" Margin="0,0,6,6" Padding="6,7" Tag="Text" Click="btnAdd_Click"/>
+                            <Button Content="大字价格" Style="{StaticResource BtnGhost}" Margin="0,0,0,6" Padding="6,7" Tag="Price" Click="btnAdd_Click"/>
+                            <Button Content="条形码" Style="{StaticResource BtnGhost}" Margin="0,0,6,6" Padding="6,7" Tag="Barcode" Click="btnAdd_Click"/>
+                            <Button Content="二维码" Style="{StaticResource BtnGhost}" Margin="0,0,0,6" Padding="6,7" Tag="Qr" Click="btnAdd_Click"/>
+                            <Button Content="基础信息块" Style="{StaticResource BtnGhost}" Margin="0,0,6,0" Padding="6,7" Tag="InfoBlock" Click="btnAdd_Click"/>
+                            <Button Content="分隔线" Style="{StaticResource BtnGhost}" Margin="0,0,0,0" Padding="6,7" Tag="Line" Click="btnAdd_Click"/>
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- 中：工具条 + 画布 -->
+        <Border Grid.Column="1" Background="White" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="6">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="10,8">
+                    <WrapPanel>
+                        <Button x:Name="btnSave" Content="保存" Style="{StaticResource BtnPrimary}" Padding="14,6" Margin="0,0,6,4" Click="btnSave_Click"/>
+                        <Button x:Name="btnUndo" Content="撤销" Style="{StaticResource BtnGhost}" Margin="0,0,4,4" Padding="10,6" Click="btnUndo_Click"/>
+                        <Button x:Name="btnRedo" Content="重做" Style="{StaticResource BtnGhost}" Margin="0,0,8,4" Padding="10,6" Click="btnRedo_Click"/>
+                        <Button x:Name="btnBold" Content="B" Style="{StaticResource BtnGhost}" Padding="10,6" Margin="0,0,8,4" FontWeight="Bold" ToolTip="加粗" Click="btnBold_Click"/>
+                        <Button Content="左" Style="{StaticResource BtnGhost}" Padding="8,6" Margin="0,0,4,4" Click="btnAlign_Click" Tag="0"/>
+                        <Button Content="中" Style="{StaticResource BtnGhost}" Padding="8,6" Margin="0,0,4,4" Click="btnAlign_Click" Tag="1"/>
+                        <Button Content="右" Style="{StaticResource BtnGhost}" Padding="8,6" Margin="0,0,8,4" Click="btnAlign_Click" Tag="2"/>
+                        <Button Content="上移" Style="{StaticResource BtnGhost}" Padding="9,6" Margin="0,0,4,4" Click="btnUp_Click"/>
+                        <Button Content="下移" Style="{StaticResource BtnGhost}" Padding="9,6" Margin="0,0,4,4" Click="btnDown_Click"/>
+                        <Button Content="删除" Style="{StaticResource BtnGhost}" Padding="10,6" Margin="0,0,8,4" Foreground="#C43A40" Click="btnDelete_Click"/>
+                        <CheckBox x:Name="chkGrid" Content="吸附" IsChecked="True" Margin="0,0,8,4" FontSize="12" VerticalAlignment="Center"/>
+                        <Slider x:Name="sldZoom" Width="72" Minimum="0.6" Maximum="2.6" Value="1" Margin="0,0,4,4"
+                                IsSnapToTickEnabled="True" TickFrequency="0.1" VerticalAlignment="Center" ToolTip="缩放"
+                                ValueChanged="sldZoom_ValueChanged"/>
+                        <TextBlock x:Name="txtZoom" Text="100%" Width="36" FontSize="12" Margin="0,0,6,4" TextAlignment="Right" Foreground="{StaticResource Muted}"/>
+                        <Button Content="预览" Style="{StaticResource BtnGhost}" Padding="10,6" Margin="0,0,0,4" Click="btnPreview_Click"/>
+                    </WrapPanel>
+                </Border>
+
+                <ScrollViewer Grid.Row="1" x:Name="scrollArea" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                              Background="#F7FAFB" Padding="0">
+                    <Grid Margin="34,26,34,26">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="20"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="20"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Canvas x:Name="rulerH" Grid.Row="0" Grid.Column="1" Height="20" Background="#FBFDFD"/>
+                        <Canvas x:Name="rulerV" Grid.Row="1" Grid.Column="0" Width="20" Background="#FBFDFD"/>
+
+                        <Border Grid.Row="1" Grid.Column="1" Background="White" BorderBrush="#C9D5DB" BorderThickness="1"
+                                HorizontalAlignment="Left" VerticalAlignment="Top">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.12" Direction="270"/>
+                            </Border.Effect>
+                            <Grid x:Name="pageHost">
+                                <Grid.LayoutTransform>
+                                    <ScaleTransform x:Name="zoomTf" ScaleX="1" ScaleY="1"/>
+                                </Grid.LayoutTransform>
+                                <Canvas x:Name="paper" Background="White" ClipToBounds="True"/>
+                                <Canvas x:Name="overlay" Background="{x:Null}"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <!-- 右：属性 -->
+        <Border Grid.Column="2" Background="White" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="6" Margin="10,0,0,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="propPanel" Margin="14,12,14,16"/>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</UserControl>
+
+
+

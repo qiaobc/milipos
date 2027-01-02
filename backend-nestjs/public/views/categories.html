@@ -1,0 +1,41 @@
+          <section v-if="pageTabsOn.categories" v-show="page==='categories'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>商品类别（三级树）</h3>
+                <div class="head-tools">
+                  <input v-model="categoryKeyword" placeholder="类别名称" class="tool-input" @keyup.enter="loadCategoryTree">
+                  <button class="btn" @click="loadCategoryTree">查询</button>
+                  <button class="btn" @click="expandAllCategories">展开全部</button>
+                  <button class="btn" @click="collapseAllCategories">收起全部</button>
+                  <button class="btn" @click="openIo('categories')">导入</button>
+                  <button class="btn" @click="exportIo('categories')">导出</button>
+                  <button class="btn primary" @click="showCategoryModal()">+ 新增类别</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>类别名称</th><th>完整路径</th><th>层级</th><th>排序</th><th>商品数</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="c in categoryRows" :key="c.id">
+                      <td>
+                        <span class="tree-name" :style="{paddingLeft: ((c.level-1)*22)+'px'}">
+                          <button v-if="!isCategoryLeaf(c)" class="tree-toggle" @click="toggleCategoryExpand(c.id)">{{ categoryExpanded[c.id] ? '−' : '+' }}</button>
+                          <span v-else class="tree-toggle-spacer"></span>
+                          <span :class="isCategoryLeaf(c) ? 'leaf-name' : ''">{{ c.name }}</span>
+                        </span>
+                      </td>
+                      <td class="path-cell">{{ categoryPath(c.id) }}</td>
+                      <td>{{ ['','一级','二级','三级'][c.level] || ('第'+c.level+'级') }}</td>
+                      <td>{{ c.sort }}</td><td>{{ c.productCount }}</td>
+                      <td class="nowrap">
+                        <button class="link-btn" @click="showCategoryModal(null, c.id)" :disabled="c.level>=3">+ 下级</button>
+                        <button class="link-btn" @click="showCategoryModal(c)">修改</button>
+                        <button class="link-btn danger" @click="removeCategory(c)">删除</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!categoryRows.length && reqBusy('/product-categories/tree')"><td colspan="6" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!categoryRows.length"><td colspan="6" class="empty">暂无类别</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>

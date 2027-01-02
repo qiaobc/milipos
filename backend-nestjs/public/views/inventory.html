@@ -1,0 +1,256 @@
+          <section v-if="pageTabsOn.inventory" v-show="page==='inventory'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>库存台账</h3>
+                <div class="seg panel-tabs">
+                  <button :class="['seg-btn',{on:invMode==='flow'}]" @click="switchInvMode('flow')">进销存统计</button>
+                  <button :class="['seg-btn',{on:invMode==='stock'}]" @click="switchInvMode('stock')">当前库存</button>
+                </div>
+                <div class="head-tools">
+                  <button class="btn primary" @click="invQuery">查询</button>
+                  <button class="btn" @click="resetInventoryFilter">重置</button>
+                  <div class="col-set-wrap" v-if="invMode==='flow'">
+                    <button class="btn" :class="{on: invColOpen}" @click="invColOpen=!invColOpen">字段设置</button>
+                    <div class="col-panel" v-if="invColOpen">
+                      <div class="cp-head">
+                        <span>显示字段</span>
+                        <a class="cp-reset" @click="resetInvCols">恢复默认</a>
+                        <a class="cp-close" @click="invColOpen=false">×</a>
+                      </div>
+                      <div class="cp-list">
+                        <div class="cp-row" v-for="c in INV_LEDGER_COLS" :key="'cp'+c.key">
+                          <label class="cp-chk">
+                            <input type="checkbox" :checked="invCols.includes(c.key)" :disabled="c.fixed" @change="toggleInvCol(c.key)">
+                            <span :class="{dim: !invCols.includes(c.key)}">{{ c.label }}</span>
+                          </label>
+                          <input class="cp-w" type="number" min="50" max="600" step="10"
+                                 :value="invColW[c.key] || c.w" @change="setInvColW(c.key, $event.target.value)">
+                        </div>
+                      </div>
+                      <div class="cp-tip">勾选显示，右侧填列宽（像素），设置按账号保存在本机</div>
+                    </div>
+                  </div>
+                  <span class="head-hint" v-if="invMode==='stock'">红色为库存不足</span>
+                </div>
+              </div>
+
+              <!-- 统计区间：快捷 + 自定义 -->
+              <div class="ledger-bar" v-if="invMode==='flow'">
+                <div class="ledger-line">
+                  <span class="rpt-label">统计区间</span>
+                  <div class="qr-group">
+                    <button v-for="q in INV_QUICK_RANGES" :key="q.key" :class="['qr-btn',{on:invQuick===q.key}]"
+                            @click="pickInvRange(q.key)">{{ q.text }}</button>
+                  </div>
+                </div>
+                <div class="ledger-line">
+                  <div class="df-range">
+                    <!-- 库存台账日期区间：双联日历一次选起止，确定后统一触发一次重算 -->
+                    <date-pick v-model="invFrom" v-model:range-end="invTo" range @change="() => onInvDateChange()"></date-pick>
+                  </div>
+                  <span class="rpt-hint">{{ invFrom }} 至 {{ invTo }} · {{ invDays }} 天 · {{ invLgTotal }} 个商品</span>
+                </div>
+              </div>
+
+              <filter-bar v-model:open="flt.inventory" hint="同一商品在不同机构、仓库分别记账">
+                <div class="df-row">
+                  <div class="df-f"><label>机构</label>
+                    <select v-model="inventoryStoreId" @change="invQuery">
+                      <option value="">全部机构</option>
+                      <option v-for="s in currentStoreOptions" :key="s.id" :value="s.id">{{ s.displayName || s.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>仓库</label>
+                    <select v-model="inventoryWarehouseId" @change="invQuery">
+                      <option value="">全部仓库</option>
+                      <option v-for="w in inventoryWarehouses" :key="w.id" :value="w.id">{{ w.name }}{{ w.isDefault ? '（主仓）' : '' }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>商品类别</label>
+                    <select v-model="inventoryCategoryId" @change="invQuery">
+                      <option value="">全部类别</option>
+                      <option v-for="c in categoryOptions" :key="c.id" :value="c.id">{{ c.path }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>商品品牌</label>
+                    <select v-model="inventoryBrandId" @change="invQuery">
+                      <option value="">全部品牌</option>
+                      <option v-for="b in brandsAll" :key="b.id" :value="b.id">{{ b.name }}</option>
+                    </select>
+                  </div>
+                  <div class="df-f"><label>商品编码</label><input v-model="inventorySku" placeholder="商品编码" @keyup.enter="invQuery"></div>
+                  <div class="df-f"><label>国际条码</label><input v-model="inventoryBarcode" placeholder="条码 / 辅码" @keyup.enter="invQuery"></div>
+                  <div class="df-f"><label>商品名称</label><input v-model="inventoryName" placeholder="商品名称" @keyup.enter="invQuery"></div>
+                  <template v-if="invMode==='stock'">
+                    <div class="df-f"><label>商品状态</label>
+                      <select v-model="inventoryProductStatus" @change="invQuery">
+                        <option value="">全部状态</option>
+                        <option value="1">新品</option>
+                        <option value="2">正常</option>
+                        <option value="3">停购</option>
+                        <option value="4">停售</option>
+                        <option value="5">淘汰</option>
+                      </select>
+                    </div>
+                    <div class="df-f"><label>库存状态</label>
+                      <div class="df-radios">
+                        <label><input type="radio" :value="0" v-model.number="inventoryQtyStatus" @change="invQuery">全部</label>
+                        <label><input type="radio" :value="1" v-model.number="inventoryQtyStatus" @change="invQuery">正常</label>
+                        <label><input type="radio" :value="2" v-model.number="inventoryQtyStatus" @change="invQuery">预警</label>
+                        <label><input type="radio" :value="3" v-model.number="inventoryQtyStatus" @change="invQuery">缺货</label>
+                      </div>
+                    </div>
+                    <div class="df-f"><label>库存数量</label>
+                      <select v-model="inventoryQtyOp" style="flex:0 0 84px">
+                        <option value="">不限</option>
+                        <option value="eq">等于</option>
+                        <option value="gt">大于</option>
+                        <option value="lt">小于</option>
+                        <option value="gte">大于等于</option>
+                        <option value="lte">小于等于</option>
+                      </select>
+                      <input v-model="inventoryQtyVal" type="number" step="0.001" placeholder="数量" @keyup.enter="invQuery">
+                    </div>
+                  </template>
+                </div>
+              </filter-bar>
+
+              <!-- 进销存统计：期初 / 入库 / 出库 / 期末 -->
+              <template v-if="invMode==='flow'">
+                <div class="stat-grid ledger-stats">
+                  <div class="stat-card">
+                    <div class="stat-icon blue">◱</div>
+                    <div class="stat-body">
+                      <span class="stat-label">期初结存</span>
+                      <strong class="stat-value">{{ money2(invLgTotals.beginQty) }}</strong>
+                      <span class="stat-sub">成本 ¥{{ money(invLgTotals.beginAmount) }}</span>
+                    </div>
+                  </div>
+                  <div class="stat-card">
+                    <div class="stat-icon green">↓</div>
+                    <div class="stat-body">
+                      <span class="stat-label">本期入库</span>
+                      <strong class="stat-value pos-num">{{ money2(invLgTotals.inQty) }}</strong>
+                      <span class="stat-sub">金额 ¥{{ money(invLgTotals.inAmount) }}</span>
+                    </div>
+                  </div>
+                  <div class="stat-card">
+                    <div class="stat-icon red">↑</div>
+                    <div class="stat-body">
+                      <span class="stat-label">本期出库</span>
+                      <strong class="stat-value neg-num">{{ money2(invLgTotals.outQty) }}</strong>
+                      <span class="stat-sub">金额 ¥{{ money(invLgTotals.outAmount) }}</span>
+                    </div>
+                  </div>
+                  <div class="stat-card">
+                    <div class="stat-icon purple">◲</div>
+                    <div class="stat-body">
+                      <span class="stat-label">期末结存</span>
+                      <strong class="stat-value">{{ money2(invLgTotals.endQty) }}</strong>
+                      <span class="stat-sub">成本 ¥{{ money(invLgTotals.endAmount) }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 入库 / 出库 构成 -->
+                <div class="ledger-breakdown">
+                  <div class="lb-row">
+                    <span class="lb-tag in">入库构成</span>
+                    <span v-for="x in invLgInList" :key="'bi'+x.key" class="lb-item">{{ x.text }} <b>{{ money2(x.qty) }}</b></span>
+                    <span v-if="!invLgInList.length" class="lb-none">该区间没有入库</span>
+                  </div>
+                  <div class="lb-row">
+                    <span class="lb-tag out">出库构成</span>
+                    <span v-for="x in invLgOutList" :key="'bo'+x.key" class="lb-item">{{ x.text }} <b>{{ money2(x.qty) }}</b></span>
+                    <span v-if="!invLgOutList.length" class="lb-none">该区间没有出库</span>
+                  </div>
+                </div>
+
+                <div class="panel-body no-pad">
+                  <table class="data-table ledger-table" :style="{width: invTableWidth + 'px'}">
+                    <colgroup>
+                      <col v-for="c in visibleInvCols" :key="'col' + c.key" :style="{width: (invColW[c.key] || c.w) + 'px'}">
+                    </colgroup>
+                    <thead><tr>
+                      <th v-for="c in visibleInvCols" :key="'th' + c.key" :class="{num: c.num}">{{ c.label }}</th>
+                    </tr></thead>
+                    <tbody>
+                      <template v-for="r in invLgRows" :key="r.productId">
+                        <tr class="clickable" @click="toggleInvLgRow(r.productId)">
+                          <td v-for="c in visibleInvCols" :key="'td' + c.key" :class="[c.num ? 'num' : '', c.key === 'sku' || c.key === 'barcode' ? 'mono' : '', c.key === 'name' ? 'ellipsis' : '']"
+                              :title="c.key === 'name' ? r.name : ''">
+                            <template v-if="c.key === 'name'">
+                              <span class="ledger-caret">{{ invLgOpen[r.productId] ? '▾' : '▸' }}</span>{{ r.name }}<span v-if="r.unit" class="ledger-unit">{{ r.unit }}</span>
+                            </template>
+                            <template v-else>{{ invColVal(r, c) }}</template>
+                          </td>
+                        </tr>
+                        <tr v-if="invLgOpen[r.productId]" class="ledger-detail">
+                          <td :colspan="visibleInvCols.length">
+                            <div class="ld-wrap">
+                              <div class="ld-col">
+                                <span class="ld-title">入库构成</span>
+                                <span v-for="x in invLgItems(r,'in')" :key="'i'+x.key" class="ld-item">{{ x.text }} <b>{{ money2(x.qty) }}</b></span>
+                                <span v-if="!invLgItems(r,'in').length" class="ld-none">本期无入库</span>
+                              </div>
+                              <div class="ld-col">
+                                <span class="ld-title">出库构成</span>
+                                <span v-for="x in invLgItems(r,'out')" :key="'o'+x.key" class="ld-item">{{ x.text }} <b>{{ money2(x.qty) }}</b></span>
+                                <span v-if="!invLgItems(r,'out').length" class="ld-none">本期无出库</span>
+                              </div>
+                              <div class="ld-col">
+                                <span class="ld-title">核算</span>
+                                <span class="ld-item">期初 <b>{{ money2(r.beginQty) }}</b></span>
+                                <span class="ld-item">＋ 入库 <b>{{ money2(r.inQty) }}</b></span>
+                                <span class="ld-item">－ 出库 <b>{{ money2(r.outQty) }}</b></span>
+                                <span class="ld-item">＝ 期末 <b>{{ money2(r.endQty) }}</b></span>
+                                <span class="ld-item">单位成本 <b>¥{{ money(r.costPrice) }}</b></span>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      </template>
+                      <tr v-if="!invLgRows.length"><td :colspan="visibleInvCols.length" class="empty">该区间没有库存数据</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <Pager :page="invLgPage" :size="invLgSize" :total="invLgTotal"
+                       @update:page="v=>{invLgPage=v;loadInventoryLedger()}" @update:size="v=>{invLgSize=v;invLgPage=1;loadInventoryLedger()}"/>
+              </template>
+
+              <!-- 当前库存快照 -->
+              <template v-else>
+                <div class="panel-body no-pad">
+                  <table class="data-table stock-tbl">
+                    <thead><tr><th>ID</th><th>仓库</th><th>商品</th><th>在库数量</th><th>多包装库存</th><th>锁定</th><th>可用</th><th>安全库存</th><th>成本价</th><th>状态</th></tr></thead>
+                    <tbody>
+                      <tr v-for="iv in inventory" :key="iv.id">
+                        <td>{{ iv.id }}</td><td>{{ iv.warehouseName }}</td><td>{{ iv.productName }}</td>
+                        <td>{{ iv.quantity }}</td>
+                        <td class="pkg-cell">{{ iv.packageText || '—' }}</td>
+                        <td>{{ iv.lockedQuantity }}</td>
+                        <td :class="{'text-red bold': iv.status!==1}">{{ iv.availableQuantity }}</td>
+                        <td>{{ iv.safetyStock }}</td><td>¥{{ money(iv.costPrice) }}</td>
+                        <td><span class="badge" :class="'st-'+iv.status">{{ ['','正常','预警','缺货'][iv.status] }}</span></td>
+                      </tr>
+                      <tr v-if="!inventory.length && reqBusy('/inventory')"><td colspan="10" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                      <tr v-else-if="!inventory.length"><td colspan="10" class="empty">暂无库存数据</td></tr>
+                    </tbody>
+                    <!-- 表尾合计行（1.54.0）：本页在库/锁定/可用/安全库存合计，与上方列一一对应 -->
+                    <tfoot v-if="inventory.length">
+                      <tr class="sum-row">
+                        <td></td><td>本页合计</td><td>{{ inventory.length }} 条</td>
+                        <td>{{ num3(invPageSum.quantity) }}</td>
+                        <td></td>
+                        <td>{{ num3(invPageSum.locked) }}</td>
+                        <td>{{ num3(invPageSum.available) }}</td>
+                        <td>{{ num3(invPageSum.safety) }}</td>
+                        <td></td><td></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+                <Pager :busy="reqBusy('/inventory')" :page="inventoryPage" :size="inventorySize" :total="inventoryTotal"
+                       @update:page="v=>{inventoryPage=v;loadInventory()}" @update:size="v=>{inventorySize=v;loadInventory()}"/>
+              </template>
+            </div>
+          </section>

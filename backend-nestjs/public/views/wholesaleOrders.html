@@ -1,0 +1,57 @@
+                    <section v-if="pageTabsOn.wholesaleOrders" v-show="page==='wholesaleOrders'" class="page wl-wide">
+            <div class="panel">
+              <div class="panel-head"><h3>批发订单</h3>
+                <div class="head-tools">
+                  <input v-model="wlOrderKeyword" placeholder="批发单号 / 客户" class="tool-input" @keyup.enter="reloadWlOrders">
+                  <select v-model="wlOrderStatus" class="tool-select" @change="reloadWlOrders">
+                    <option :value="undefined">全部状态</option>
+                    <option v-for="s in WL_ORDER_STATUS" :key="s.value" :value="s.value">{{ s.displayName || s.name }}</option>
+                  </select>
+                  <button class="btn" @click="reloadWlOrders">查询</button>
+                  <button class="btn primary" @click="showWlOrderModal">+ 新增批发单</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table">
+                  <thead><tr><th>批发单号</th><th>客户</th><th>等级</th><th>数量</th><th>批发金额 / 已退</th><th>成本 / 毛利</th><th>状态</th><th>开单时间</th><th>备注</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr v-for="o in wlOrders" :key="o.id" @dblclick="showWlDetail(o)">
+                      <td class="mono">{{ o.orderNo }}</td>
+                      <td class="bold">{{ o.customerName }}</td>
+                      <td>{{ o.levelName || '-' }}</td>
+                      <td>{{ money2(o.totalQty) }}</td>
+                      <td><span class="wl-two bold">¥{{ money(o.totalAmount) }}</span><span class="wl-two sub">{{ o.returnAmount ? '已退 ¥'+money(o.returnAmount) : '未退' }}</span></td>
+                      <td><span class="wl-two sub">成本 ¥{{ money(o.costAmount) }}</span><span class="wl-two">毛利 ¥{{ money(o.profitAmount) }}</span></td>
+                      <td><span class="badge" :class="wlOrderStatusCls(o.status)">{{ wlOrderStatusText(o.status) }}</span></td>
+                      <td class="time">{{ fmtTime(o.createdAt) }}</td>
+                      <td class="ellipsis">{{ o.remark || '-' }}</td>
+                      <td class="nowrap">
+                        <button class="link-btn" @click="showWlDetail(o)">详情</button>
+                        <button v-if="o.status===1" class="link-btn" @click="shipWlOrder(o)">出库</button>
+                        <button v-if="o.status===1" class="link-btn danger" @click="cancelWlOrder(o)">作废</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!wlOrders.length && reqBusy('/wholesale/orders')"><td colspan="10" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!wlOrders.length"><td colspan="10" class="empty">暂无批发单，点击右上角新增</td></tr>
+                  </tbody>
+                  <!-- 表尾合计行（1.54.0）：本页数量/批发金额/已退/成本/毛利，口径与上方两列一致 -->
+                  <tfoot v-if="wlOrders.length">
+                    <tr class="sum-row">
+                      <td>本页合计</td>
+                      <td>{{ wlOrders.length }} 张</td>
+                      <td></td>
+                      <td>{{ money2(wlPageSum.qty) }}</td>
+                      <td><span class="wl-two bold">¥{{ money(wlPageSum.amount) }}</span><span class="wl-two sub">已退 ¥{{ money(wlPageSum.returned) }}</span></td>
+                      <td><span class="wl-two sub">成本 ¥{{ money(wlPageSum.cost) }}</span><span class="wl-two">毛利 ¥{{ money(wlPageSum.profit) }}</span></td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <Pager :busy="reqBusy('/wholesale/orders')" :page="wlOrderPage" :size="wlOrderSize" :total="wlOrderTotal"
+                     @update:page="v=>{wlOrderPage=v;loadWlOrders()}" @update:size="v=>{wlOrderSize=v;wlOrderPage=1;loadWlOrders()}"/>
+            </div>
+          </section>

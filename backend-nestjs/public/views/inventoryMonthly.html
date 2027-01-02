@@ -1,0 +1,67 @@
+          <section v-if="pageTabsOn.inventoryMonthly" v-show="page==='inventoryMonthly'" class="page">
+            <div class="rpt-toolbar">
+              <span class="rpt-label">统计月份</span>
+              <button class="btn-ghost" @click="shiftStockMonth(-1)">上一月</button>
+              <date-pick month-only  v-model="stockMonth" class="tool-input" @change="loadInventoryMonthly"></date-pick>
+              <button class="btn-ghost" @click="shiftStockMonth(1)">下一月</button>
+              <button class="btn" @click="loadInventoryMonthly">查询</button>
+              <span class="rpt-split"></span>
+              <input v-model="stockKeyword" class="tool-input" placeholder="商品名 / 条码">
+              <label class="rpt-check"><input type="checkbox" v-model="stockOnlyMoved"> 只看有出入库</label>
+              <span class="rpt-hint">{{ stockRpt.start }} 至 {{ stockRpt.end }}　显示 {{ stockRows.length }} / {{ stockRpt.activeRows }} 个商品</span>
+            </div>
+            <div class="stat-grid">
+              <div class="stat-card">
+                <div class="stat-icon blue">◱</div>
+                <div class="stat-body"><span class="stat-label">期初库存</span><strong class="stat-value">{{ money2(stockRpt.totals.beginQty) }}</strong></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon green">↓</div>
+                <div class="stat-body"><span class="stat-label">本期入库</span><strong class="stat-value">{{ money2(stockRpt.totals.inQty) }}</strong></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon red">↑</div>
+                <div class="stat-body"><span class="stat-label">本期出库</span><strong class="stat-value">{{ money2(stockRpt.totals.outQty) }}</strong></div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon purple">◲</div>
+                <div class="stat-body"><span class="stat-label">期末库存</span><strong class="stat-value">{{ money2(stockRpt.totals.endQty) }}</strong></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <h3>进销存明细</h3>
+                <span class="rpt-hint">入库金额 ¥{{ money(stockRpt.totals.inAmount) }}　出库金额 ¥{{ money(stockRpt.totals.outAmount) }}</span>
+              </div>
+              <div class="panel-body no-pad rpt-scroll tall">
+                <table class="data-table">
+                  <thead><tr><th>商品</th><th>条码</th><th>单位</th><th>期初</th><th>入库</th><th>出库</th><th>期末</th><th>入库金额</th><th>出库金额</th></tr></thead>
+                  <tbody>
+                    <tr v-for="r in stockRows" :key="r.productId">
+                      <td class="ellipsis" :title="r.name">{{ r.name }}</td>
+                      <td class="mono">{{ r.barcode }}</td>
+                      <td class="nowrap">{{ r.unit }}</td>
+                      <td>{{ money2(r.beginQty) }}</td>
+                      <td class="pos-num">{{ money2(r.inQty) }}</td>
+                      <td class="neg-num">{{ money2(r.outQty) }}</td>
+                      <td><strong>{{ money2(r.endQty) }}</strong></td>
+                      <td>¥{{ money(r.inAmount) }}</td>
+                      <td>¥{{ money(r.outAmount) }}</td>
+                    </tr>
+                    <tr v-if="!stockRows.length"><td colspan="9" class="empty">该月份没有库存变动</td></tr>
+                  </tbody>
+                  <tfoot v-if="stockRows.length">
+                    <tr class="sum-row">
+                      <td colspan="3">本页合计 {{ stockRows.length }} 条</td>
+                      <td>{{ money2(stockRows.reduce((s,r)=>s+Number(r.beginQty||0),0)) }}</td>
+                      <td>{{ money2(stockRows.reduce((s,r)=>s+Number(r.inQty||0),0)) }}</td>
+                      <td>{{ money2(stockRows.reduce((s,r)=>s+Number(r.outQty||0),0)) }}</td>
+                      <td class="bold">{{ money2(stockRows.reduce((s,r)=>s+Number(r.endQty||0),0)) }}</td>
+                      <td>¥{{ money(stockRows.reduce((s,r)=>s+Number(r.inAmount||0),0)) }}</td>
+                      <td>¥{{ money(stockRows.reduce((s,r)=>s+Number(r.outAmount||0),0)) }}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          </section>

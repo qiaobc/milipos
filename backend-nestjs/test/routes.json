@@ -1,0 +1,3243 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/auth/login",
+    "controller": "auth/auth.controller.ts",
+    "line": 11,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "controller": "auth/auth.controller.ts",
+    "line": 18,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/logout",
+    "controller": "auth/auth.controller.ts",
+    "line": 26,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/auth/profile",
+    "controller": "auth/auth.controller.ts",
+    "line": 32,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/auth/password",
+    "controller": "auth/auth.controller.ts",
+    "line": 40,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/password",
+    "controller": "auth/auth.controller.ts",
+    "line": 49,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/profile-tools",
+    "controller": "auth/auth.controller.ts",
+    "line": 60,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/health",
+    "controller": "common/health.controller.ts",
+    "line": 19,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/analysis/meta",
+    "controller": "modules/analysis/analysis.controller.ts",
+    "line": 16,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/analysis/:key",
+    "controller": "modules/analysis/analysis.controller.ts",
+    "line": 23,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/product-categories/tree",
+    "controller": "modules/archive/archive.controller.ts",
+    "line": 17,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/product-categories/options",
+    "controller": "modules/archive/archive.controller.ts",
+    "line": 21,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/product-categories",
+    "controller": "modules/archive/archive.controller.ts",
+    "line": 25,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/product-categories/:id",
+    "controller": "modules/archive/archive.controller.ts",
+    "line": 29,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/product-categories/:id",
+    "controller": "modules/archive/archive.controller.ts",
+    "line": 33,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/brands",
+    "controller": "modules/archive/archive.controller.ts",
+    "line": 38,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/brands",
+    "controller": "modules/archive/archive.controller.ts",
+    "line": 42,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/brands/:id",
+    "controller": "modules/archive/archive.controller.ts",
+    "line": 46,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/brands/:id",
+    "controller": "modules/archive/archive.controller.ts",
+    "line": 50,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/product-units",
+    "controller": "modules/archive/archive.controller.ts",
+    "line": 55,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/product-units",
+    "controller": "modules/archive/archive.controller.ts",
+    "line": 59,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/product-units/:id",
+    "controller": "modules/archive/archive.controller.ts",
+    "line": 63,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/product-units/:id",
+    "controller": "modules/archive/archive.controller.ts",
+    "line": 67,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/biz-scope/list",
+    "controller": "modules/bizscope/bizscope.controller.ts",
+    "line": 14,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/biz-scope/options",
+    "controller": "modules/bizscope/bizscope.controller.ts",
+    "line": 18,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/biz-scope/detail/:id",
+    "controller": "modules/bizscope/bizscope.controller.ts",
+    "line": 22,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/biz-scope/save",
+    "controller": "modules/bizscope/bizscope.controller.ts",
+    "line": 26,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/biz-scope/remove/:id",
+    "controller": "modules/bizscope/bizscope.controller.ts",
+    "line": 31,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/biz-scope/rebuild/:id",
+    "controller": "modules/bizscope/bizscope.controller.ts",
+    "line": 36,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/biz-scope/rebuild-all",
+    "controller": "modules/bizscope/bizscope.controller.ts",
+    "line": 41,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/biz-scope/product/:id",
+    "controller": "modules/bizscope/bizscope.controller.ts",
+    "line": 46,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/biz-scope/product-set",
+    "controller": "modules/bizscope/bizscope.controller.ts",
+    "line": 50,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/coupons",
+    "controller": "modules/coupon/coupon.controller.ts",
+    "line": 14,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/coupons/instances",
+    "controller": "modules/coupon/coupon.controller.ts",
+    "line": 21,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/coupons/member/:memberId",
+    "controller": "modules/coupon/coupon.controller.ts",
+    "line": 26,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/coupons/scope-names",
+    "controller": "modules/coupon/coupon.controller.ts",
+    "line": 30,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/coupons/preview",
+    "controller": "modules/coupon/coupon.controller.ts",
+    "line": 37,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/coupons",
+    "controller": "modules/coupon/coupon.controller.ts",
+    "line": 41,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/coupons/:id",
+    "controller": "modules/coupon/coupon.controller.ts",
+    "line": 46,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/coupons/:id/status",
+    "controller": "modules/coupon/coupon.controller.ts",
+    "line": 51,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/coupons/:id/issue",
+    "controller": "modules/coupon/coupon.controller.ts",
+    "line": 58,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/coupons/codes/lookup",
+    "controller": "modules/coupon/coupon.controller.ts",
+    "line": 63,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/coupons/codes/barcodes",
+    "controller": "modules/coupon/coupon.controller.ts",
+    "line": 71,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/coupons/:id/codes",
+    "controller": "modules/coupon/coupon.controller.ts",
+    "line": 76,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/coupons/:id/codes",
+    "controller": "modules/coupon/coupon.controller.ts",
+    "line": 81,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/coupons/:id/codes/batch-void",
+    "controller": "modules/coupon/coupon.controller.ts",
+    "line": 86,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/coupons/codes/:codeId/void",
+    "controller": "modules/coupon/coupon.controller.ts",
+    "line": 93,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/coupons/:id",
+    "controller": "modules/coupon/coupon.controller.ts",
+    "line": 98,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/customer/login",
+    "controller": "modules/customer/customer.controller.ts",
+    "line": 21,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/customer/change-password",
+    "controller": "modules/customer/customer.controller.ts",
+    "line": 27,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/customer/me",
+    "controller": "modules/customer/customer.controller.ts",
+    "line": 36,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/customer/sign-in",
+    "controller": "modules/customer/customer.controller.ts",
+    "line": 43,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/customer/orders",
+    "controller": "modules/customer/customer.controller.ts",
+    "line": 50,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/customer/points-log",
+    "controller": "modules/customer/customer.controller.ts",
+    "line": 57,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/customer/coupons",
+    "controller": "modules/customer/customer.controller.ts",
+    "line": 64,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/customer/coupon-mall",
+    "controller": "modules/customer/customer.controller.ts",
+    "line": 71,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/customer/coupon-exchange",
+    "controller": "modules/customer/customer.controller.ts",
+    "line": 78,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/customer/sale-mall",
+    "controller": "modules/customer/customer.controller.ts",
+    "line": 85,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/customer/sale-buy",
+    "controller": "modules/customer/customer.controller.ts",
+    "line": 92,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/customer/sale-order/:orderNo",
+    "controller": "modules/customer/customer.controller.ts",
+    "line": 101,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/customer/entry-qr.png",
+    "controller": "modules/customer/customer.controller.ts",
+    "line": 112,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/customer/qr.png",
+    "controller": "modules/customer/customer.controller.ts",
+    "line": 127,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/customer/coupon-barcode.png",
+    "controller": "modules/customer/customer.controller.ts",
+    "line": 147,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/customer/coupon-qr.png",
+    "controller": "modules/customer/customer.controller.ts",
+    "line": 179,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboard/overview",
+    "controller": "modules/dashboard/dashboard.controller.ts",
+    "line": 13,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboard/alerts",
+    "controller": "modules/dashboard/dashboard.controller.ts",
+    "line": 24,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboard/pending",
+    "controller": "modules/dashboard/dashboard.controller.ts",
+    "line": 30,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboard/top",
+    "controller": "modules/dashboard/dashboard.controller.ts",
+    "line": 36,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboard/summary",
+    "controller": "modules/dashboard/dashboard.controller.ts",
+    "line": 43,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboard/trend",
+    "controller": "modules/dashboard/dashboard.controller.ts",
+    "line": 47,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboard/trend-hours",
+    "controller": "modules/dashboard/dashboard.controller.ts",
+    "line": 51,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboard/payment-mix",
+    "controller": "modules/dashboard/dashboard.controller.ts",
+    "line": 57,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboard/reminders",
+    "controller": "modules/dashboard/dashboard.controller.ts",
+    "line": 61,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/data-io/types",
+    "controller": "modules/data-io/data-io.controller.ts",
+    "line": 14,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/data-io/:type/template",
+    "controller": "modules/data-io/data-io.controller.ts",
+    "line": 20,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/data-io/:type/export",
+    "controller": "modules/data-io/data-io.controller.ts",
+    "line": 27,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/data-io/:type/check",
+    "controller": "modules/data-io/data-io.controller.ts",
+    "line": 34,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/data-io/:type/import",
+    "controller": "modules/data-io/data-io.controller.ts",
+    "line": 41,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/distribution/warehouses",
+    "controller": "modules/distribution/distribution.controller.ts",
+    "line": 18,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/distribution/in-transit",
+    "controller": "modules/distribution/distribution.controller.ts",
+    "line": 24,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/distributions",
+    "controller": "modules/distribution/distribution.controller.ts",
+    "line": 30,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/distributions/:id",
+    "controller": "modules/distribution/distribution.controller.ts",
+    "line": 46,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/distributions",
+    "controller": "modules/distribution/distribution.controller.ts",
+    "line": 50,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/distributions/:id/ship",
+    "controller": "modules/distribution/distribution.controller.ts",
+    "line": 54,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/distributions/:id/receive",
+    "controller": "modules/distribution/distribution.controller.ts",
+    "line": 58,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/distributions/:id",
+    "controller": "modules/distribution/distribution.controller.ts",
+    "line": 64,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/distribution-diffs",
+    "controller": "modules/distribution/distribution.controller.ts",
+    "line": 68,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/distribution-requests",
+    "controller": "modules/distribution/distribution.controller.ts",
+    "line": 76,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/distribution-requests/:id",
+    "controller": "modules/distribution/distribution.controller.ts",
+    "line": 87,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/distribution-requests",
+    "controller": "modules/distribution/distribution.controller.ts",
+    "line": 91,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/distribution-requests/:id/audit",
+    "controller": "modules/distribution/distribution.controller.ts",
+    "line": 95,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/distribution-requests/:id/cancel",
+    "controller": "modules/distribution/distribution.controller.ts",
+    "line": 101,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/fusion/admin/config",
+    "controller": "modules/fusion-pos/fusion-pos.admin.controller.ts",
+    "line": 19,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/fusion/admin/config",
+    "controller": "modules/fusion-pos/fusion-pos.admin.controller.ts",
+    "line": 26,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/fusion/admin/selfcheck",
+    "controller": "modules/fusion-pos/fusion-pos.admin.controller.ts",
+    "line": 42,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/fusion/admin/provision",
+    "controller": "modules/fusion-pos/fusion-pos.admin.controller.ts",
+    "line": 49,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/fusion/admin/authorize",
+    "controller": "modules/fusion-pos/fusion-pos.admin.controller.ts",
+    "line": 56,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/fusion/admin/bind-state",
+    "controller": "modules/fusion-pos/fusion-pos.admin.controller.ts",
+    "line": 63,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/fusion/admin/device",
+    "controller": "modules/fusion-pos/fusion-pos.admin.controller.ts",
+    "line": 70,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/fusion/admin/device",
+    "controller": "modules/fusion-pos/fusion-pos.admin.controller.ts",
+    "line": 77,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/fusion/admin/device/unbind",
+    "controller": "modules/fusion-pos/fusion-pos.admin.controller.ts",
+    "line": 84,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/fusion/admin/device/delete",
+    "controller": "modules/fusion-pos/fusion-pos.admin.controller.ts",
+    "line": 91,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/fusion/admin/device/update",
+    "controller": "modules/fusion-pos/fusion-pos.admin.controller.ts",
+    "line": 98,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/fusion/admin/orders",
+    "controller": "modules/fusion-pos/fusion-pos.admin.controller.ts",
+    "line": 105,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/fusion/admin/refunds",
+    "controller": "modules/fusion-pos/fusion-pos.admin.controller.ts",
+    "line": 112,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/fusion/order",
+    "controller": "modules/fusion-pos/fusion-pos.open.controller.ts",
+    "line": 17,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/fusion/query",
+    "controller": "modules/fusion-pos/fusion-pos.open.controller.ts",
+    "line": 23,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/fusion/refund",
+    "controller": "modules/fusion-pos/fusion-pos.open.controller.ts",
+    "line": 29,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/fusion/refundquery",
+    "controller": "modules/fusion-pos/fusion-pos.open.controller.ts",
+    "line": 35,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/fusion/auth-callback",
+    "controller": "modules/fusion-pos/fusion-pos.open.controller.ts",
+    "line": 41,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/member-categories",
+    "controller": "modules/member/member-category.controller.ts",
+    "line": 14,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/member-categories",
+    "controller": "modules/member/member-category.controller.ts",
+    "line": 19,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/member-categories/:id",
+    "controller": "modules/member/member-category.controller.ts",
+    "line": 24,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/member-categories/:id/status",
+    "controller": "modules/member/member-category.controller.ts",
+    "line": 29,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/member-categories/:id",
+    "controller": "modules/member/member-category.controller.ts",
+    "line": 36,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/members",
+    "controller": "modules/member/member.controller.ts",
+    "line": 14,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/members/field-settings",
+    "controller": "modules/member/member.controller.ts",
+    "line": 20,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/members/field-settings",
+    "controller": "modules/member/member.controller.ts",
+    "line": 24,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/members/identify/:keyword",
+    "controller": "modules/member/member.controller.ts",
+    "line": 29,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/members/:id",
+    "controller": "modules/member/member.controller.ts",
+    "line": 33,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/members",
+    "controller": "modules/member/member.controller.ts",
+    "line": 37,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/members/:id",
+    "controller": "modules/member/member.controller.ts",
+    "line": 42,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/members/:id",
+    "controller": "modules/member/member.controller.ts",
+    "line": 47,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/members/:id/category",
+    "controller": "modules/member/member.controller.ts",
+    "line": 52,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/members/:id/recharge",
+    "controller": "modules/member/member.controller.ts",
+    "line": 59,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/members/:id/taimi-sync",
+    "controller": "modules/member/member.controller.ts",
+    "line": 71,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/members/:id/reset-password",
+    "controller": "modules/member/member.controller.ts",
+    "line": 76,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/members/:id/ledger",
+    "controller": "modules/member/member.controller.ts",
+    "line": 83,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/members/ledger/:logId/reverse",
+    "controller": "modules/member/member.controller.ts",
+    "line": 91,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/member/search",
+    "controller": "modules/member-compat/member-compat.controller.ts",
+    "line": 18,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/member/lookup",
+    "controller": "modules/member-compat/member-compat.controller.ts",
+    "line": 24,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/member/quick",
+    "controller": "modules/member-compat/member-compat.controller.ts",
+    "line": 30,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/member/recharge",
+    "controller": "modules/member-compat/member-compat.controller.ts",
+    "line": 37,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/member/wallet-logs",
+    "controller": "modules/member-compat/member-compat.controller.ts",
+    "line": 44,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/orders",
+    "controller": "modules/order/order.controller.ts",
+    "line": 15,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/orders/pay",
+    "controller": "modules/order/order.controller.ts",
+    "line": 30,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/orders/no/:orderNo",
+    "controller": "modules/order/order.controller.ts",
+    "line": 42,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/orders/:id/cancel",
+    "controller": "modules/order/order.controller.ts",
+    "line": 46,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/orders/payment-options",
+    "controller": "modules/order/order.controller.ts",
+    "line": 53,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/orders/:id",
+    "controller": "modules/order/order.controller.ts",
+    "line": 57,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/orders",
+    "controller": "modules/order/order.controller.ts",
+    "line": 61,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/store-types",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 17,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/stores/options",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 28,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/stores",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 33,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/stores",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 37,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/stores/:id",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 41,
+    "hasParam": true
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/stores/:id/status",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 45,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/stores/:id",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 51,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/warehouse-categories",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 56,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/warehouses",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 60,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/warehouses",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 64,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/warehouses/:id",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 68,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/warehouses/:id",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 72,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/payment-methods",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 77,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/payment-methods",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 81,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/payment-methods/:id",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 85,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/payment-methods/:id",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 91,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/payment-methods/:id/stores",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 95,
+    "hasParam": true
+  },
+  {
+    "method": "PUT",
+    "path": "/api/payment-methods/:id/stores",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 99,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/payment-methods/for-store/:storeId",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 105,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/payment-methods/channel-env-presets",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 112,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/payment-methods/channel-config/:code",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 116,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos-login/summary",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 124,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos-login/stores",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 128,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos-login/logs",
+    "controller": "modules/organization/organization.controller.ts",
+    "line": 132,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos/setup/probe",
+    "controller": "modules/organization/pos-setup.controller.ts",
+    "line": 23,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/payments/create",
+    "controller": "modules/payment/payment.controller.ts",
+    "line": 15,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/payments/qr",
+    "controller": "modules/payment/payment.controller.ts",
+    "line": 23,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/payments/query",
+    "controller": "modules/payment/payment.controller.ts",
+    "line": 29,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/payments/notify/:channel",
+    "controller": "modules/payment/payment.notify.controller.ts",
+    "line": 17,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/points/rules",
+    "controller": "modules/points/points.controller.ts",
+    "line": 15,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/points/rules",
+    "controller": "modules/points/points.controller.ts",
+    "line": 20,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/points/rules/:id",
+    "controller": "modules/points/points.controller.ts",
+    "line": 25,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/points/rules/:id/status",
+    "controller": "modules/points/points.controller.ts",
+    "line": 30,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/points/rules/:id",
+    "controller": "modules/points/points.controller.ts",
+    "line": 37,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/points/deduct-rules",
+    "controller": "modules/points/points.controller.ts",
+    "line": 43,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/points/deduct-rules",
+    "controller": "modules/points/points.controller.ts",
+    "line": 48,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/points/deduct-rules/:id",
+    "controller": "modules/points/points.controller.ts",
+    "line": 53,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/points/deduct-rules/:id/status",
+    "controller": "modules/points/points.controller.ts",
+    "line": 58,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/points/deduct-rules/:id",
+    "controller": "modules/points/points.controller.ts",
+    "line": 65,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/points/scope-names",
+    "controller": "modules/points/points.controller.ts",
+    "line": 71,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/points/pos-context",
+    "controller": "modules/points/points.controller.ts",
+    "line": 78,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos/products",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 20,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos/categories",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 26,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos/config",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 32,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/pos/config",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 38,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos/perms",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 45,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pay-method/list",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 51,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/pos/checkout",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 57,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos/orders/lookup",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 64,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos/orders/detail",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 70,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/pos/orders/:id/return",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 76,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos/today",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 82,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos/product/by-code",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 88,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/pos/goods/quick-create",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 94,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos/promotions",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 101,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/pos/promotion/calc",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 104,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos/point-rule",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 108,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos/screen",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 111,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos/recommend",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 114,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos/shift/current",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 117,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/pos/shift/open",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 121,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/pos/shift/close",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 125,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos/shift/prize-summary",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 129,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/member/usable-coupons/:id",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 133,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/version.php",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 138,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/download.php",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 144,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/log.php",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 150,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/syslog.php",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 156,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/shop/support",
+    "controller": "modules/pos-compat/pos-compat.controller.ts",
+    "line": 162,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/price-changes/price-types",
+    "controller": "modules/price/price-change.controller.ts",
+    "line": 14,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/price-changes",
+    "controller": "modules/price/price-change.controller.ts",
+    "line": 20,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/price-changes/price-preview",
+    "controller": "modules/price/price-change.controller.ts",
+    "line": 25,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/price-changes/scale-items/by-no/:no",
+    "controller": "modules/price/price-change.controller.ts",
+    "line": 30,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/price-changes/:id/scale-items",
+    "controller": "modules/price/price-change.controller.ts",
+    "line": 34,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/price-changes/:id",
+    "controller": "modules/price/price-change.controller.ts",
+    "line": 38,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/price-changes",
+    "controller": "modules/price/price-change.controller.ts",
+    "line": 43,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/price-changes/:id",
+    "controller": "modules/price/price-change.controller.ts",
+    "line": 48,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/price-changes/:id/audit",
+    "controller": "modules/price/price-change.controller.ts",
+    "line": 53,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/price-changes/:id/void",
+    "controller": "modules/price/price-change.controller.ts",
+    "line": 58,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/price-changes/:id",
+    "controller": "modules/price/price-change.controller.ts",
+    "line": 63,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/print-templates",
+    "controller": "modules/print-template/print-template.controller.ts",
+    "line": 15,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/print-templates/active",
+    "controller": "modules/print-template/print-template.controller.ts",
+    "line": 19,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/print-templates/:id",
+    "controller": "modules/print-template/print-template.controller.ts",
+    "line": 23,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/print-templates",
+    "controller": "modules/print-template/print-template.controller.ts",
+    "line": 27,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/print-templates/:id",
+    "controller": "modules/print-template/print-template.controller.ts",
+    "line": 31,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/print-templates/:id",
+    "controller": "modules/print-template/print-template.controller.ts",
+    "line": 35,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/print-templates/:id/default",
+    "controller": "modules/print-template/print-template.controller.ts",
+    "line": 39,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/prize/records",
+    "controller": "modules/prize/prize.controller.ts",
+    "line": 14,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/prize/summary",
+    "controller": "modules/prize/prize.controller.ts",
+    "line": 19,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/prize/deductions",
+    "controller": "modules/prize/prize.controller.ts",
+    "line": 24,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/prize/deductions/:id/settle",
+    "controller": "modules/prize/prize.controller.ts",
+    "line": 29,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/process/orders",
+    "controller": "modules/process/process.controller.ts",
+    "line": 15,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/process/summary",
+    "controller": "modules/process/process.controller.ts",
+    "line": 19,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/process/orders/:id",
+    "controller": "modules/process/process.controller.ts",
+    "line": 23,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/process/orders",
+    "controller": "modules/process/process.controller.ts",
+    "line": 27,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/process/orders/:id",
+    "controller": "modules/process/process.controller.ts",
+    "line": 31,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/process/orders/:id/audit",
+    "controller": "modules/process/process.controller.ts",
+    "line": 35,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/process/orders/:id/void",
+    "controller": "modules/process/process.controller.ts",
+    "line": 39,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/process/orders/preview",
+    "controller": "modules/process/process.controller.ts",
+    "line": 43,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/process/orders/batch",
+    "controller": "modules/process/process.controller.ts",
+    "line": 47,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/process/boms",
+    "controller": "modules/process/process.controller.ts",
+    "line": 51,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/process/boms/:id",
+    "controller": "modules/process/process.controller.ts",
+    "line": 55,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/process/boms/by-product/:productId",
+    "controller": "modules/process/process.controller.ts",
+    "line": 59,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/process/boms",
+    "controller": "modules/process/process.controller.ts",
+    "line": 65,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/process/boms/:id",
+    "controller": "modules/process/process.controller.ts",
+    "line": 69,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/process/boms/:id",
+    "controller": "modules/process/process.controller.ts",
+    "line": 73,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/products",
+    "controller": "modules/product/product.controller.ts",
+    "line": 14,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/scale-list",
+    "controller": "modules/product/product.controller.ts",
+    "line": 30,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/sync/all",
+    "controller": "modules/product/product.controller.ts",
+    "line": 34,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/barcode/:barcode",
+    "controller": "modules/product/product.controller.ts",
+    "line": 43,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/next-fresh-barcode",
+    "controller": "modules/product/product.controller.ts",
+    "line": 47,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/gen-barcode",
+    "controller": "modules/product/product.controller.ts",
+    "line": 51,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/:id",
+    "controller": "modules/product/product.controller.ts",
+    "line": 57,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/:id/packages",
+    "controller": "modules/product/product.controller.ts",
+    "line": 61,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/:id/grades",
+    "controller": "modules/product/product.controller.ts",
+    "line": 65,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/:id/store-prices",
+    "controller": "modules/product/product.controller.ts",
+    "line": 69,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/products/:id/store-suppliers",
+    "controller": "modules/product/product.controller.ts",
+    "line": 74,
+    "hasParam": true
+  },
+  {
+    "method": "PUT",
+    "path": "/api/products/:id/store-suppliers/:storeId",
+    "controller": "modules/product/product.controller.ts",
+    "line": 79,
+    "hasParam": true
+  },
+  {
+    "method": "PUT",
+    "path": "/api/products/:id/grades",
+    "controller": "modules/product/product.controller.ts",
+    "line": 86,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/products",
+    "controller": "modules/product/product.controller.ts",
+    "line": 93,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/products/:id",
+    "controller": "modules/product/product.controller.ts",
+    "line": 98,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/products/:id",
+    "controller": "modules/product/product.controller.ts",
+    "line": 103,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/product-status/rules",
+    "controller": "modules/product-status/product-status.controller.ts",
+    "line": 14,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/product-status/rules",
+    "controller": "modules/product-status/product-status.controller.ts",
+    "line": 18,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/product-status/scan",
+    "controller": "modules/product-status/product-status.controller.ts",
+    "line": 23,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/product-status/pending",
+    "controller": "modules/product-status/product-status.controller.ts",
+    "line": 28,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/product-status/pending/:id/confirm",
+    "controller": "modules/product-status/product-status.controller.ts",
+    "line": 34,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/product-status/pending/:id/ignore",
+    "controller": "modules/product-status/product-status.controller.ts",
+    "line": 39,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/product-status/pending/confirm-all",
+    "controller": "modules/product-status/product-status.controller.ts",
+    "line": 44,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/product-status/set",
+    "controller": "modules/product-status/product-status.controller.ts",
+    "line": 49,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/promotion/modes",
+    "controller": "modules/promotion/promotion.controller.ts",
+    "line": 14,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/promotion/list",
+    "controller": "modules/promotion/promotion.controller.ts",
+    "line": 18,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/promotion/conflicts",
+    "controller": "modules/promotion/promotion.controller.ts",
+    "line": 23,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/promotion/:id",
+    "controller": "modules/promotion/promotion.controller.ts",
+    "line": 30,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/promotion",
+    "controller": "modules/promotion/promotion.controller.ts",
+    "line": 35,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/promotion/quote",
+    "controller": "modules/promotion/promotion.controller.ts",
+    "line": 40,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/promotion/:id",
+    "controller": "modules/promotion/promotion.controller.ts",
+    "line": 45,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/promotion/:id/audit",
+    "controller": "modules/promotion/promotion.controller.ts",
+    "line": 50,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/promotion/:id",
+    "controller": "modules/promotion/promotion.controller.ts",
+    "line": 57,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/receipt-reviews",
+    "controller": "modules/receipt-review/receipt-review.controller.ts",
+    "line": 14,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/receipt-reviews/stats",
+    "controller": "modules/receipt-review/receipt-review.controller.ts",
+    "line": 19,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/receipt-reviews/:id/reply",
+    "controller": "modules/receipt-review/receipt-review.controller.ts",
+    "line": 24,
+    "hasParam": true
+  },
+  {
+    "method": "PUT",
+    "path": "/api/receipt-reviews/:id/status",
+    "controller": "modules/receipt-review/receipt-review.controller.ts",
+    "line": 31,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos/review-url",
+    "controller": "modules/receipt-review/receipt-review.controller.ts",
+    "line": 39,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/public/review/info",
+    "controller": "modules/receipt-review/receipt-review.public.controller.ts",
+    "line": 16,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/public/review/submit",
+    "controller": "modules/receipt-review/receipt-review.public.controller.ts",
+    "line": 22,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/public/qr.png",
+    "controller": "modules/receipt-review/receipt-review.public.controller.ts",
+    "line": 29,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/receipt-templates",
+    "controller": "modules/receipt-template/receipt-template.controller.ts",
+    "line": 15,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/pos/ticket-templates",
+    "controller": "modules/receipt-template/receipt-template.controller.ts",
+    "line": 20,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/receipt-templates/qr-config/setting",
+    "controller": "modules/receipt-template/receipt-template.controller.ts",
+    "line": 26,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/receipt-templates/qr-config/setting",
+    "controller": "modules/receipt-template/receipt-template.controller.ts",
+    "line": 31,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/receipt-templates/store-config/setting",
+    "controller": "modules/receipt-template/receipt-template.controller.ts",
+    "line": 36,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/receipt-templates/store-config/setting",
+    "controller": "modules/receipt-template/receipt-template.controller.ts",
+    "line": 41,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/receipt-templates/:key",
+    "controller": "modules/receipt-template/receipt-template.controller.ts",
+    "line": 46,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/receipt-templates",
+    "controller": "modules/receipt-template/receipt-template.controller.ts",
+    "line": 50,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/receipt-templates/:key",
+    "controller": "modules/receipt-template/receipt-template.controller.ts",
+    "line": 54,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/receipt-templates/:key",
+    "controller": "modules/receipt-template/receipt-template.controller.ts",
+    "line": 58,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/receipt-templates/:key/default",
+    "controller": "modules/receipt-template/receipt-template.controller.ts",
+    "line": 62,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/refunds/refundable/:orderId",
+    "controller": "modules/refund/refund.controller.ts",
+    "line": 14,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/refunds/apply",
+    "controller": "modules/refund/refund.controller.ts",
+    "line": 18,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/refunds/:id/audit",
+    "controller": "modules/refund/refund.controller.ts",
+    "line": 23,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/refunds/:id/execute",
+    "controller": "modules/refund/refund.controller.ts",
+    "line": 30,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/refunds/external/:extNo",
+    "controller": "modules/refund/refund.controller.ts",
+    "line": 35,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/refunds/:id",
+    "controller": "modules/refund/refund.controller.ts",
+    "line": 39,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/refunds",
+    "controller": "modules/refund/refund.controller.ts",
+    "line": 43,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/report/sales-summary",
+    "controller": "modules/report/report.controller.ts",
+    "line": 14,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/report/sales-analysis",
+    "controller": "modules/report/report.controller.ts",
+    "line": 19,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/report/member-analysis",
+    "controller": "modules/report/report.controller.ts",
+    "line": 24,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/report/inventory-monthly",
+    "controller": "modules/report/report.controller.ts",
+    "line": 29,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/config-center",
+    "controller": "modules/settings/config-center.controller.ts",
+    "line": 15,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/config-center",
+    "controller": "modules/settings/config-center.controller.ts",
+    "line": 20,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/init/settings",
+    "controller": "modules/settings/init.controller.ts",
+    "line": 17,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/init/settings",
+    "controller": "modules/settings/init.controller.ts",
+    "line": 25,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/init/preview",
+    "controller": "modules/settings/init.controller.ts",
+    "line": 34,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/init/lock",
+    "controller": "modules/settings/init.controller.ts",
+    "line": 56,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/product-settings",
+    "controller": "modules/settings/settings.controller.ts",
+    "line": 17,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/product-settings",
+    "controller": "modules/settings/settings.controller.ts",
+    "line": 21,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/settings/rounding",
+    "controller": "modules/settings/settings.controller.ts",
+    "line": 26,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/settle/ledger",
+    "controller": "modules/settlement/settlement.controller.ts",
+    "line": 16,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/settle/balances",
+    "controller": "modules/settlement/settlement.controller.ts",
+    "line": 31,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/settle/statements",
+    "controller": "modules/settlement/settlement.controller.ts",
+    "line": 40,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/settle/statements/:id",
+    "controller": "modules/settlement/settlement.controller.ts",
+    "line": 53,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/settle/statements",
+    "controller": "modules/settlement/settlement.controller.ts",
+    "line": 57,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/settle/statements/:id/settle",
+    "controller": "modules/settlement/settlement.controller.ts",
+    "line": 61,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/shift/list",
+    "controller": "modules/shift/shift.controller.ts",
+    "line": 14,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/shift/by-cashier",
+    "controller": "modules/shift/shift.controller.ts",
+    "line": 19,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/shift/cashiers",
+    "controller": "modules/shift/shift.controller.ts",
+    "line": 24,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/shift/current",
+    "controller": "modules/shift/shift.controller.ts",
+    "line": 31,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/shift/open",
+    "controller": "modules/shift/shift.controller.ts",
+    "line": 36,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/shift/:id/close",
+    "controller": "modules/shift/shift.controller.ts",
+    "line": 41,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/suppliers",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 17,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/suppliers/page",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 23,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/suppliers",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 32,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/suppliers/:id",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 37,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/suppliers/:id",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 42,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/suppliers/:id/biz-check",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 46,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/suppliers/:id/licenses",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 50,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/suppliers/:id/licenses",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 55,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/suppliers/:id/licenses/:licId",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 62,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/suppliers/:id/logs",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 68,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/purchase-orders",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 72,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/purchase-orders/:id",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 83,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/purchase-orders",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 88,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/purchase-orders/:id",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 93,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/purchase-orders/:id",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 98,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/purchase-orders/:id/audit",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 103,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/purchase-orders/:id/receive",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 110,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/inventory",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 116,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/inventory/ledger",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 122,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/inventory/search",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 128,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/inventory/flows",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 139,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/inventory/alerts",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 145,
+    "hasParam": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/inventory/safety-stock",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 150,
+    "hasParam": false
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/inventory/:id/safety-stock",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 157,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/purchase-receipts",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 164,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/purchase-receipts/:id",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 177,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/purchase-receipts",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 182,
+    "hasParam": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/purchase-receipts/:id",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 187,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/purchase-receipts/inventory-qty/:warehouseId/:productId",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 191,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/purchase-receipts/audit",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 198,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/purchase-receipts/:id/print",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 203,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/purchase-receipts/:id/unaudit",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 207,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/purchase-receipts/:id/void",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 211,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/purchase-receipts/export/list",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 217,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/purchase-returns",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 233,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/purchase-returns/:id",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 246,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/purchase-returns",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 251,
+    "hasParam": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/purchase-returns/:id",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 256,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/purchase-returns/:id/print",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 261,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/purchase-returns/:id/unaudit",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 265,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/purchase-returns/:id/void",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 269,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/purchase-returns/:id/audit",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 276,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/purchase-returns/audit",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 281,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/purchase-returns/export/list",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 285,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/other-stocks",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 301,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/other-stocks",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 308,
+    "hasParam": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/other-stocks/:id",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 313,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/stock-checks",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 318,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/stock-checks/export/list",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 324,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/stock-checks/quick-products",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 333,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/stock-checks/quick",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 338,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/stock-checks/diff-report",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 342,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/stock-checks/:id",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 346,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/stock-checks",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 351,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/stock-checks/:id",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 356,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/stock-checks/:id/audit",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 363,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/stock-checks/:id/unaudit",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 367,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/stock-checks/:id",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 372,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/inventory-summary",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 377,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/inventory-summary/rebuild",
+    "controller": "modules/supply/supply.controller.ts",
+    "line": 384,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/sync/offline-orders",
+    "controller": "modules/sync/sync.controller.ts",
+    "line": 14,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/sync/offline-orders/status",
+    "controller": "modules/sync/sync.controller.ts",
+    "line": 19,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/sync/offline-orders/process",
+    "controller": "modules/sync/sync.controller.ts",
+    "line": 24,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/sync/offline-orders/retry",
+    "controller": "modules/sync/sync.controller.ts",
+    "line": 31,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/perm-tree",
+    "controller": "modules/system/system.controller.ts",
+    "line": 40,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/roles",
+    "controller": "modules/system/system.controller.ts",
+    "line": 45,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/roles/:id",
+    "controller": "modules/system/system.controller.ts",
+    "line": 50,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/cashier-perms",
+    "controller": "modules/system/system.controller.ts",
+    "line": 58,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/users",
+    "controller": "modules/system/system.controller.ts",
+    "line": 65,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/users",
+    "controller": "modules/system/system.controller.ts",
+    "line": 72,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/users/:id",
+    "controller": "modules/system/system.controller.ts",
+    "line": 77,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/users/:id/copy-permissions",
+    "controller": "modules/system/system.controller.ts",
+    "line": 82,
+    "hasParam": true
+  },
+  {
+    "method": "PUT",
+    "path": "/api/system/users/:id/password",
+    "controller": "modules/system/system.controller.ts",
+    "line": 89,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/system/users/:id",
+    "controller": "modules/system/system.controller.ts",
+    "line": 95,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/logs",
+    "controller": "modules/system/system.controller.ts",
+    "line": 101,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/log-center/meta",
+    "controller": "modules/system/system.controller.ts",
+    "line": 107,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/system/log-center",
+    "controller": "modules/system/system.controller.ts",
+    "line": 112,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/system/pos-log",
+    "controller": "modules/system/system.controller.ts",
+    "line": 118,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/taimi/status",
+    "controller": "modules/taimi/taimi.controller.ts",
+    "line": 14,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/taimi/captcha",
+    "controller": "modules/taimi/taimi.controller.ts",
+    "line": 19,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/taimi/login",
+    "controller": "modules/taimi/taimi.controller.ts",
+    "line": 24,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/taimi/member",
+    "controller": "modules/taimi/taimi.controller.ts",
+    "line": 29,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/taimi/logs",
+    "controller": "modules/taimi/taimi.controller.ts",
+    "line": 34,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/taimi/pos/status",
+    "controller": "modules/taimi/taimi.controller.ts",
+    "line": 40,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/taimi/pos/precheck",
+    "controller": "modules/taimi/taimi.controller.ts",
+    "line": 45,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/taimi/pos/captcha",
+    "controller": "modules/taimi/taimi.controller.ts",
+    "line": 50,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/taimi/pos/login",
+    "controller": "modules/taimi/taimi.controller.ts",
+    "line": 55,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/taimi/pos/keepalive",
+    "controller": "modules/taimi/taimi.controller.ts",
+    "line": 60,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/timescard/configs",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 17,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/timescard/configs",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 21,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/timescard/templates",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 27,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/timescard/templates/saleable",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 31,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/timescard/templates/:id",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 34,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/timescard/products",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 38,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/timescard/card-products",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 42,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/timescard/templates",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 46,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/timescard/templates/:id",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 51,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/timescard/templates/:id/copy",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 56,
+    "hasParam": true
+  },
+  {
+    "method": "PUT",
+    "path": "/api/timescard/templates/:id/status",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 61,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/timescard/templates/:id",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 66,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/timescard/issue",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 72,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/timescard/cards",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 78,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/timescard/cards/expiring",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 82,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/timescard/cards/:id",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 86,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/timescard/member/:memberId/cards",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 90,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/timescard/member/:memberId/available",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 94,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/timescard/verify",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 101,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/timescard/verify/:id/reverse",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 106,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/timescard/cards/:id/adjust",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 112,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/timescard/cards/:id/delay",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 119,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/timescard/cards/:id/freeze",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 124,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/timescard/cards/:id/unfreeze",
+    "controller": "modules/timescard/timescard.controller.ts",
+    "line": 129,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/upload/product-image",
+    "controller": "modules/upload/upload.controller.ts",
+    "line": 14,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/wholesale/levels",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 15,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/wholesale/levels",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 19,
+    "hasParam": false
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/wholesale/levels/:id",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 24,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/wholesale/customers",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 30,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/wholesale/customers",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 35,
+    "hasParam": false
+  },
+  {
+    "method": "PUT",
+    "path": "/api/wholesale/customers/:id",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 40,
+    "hasParam": true
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/wholesale/customers/:id",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 47,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/wholesale/products",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 53,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/wholesale/orders",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 59,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/wholesale/orders/:id",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 64,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/wholesale/orders",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 69,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/wholesale/orders/:id/ship",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 74,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/wholesale/orders/:id/cancel",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 79,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/wholesale/returns",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 85,
+    "hasParam": false
+  },
+  {
+    "method": "GET",
+    "path": "/api/wholesale/returns/:id",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 90,
+    "hasParam": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/wholesale/orders/:id/returnable",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 95,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/wholesale/returns",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 100,
+    "hasParam": false
+  },
+  {
+    "method": "POST",
+    "path": "/api/wholesale/returns/:id/confirm",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 105,
+    "hasParam": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/wholesale/returns/:id/cancel",
+    "controller": "modules/wholesale/wholesale.controller.ts",
+    "line": 110,
+    "hasParam": true
+  }
+]

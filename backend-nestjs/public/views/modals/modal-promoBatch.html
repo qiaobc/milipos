@@ -1,0 +1,28 @@
+      <div v-if="promoBatchOpen" class="modal-mask ws-page" @click.self="promoBatchOpen=false">
+        <div class="modal small">
+          <div class="modal-head"><h3>批量修改促销价</h3><button class="modal-close" @click="promoBatchOpen=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-group"><label>修改方式</label>
+              <div class="radio-line">
+                <label><input type="radio" value="rate" v-model="promoBatch.type"> 按折扣</label>
+                <label><input type="radio" value="price" v-model="promoBatch.type"> 统一价</label>
+                <label><input type="radio" value="reduce" v-model="promoBatch.type"> 减多少</label>
+              </div>
+            </div>
+            <div class="form-group" v-if="promoBatch.type==='rate'"><label>折扣（70 = 7 折）</label>
+              <input type="number" min="1" max="99" step="1" v-model.number="promoBatch.rate" class="full">
+            </div>
+            <div class="form-group" v-else-if="promoBatch.type==='price'"><label>统一促销价（元）</label>
+              <input type="number" min="0" step="0.01" v-model.number="promoBatch.price" class="full">
+            </div>
+            <div class="form-group" v-else><label>在零售价上减（元）</label>
+              <input type="number" min="0" step="0.01" v-model.number="promoBatch.reduce" class="full">
+            </div>
+            <div class="form-hint">只改当前明细里的 {{ promoForm.items.length }} 行，不会动商品档案的零售价。</div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="promoBatchOpen=false">取消</button>
+            <button class="btn primary" @click="applyPromoBatch">应用到明细</button>
+          </div>
+        </div>
+      </div>

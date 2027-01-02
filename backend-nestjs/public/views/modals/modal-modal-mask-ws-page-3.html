@@ -1,0 +1,25 @@
+      <div v-if="posPick.open" class="modal-mask ws-page" @click.self="closePosPick()">
+        <div class="modal pos-pick" role="dialog" aria-modal="true" aria-label="选择收银门店">
+          <div class="modal-head">
+            <h3>选择收银门店</h3>
+            <button class="modal-close" type="button" @click="closePosPick()">×</button>
+          </div>
+          <div class="modal-body">
+            <p class="pos-pick-tip">只有总部（000）账号需要选门店；门店收银员按个人档案里的「所属机构」自动带出，不能自己改。</p>
+            <div class="pos-pick-list">
+              <label v-for="s in posPick.list" :key="s.id" class="pos-pick-row" :class="{ on: Number(posPick.id) === Number(s.id) }">
+                <input type="radio" :value="s.id" v-model.number="posPick.id">
+                <span class="pos-pick-code">{{ s.code }}</span>
+                <span class="pos-pick-name">{{ s.displayName || s.name }}</span>
+                <span v-if="s.type === 1" class="pos-pick-tag">总部</span>
+              </label>
+              <p v-if="!posPick.list.length" class="pos-pick-empty">没有可用门店，请先在门店档案里启用门店</p>
+            </div>
+            <p v-if="posPick.error" class="pos-pick-err">{{ posPick.error }}</p>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" type="button" @click="closePosPick()">取消</button>
+            <button class="btn primary" type="button" @click="confirmPosPick()">进入收银台</button>
+          </div>
+        </div>
+      </div>

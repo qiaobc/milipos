@@ -1,0 +1,12 @@
+      <div v-if="storeTypeModal" class="modal-mask ws-page" @click.self="storeTypeModal=false">
+        <div class="modal modal-sm">
+          <div class="modal-head"><h3>选择机构类型</h3><button class="modal-close" @click="storeTypeModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="type-grid">
+              <button v-for="t in storeTypeOptions" :key="t.value" class="type-card" :class="{ disabled: t.value===1 && hqExists }" :disabled="t.value===1 && hqExists" :title="t.value===1 && hqExists ? '总部只能有一个' : ''" @click="chooseStoreType(t.value)">
+                <strong>{{ t.name }}</strong><span>{{ t.value===1 && hqExists ? '已存在总部' : '新增'+t.name+'档案' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>

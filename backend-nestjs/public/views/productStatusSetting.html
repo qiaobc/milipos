@@ -1,0 +1,127 @@
+<!-- 页面：商品状态设置（page=productStatusSetting）
+     内容：扫描并保存商品状态规则；「待确认数据」区块列出扫码/导入带进来的新商品，逐条确认入库或忽略。
+     逻辑：public/vendor/app.js —— scanProductStatus / saveStatusRules / loadStatusPending / confirmPending。 -->
+          <section v-if="pageTabsOn.productStatusSetting" v-show="page==='productStatusSetting'" class="page">
+            <div class="panel">
+              <div class="panel-head">
+                <h3>商品状态设置</h3>
+                <div class="head-tools">
+                  <button class="btn" @click="scanProductStatus">扫描待确认数据</button>
+                  <button class="btn primary" @click="saveStatusRules">保存设置</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="ps-flow">
+                  <template v-for="(r, i) in statusRules" :key="'f'+r.status">
+                    <div class="ps-node" :class="'ps-st-'+r.status">
+                      <span class="ps-node-idx">{{ r.status }}</span>
+                      <span class="ps-node-name">{{ r.label }}</span>
+                      <span class="ps-node-count">{{ statusCounts[r.status] || 0 }} 个</span>
+                    </div>
+                    <span v-if="i < statusRules.length-1" class="ps-arrow">──</span>
+                  </template>
+                </div>
+
+                <div class="ps-rules">
+                  <div v-for="r in statusRules" :key="'r'+r.status" class="ps-rule">
+                    <div class="ps-rule-name">{{ r.status }}. {{ r.label }}设置</div>
+                    <div class="ps-rule-body">
+                      <div class="ps-line">
+                        <span class="ps-label">自动流转</span>
+                        <span class="ps-radio">
+                          <label :class="{dis:!r.canClose}"><input type="radio" :value="true" :name="'ps-en-'+r.status" v-model="r.enabled" :disabled="!r.canClose"> 启用</label>
+                          <label :class="{dis:!r.canClose}"><input type="radio" :value="false" :name="'ps-en-'+r.status" v-model="r.enabled" :disabled="!r.canClose"> 关闭</label>
+                        </span>
+                        <span class="ps-tip">{{ r.remark }}</span>
+                      </div>
+                      <div class="ps-line">
+                        <span class="ps-label">自动提示</span>
+                        <span class="ps-radio">
+                          <label><input type="radio" :value="true" :name="'ps-tip-'+r.status" v-model="r.autoTip"> 启用</label>
+                          <label><input type="radio" :value="false" :name="'ps-tip-'+r.status" v-model="r.autoTip"> 关闭</label>
+                        </span>
+                      </div>
+                      <div class="ps-line" v-if="r.nextStatus">
+                        <span class="ps-label">流转条件</span>
+                        <span class="ps-inline">
+                          连续 <input type="number" min="1" max="3650" v-model.number="r.keepDays" class="ps-num"> 天{{ statusRuleDesc(r.status) }}，自动转为
+                          <select v-model.number="r.nextStatus" class="ps-sel">
+                            <option v-for="t in statusRules.filter(x=>x.status>r.status)" :key="t.status" :value="t.status">{{ t.label }}</option>
+                          </select>
+                        </span>
+                      </div>
+                      <div class="ps-line" v-if="r.nextStatus">
+                        <span class="ps-label">提前提示</span>
+                        <span class="ps-inline">提前 <input type="number" min="0" max="3650" v-model.number="r.aheadDays" class="ps-num"> 天显示待确认数据</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="ps-confirm">
+                  <div class="ps-confirm-title">待确认数据处理方式</div>
+                  <span class="ps-radio">
+                    <label><input type="radio" value="manual" v-model="statusConfirmMode"> 手动确认</label>
+                    <label><input type="radio" value="auto" v-model="statusConfirmMode"> 自动确认</label>
+                  </span>
+                  <span class="ps-tip">自动确认：到达流转天数后系统直接改状态；手动确认：先进入下方待确认列表，由人工确认后生效</span>
+                </div>
+                <div class="ps-note">备注：停售、停购商品在库存为 0 的情况下关闭自动流转后，该状态下的商品不再自动变更为淘汰，需要人工处理。</div>
+              </div>
+              <div class="panel-foot">
+                <button class="btn primary" @click="saveStatusRules">保存设置</button>
+                <span class="foot-hint">规则按「最近一次销售日」起算；从未销售过的商品取建档日期。</span>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h3>待确认数据</h3>
+                <span class="ps-pending-sum">共 {{ pendingTotal }} 条<span v-if="statusPendingOverdue">，其中已超期 {{ statusPendingOverdue }} 条</span></span>
+                <div class="head-tools">
+                  <button class="btn primary" @click="confirmAllPending">全部确认</button>
+                </div>
+              </div>
+              <div class="ps-filter">
+                <input v-model="pendingKeyword" placeholder="商品编码 / 名称" class="tool-input" @keyup.enter="loadStatusPending(1)">
+                <select v-model="pendingTarget" class="tool-input">
+                  <option value="">全部目标状态</option>
+                  <option v-for="r in statusRules" :key="'p'+r.status" :value="r.status">{{ r.label }}</option>
+                </select>
+                <label class="ps-check"><input type="checkbox" v-model="pendingOverdueOnly" @change="loadStatusPending(1)"> 只看已超期</label>
+                <button class="btn" @click="loadStatusPending(1)">查询</button>
+              </div>
+              <div class="panel-body no-pad">
+                <table class="data-table ps-table">
+                  <colgroup>
+                    <col style="width:11%"><col style="width:21%"><col style="width:9%"><col style="width:9%">
+                    <col style="width:14%"><col style="width:7%"><col style="width:11%"><col style="width:6%"><col style="width:12%">
+                  </colgroup>
+                  <thead><tr>
+                    <th>商品编码</th><th>商品名称</th><th>当前</th><th>目标</th>
+                    <th>起算日</th><th>闲置</th><th>距转换</th><th>库存</th><th>操作</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="p in pendingRows" :key="p.id">
+                      <td class="mono">{{ p.sku || '-' }}</td>
+                      <td :title="p.productName">{{ p.productName }}</td>
+                      <td><span class="badge" :class="'ps-badge-'+p.fromStatus">{{ p.fromStatusLabel }}</span></td>
+                      <td><span class="badge" :class="'ps-badge-'+p.toStatus">{{ p.toStatusLabel }}</span></td>
+                      <td>{{ p.baseDate || '-' }}</td>
+                      <td>{{ p.idleDays }} 天</td>
+                      <td :class="p.overdue ? 'text-red bold' : ''">{{ p.overdue ? ('已超期 ' + (-p.daysLeft) + ' 天') : (p.daysLeft + ' 天后') }}</td>
+                      <td>{{ p.stock }}</td>
+                      <td class="nowrap">
+                        <button class="link-btn" @click="confirmPending(p)">确认</button>
+                        <button class="link-btn" @click="ignorePending(p)">忽略</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!pendingRows.length && reqBusy('/product-status/pending')"><td colspan="9" class="empty is-loading"><span class="tbl-spin"></span>正在加载…</td></tr>
+                    <tr v-else-if="!pendingRows.length"><td colspan="9" class="empty">暂无待确认数据，可点击右上角「扫描待确认数据」按规则生成</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <Pager :busy="reqBusy('/product-status/pending')" :page="pendingPage" :size="pendingSize" :total="pendingTotal"
+                     @update:page="v=>{pendingPage=v;loadStatusPending()}" @update:size="v=>{pendingSize=v;loadStatusPending(1)}"></Pager>
+            </div>
+          </section>

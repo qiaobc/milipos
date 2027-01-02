@@ -1,0 +1,18 @@
+      <div v-if="auditReqModal" class="modal-mask ws-page" @click.self="auditReqModal=false">
+        <div class="modal modal-wide">
+          <div class="modal-head"><h3>审核要货单 {{ auditReq.no }}</h3><button class="modal-close" @click="auditReqModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-hint">要货门店：{{ auditReq.storeName }}。可调整审核数量，填 0 表示本次不供货；总部库存不足时按可用量自动截断。</div>
+            <table class="data-table">
+              <thead><tr><th>商品</th><th>申请数量</th><th style="width:140px">审核数量</th></tr></thead>
+              <tbody>
+                <tr v-for="it in auditReq.items" :key="it.id">
+                  <td>{{ it.productName }}</td><td>{{ it.qty }}</td>
+                  <td><input v-model.number="it.approvedQty" type="number" min="0" step="1"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="auditReqModal=false">取消</button><button class="btn primary" @click="submitAuditReq">通过并生成配送单</button></div>
+        </div>
+      </div>

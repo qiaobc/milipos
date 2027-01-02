@@ -1,0 +1,62 @@
+          <section v-if="pageTabsOn.giftCards" v-show="page==='giftCards'" class="page">
+            <div class="panel">
+              <div class="panel-head"><h3>礼品卡</h3>
+                <div class="seg panel-tabs">
+                  <button v-for="s in GC_STATUS" :key="'gcs'+s.key" :class="['seg-btn',{on: Number(gcStatus)===s.key}]" @click="gcStatus=s.key;gcSearch()">{{ s.name }}</button>
+                </div>
+                <div class="head-tools">
+                  <input v-model="gcKeyword" placeholder="卡号 / 会员号" class="tool-input" @keyup.enter="gcSearch">
+                  <button class="btn" @click="gcSearch">查询</button>
+                  <button class="btn primary" @click="openGcIssue">+ 批量发卡</button>
+                </div>
+              </div>
+              <div class="panel-body no-pad tbl-scroll">
+                <table class="data-table">
+                  <thead><tr>
+                    <th>卡号</th><th>会员号</th><th>名称</th><th class="c">状态</th>
+                    <th class="r">卡内余额</th><th class="r">累计充值</th><th>发卡门店</th><th>发卡日期</th><th>操作</th>
+                  </tr></thead>
+                  <tbody>
+                    <tr v-for="r in gcRows" :key="'gc'+r.id">
+                      <td class="mono bold">{{ r.cardNo }}</td>
+                      <td class="mono">{{ r.memberNo }}</td>
+                      <td>{{ r.name }}</td>
+                      <td class="c"><span class="badge" :class="r.status===1?'st-2':(r.status===2?'st-4':'st-5')">{{ r.statusText }}</span></td>
+                      <td class="r bold">¥{{ money(r.balance) }}</td>
+                      <td class="r">¥{{ money(r.totalRecharge) }}</td>
+                      <td>{{ r.storeName || '-' }}</td>
+                      <td class="nowrap">{{ r.issueDate || '—' }}</td>
+                      <td class="nowrap">
+                        <button class="link-btn" @click="openGcSale(r)">售卡</button>
+                        <button class="link-btn" @click="gcOpenLedger(r)">流水</button>
+                        <button class="link-btn danger" @click="voidGiftCard(r)">作废</button>
+                      </td>
+                    </tr>
+                    <tr v-if="!gcRows.length"><td colspan="9" class="empty">还没有礼品卡。点右上角「批量发卡」生成一批待售卡，售出时才收钱入账（钱进班次交班现金）。</td></tr>
+                  </tbody>
+                  <!-- 表尾合计行（1.54.0）：本页卡内余额与累计充值合计 -->
+                  <tfoot v-if="gcRows.length">
+                    <tr class="sum-row">
+                      <td>本页合计</td>
+                      <td>{{ gcRows.length }} 张</td>
+                      <td></td>
+                      <td></td>
+                      <td class="r bold">¥{{ money(gcRows.reduce((s,r)=>s+Number(r.balance||0),0)) }}</td>
+                      <td class="r">¥{{ money(gcRows.reduce((s,r)=>s+Number(r.totalRecharge||0),0)) }}</td>
+                      <td></td>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <div class="panel-foot mr-foot">
+                <span>共 {{ gcTotal }} 张，卡内余额合计 <b>¥{{ money(gcSum) }}</b></span>
+                <Pager :page="gcPage" :size="gcSize" :total="gcTotal"
+                       @update:page="v=>{gcPage=v;loadGiftCards()}" @update:size="v=>{gcSize=v;gcPage=1;loadGiftCards()}"/>
+              </div>
+              <div class="panel-foot">
+                <span class="foot-hint">礼品卡就是一张不记名储值卡：收银台按卡号识别会员，卡里余额可直接结算。发卡只生成空卡（待售），售卡才收钱入账；卡里还有余额时不能作废，需先把钱退掉或让顾客消费完。</span>
+              </div>
+            </div>
+          </section>

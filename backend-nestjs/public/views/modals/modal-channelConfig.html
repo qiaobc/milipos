@@ -1,0 +1,101 @@
+      <div v-if="channelConfigModal" class="modal-mask ws-page" @click.self="channelConfigModal=false">
+        <div class="modal">
+          <div class="modal-head"><h3>支付通道配置 · 环境切换</h3><button class="modal-close" @click="channelConfigModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="ch-switch">
+              <button type="button" :class="{active:channelConfigCode==='JUCAI'}" @click="switchConfigChannel('JUCAI')">巨彩付</button>
+              <button type="button" :class="{active:channelConfigCode==='CONGMINGPAY'}" @click="switchConfigChannel('CONGMINGPAY')">萤火虫</button>
+              <button type="button" :class="{active:channelConfigCode==='TAIMI'}" @click="switchConfigChannel('TAIMI')">太米积分</button>
+              <button type="button" :class="{active:channelConfigCode==='JINGYOUMI'}" @click="switchConfigChannel('JINGYOUMI')">鲸有米</button>
+            </div>
+            <div class="env-switch" v-if="!isTaimiChannel">
+              <span class="env-switch-label">运行环境</span>
+              <button type="button" :class="{active:channelEnv==='test'}" @click="applyChannelEnv('test')">测试 / 沙箱</button>
+              <button type="button" :class="{active:channelEnv==='production'}" @click="applyChannelEnv('production')">正式</button>
+            </div>
+            <div class="form-hint env-note" v-if="currentChannelPreset">{{ currentChannelPreset.note }}</div>
+            <div class="form-group" v-if="!isTaimiChannel">
+              <label v-if="!currentChannelPreset || currentChannelPreset.editableDomain">生效域名（随环境自动切换）</label>
+              <label v-else>生效域名（系统固定，不用填）</label>
+              <input v-if="!currentChannelPreset || currentChannelPreset.editableDomain" v-model="channelForm.api_url" class="full"
+                placeholder="正式网关域名以商户后台为准，请填写">
+              <template v-else>
+                <input class="full" :value="channelForm.api_url" readonly style="background:#f4f5f7;color:#555;cursor:not-allowed">
+                <div class="form-hint">巨彩付 / 萤火虫的网关由系统写死（切换上面「测试 / 正式」时自动换），手填容易多字母或 https 写成 http，改了反而收不到钱。</div>
+              </template>
+            </div>
+            <div class="form-group" v-if="!isTaimiChannel"><label>模式 / 环境</label><input class="full" :value="channelForm.mode + (channelForm.env ? ' / ' + channelForm.env : '')" readonly></div>
+            <template v-if="channelConfigCode==='JUCAI'">
+              <div class="form-group"><label>商户号 mch_no</label><input v-model="channelForm.mch_no"></div>
+              <div class="form-group"><label>应用ID app_id</label><input v-model="channelForm.app_id"></div>
+              <div class="form-group"><label>密钥 secret</label><input v-model="channelForm.secret" type="password"></div>
+              <div class="form-group"><label>终端号 term_id</label><input v-model="channelForm.term_id"></div>
+              <div class="form-group"><label>渠道号 business_source</label><input v-model="channelForm.business_source"></div>
+            </template>
+            <template v-else-if="channelConfigCode==='CONGMINGPAY'">
+              <div class="form-group"><label>商户id shop_id</label><input v-model="channelForm.shop_id"></div>
+              <div class="form-group"><label>秘钥 key</label><input v-model="channelForm.key" type="password"></div>
+              <div class="form-group"><label>设备ID device</label><input v-model="channelForm.device"></div>
+            </template>
+            <template v-else>
+              <div class="form-group"><label>运行模式</label>
+                <select v-model="channelForm.mode" class="full">
+                  <option value="demo">演示模式（不连{{ channelConfigName }}，模拟查会员与扣积分）</option>
+                  <option value="production">正式模式（连{{ channelConfigName }}商户后台）</option>
+                </select>
+              </div>
+              <div class="form-group"><label>{{ channelConfigName }}后台地址 base_url</label><input v-model="channelForm.base_url" class="full"></div>
+              <div class="form-group"><label>机构编码 / 门店编号 shop_no</label><input v-model="channelForm.shop_no" :placeholder="'登录时的 num 参数，如鲸有米填 0022490'"></div>
+              <div class="form-group"><label>操作员账号 username</label><input v-model="channelForm.username"></div>
+              <div class="form-group"><label>操作员密码（留空不修改）</label>
+                <input v-model="channelForm.password" type="password" autocomplete="new-password" :placeholder="taimiStatus.hasPassword ? '已设置，留空不修改' : ('请填写' + channelConfigName + '操作员密码')">
+              </div>
+              <div class="form-group"><label>抵扣比例（1 元 = N 积分）</label>
+                <input v-model.number="channelForm.ratio" type="number" min="0.01" step="0.01">
+              </div>
+              <div class="taimi-login">
+                <div class="taimi-login-head">{{ channelConfigName }}后台登录（图形验证码，会话按通道保存，太米与鲸有米各一套）</div>
+                <p class="form-hint" v-if="taimiStatus.loggedIn">
+                  已登录：<b :class="taimiStatus.shopName ? '' : 'tl-warn'">{{ taimiStatus.shopName || '店铺名未取到（建议重新登录）' }}</b>　登录时间 {{ taimiStatus.loginAt ? fmtDateTime(taimiStatus.loginAt) : '-' }}　当前模式
+                  {{ taimiStatus.mode === 'demo' ? '演示' : '正式' }}
+                </p>
+                <p class="form-hint tl-warn" v-if="taimiStatus.loggedIn && !taimiStatus.shopName">
+                  注意：{{ channelConfigName }}登录返回里没有店铺名，这个「已登录」可能不可靠。点下面「重新读取店铺名」用现有登录去后台查一次；还不行就重新登录。
+                </p>
+                <p v-if="taimiStatus.loggedIn && !taimiStatus.shopName" style="margin:6px 0">
+                  <button type="button" class="btn cl-mini" :disabled="taimiShopNameBusy" @click="refreshTaimiShopName()">{{ taimiShopNameBusy ? '读取中…' : '重新读取店铺名' }}</button>
+                </p>
+                <p class="form-hint tl-warn" v-if="taimiStatus.secretKeyConfigured === false">
+                  安全提示：服务器没有配置 JSH_SECRET_KEY，操作员密码用的是程序内置密钥加密，拿到源码就能解。请在服务器环境变量里设置 JSH_SECRET_KEY（≥16 位）并重新保存一次密码。
+                </p>
+                <p class="form-hint tl-warn" v-if="taimiStatus.tlsVerify === false">
+                  安全提示：当前通道关闭了证书校验（insecure_tls=1），操作员密码和明文 pwd 可能被中间人截获。建议关掉这个开关。
+                </p>
+                <p class="form-hint" v-if="!taimiStatus.loggedIn">
+                  未登录。正式模式需要先「保存配置」，再取验证码登录；演示模式不需要登录。
+                </p>
+                <p class="taimi-msg" :class="taimiMsgType" v-if="taimiMsg">{{ taimiMsg }}</p>
+                <div class="taimi-captcha" v-if="taimiCaptcha">
+                  <img :src="'data:' + taimiCaptchaMime + ';base64,' + taimiCaptcha" alt="图形验证码">
+                  <input v-model="taimiCode" maxlength="6" placeholder="输入图中字符" @keyup.enter="submitTaimiLogin()">
+                </div>
+                <div class="taimi-login-btns">
+                  <button type="button" class="btn" :disabled="taimiCaptchaLoading" @click="refreshTaimiCaptcha()">
+                    {{ taimiCaptchaLoading ? '获取中…' : (taimiCaptcha ? '刷新验证码' : '获取验证码') }}
+                  </button>
+                  <button type="button" class="btn primary" v-if="taimiCaptcha" :disabled="taimiLogging" @click="submitTaimiLogin()">
+                    {{ taimiLogging ? '登录中…' : ('登录' + channelConfigName + '后台') }}
+                  </button>
+                </div>
+              </div>
+            </template>
+            <div class="form-group" v-if="!isTaimiChannel"><label>回调地址 notify_url</label><input v-model="channelForm.notify_url" class="full"></div>
+            <div class="form-group" v-if="isTaimiChannel">
+              <label>告警机器人 webhook（可选）</label>
+              <input v-model="channelForm.alert_webhook" class="full" placeholder="企业微信 / 钉钉 / 飞书机器人地址，留空则只在台账页面告警">
+              <div class="form-hint">有「待核对超 10 分钟 / 卡单 / 已扣未收满 / 金额不符」时，每 10 分钟检查一次，30 分钟内同类问题只推一条。</div>
+            </div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="channelConfigModal=false">取消</button><button class="btn primary" @click="submitChannelConfig">保存配置</button></div>
+        </div>
+      </div>

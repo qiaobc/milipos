@@ -1,0 +1,11 @@
+      <div v-if="brandModal" class="modal-mask ws-page" @click.self="brandModal=false">
+        <div class="modal">
+          <div class="modal-head"><h3>{{ brandEditing ? '修改品牌' : '新增品牌' }}</h3><button class="modal-close" @click="brandModal=false">×</button></div>
+          <div class="modal-body">
+            <div class="form-group"><label>品牌名称 *</label><input v-model="brandForm.name" placeholder="请输入品牌名称"></div>
+            <div class="form-group"><label>品牌编码</label><input :value="brandForm.code || (brandEditing ? '' : '保存后自动生成')" disabled></div>
+            <div class="form-hint">新增时无需填写编码，系统自动生成 BR001、BR002…</div>
+          </div>
+          <div class="modal-foot"><button class="btn" @click="brandModal=false">取消</button><button class="btn primary" @click="submitBrand">保存</button></div>
+        </div>
+      </div>

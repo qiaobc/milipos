@@ -1,0 +1,43 @@
+      <div v-if="lookupModal" class="modal-mask ws-page lookup-mask" @click.self="lookupModal=false">
+        <div class="modal lookup-dialog">
+          <div class="modal-head"><h3>{{ lookupConfig.title }}</h3><button class="modal-close" @click="lookupModal=false">×</button></div>
+          <div class="modal-body lookup-body">
+            <!-- 默认展示全部；供应商按截图提供多字段查询，其他按「查找资料」字段检索，文本/编码均可 -->
+            <div class="lookup-filters" v-if="lookupType==='supplier'">
+              <div v-for="f in lookupConfig.filters" :key="f.key" class="lookup-filter">
+                <label>{{ f.label }}</label><input v-model="lookupFilters[f.key]" @keyup.enter="applyLookupSearch">
+              </div>
+              <button class="btn primary" @click="applyLookupSearch">查询</button>
+              <button class="btn" @click="resetLookupSearch">重置</button>
+            </div>
+            <div class="lookup-filters" v-else>
+              <label>查找资料:</label>
+              <select v-model="lookupField" class="lookup-field-select">
+                <option value="">全部</option>
+                <option v-for="f in lookupConfig.filters" :key="f.key" :value="f.key">{{ f.label }}</option>
+              </select>
+              <input v-model="lookupKeyword" placeholder="输入名称或编码检索" @keyup.enter="applyLookupSearch">
+              <button class="btn primary" @click="applyLookupSearch">查询</button>
+              <button class="btn" @click="resetLookupSearch">重置</button>
+            </div>
+            <div class="lookup-table-wrap">
+              <table class="lookup-table">
+                <thead><tr><th v-for="c in lookupConfig.columns" :key="c.key">{{ c.label }}</th></tr></thead>
+                <tbody>
+                  <tr v-for="row in lookupPagedRows" :key="row.id" :class="{active:lookupSelectedId===row.id}"
+                      @click="lookupSelectedId=row.id" @dblclick="confirmLookup(row)">
+                    <td v-for="c in lookupConfig.columns" :key="c.key">{{ row[c.key] == null ? '-' : row[c.key] }}</td>
+                  </tr>
+                  <tr v-if="!lookupPagedRows.length"><td :colspan="lookupConfig.columns.length" class="empty">暂无数据</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <Pager :page="lookupSafePage" :size="lookupSize" :total="lookupRows.length"
+                   @update:page="v=>lookupPage=v" @update:size="v=>{lookupSize=v;lookupPage=1}"/>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" @click="lookupModal=false">取消</button>
+            <button class="btn primary" @click="confirmLookup()">确定</button>
+          </div>
+        </div>
+      </div>
